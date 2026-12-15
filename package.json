@@ -21,6 +21,7 @@
     "knip": "knip",
     "verify": "biome check . && turbo tsc && knip && turbo test:run && bash .claude/hooks/tests/run.sh",
     "dump-diff": "node scripts/dump-diff.mjs",
+    "prepare": "lefthook install",
     "test": "turbo test:run",
     "test:web": "turbo test:run --filter=@form-at/web",
     "test:admin": "turbo test:run --filter=@form-at/admin",
@@ -33,6 +34,7 @@
   "devDependencies": {
     "@biomejs/biome": "1.9.4",
     "knip": "^6.16.1",
+    "lefthook": "2.3.3",
     "turbo": "^2.10.7",
     "typescript": "^5.8.0",
     "wrangler": "4.145.0"

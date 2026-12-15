@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { UploadSetForm } from "~/components/UploadSetForm";
-import { readFinePeaksFile } from "~/utils/validateUpload";
+import { readFinePeaksFile, readMp3Encoding } from "~/utils/validateUpload";
 
 // Set-upload feature. File validity (peaks/artwork/audio decode) is
 // covered directly in validateUpload.test.ts — mocked here so this test
@@ -15,6 +15,7 @@ vi.mock("~/utils/validateUpload", () => ({
   validateArtworkFile: vi.fn().mockResolvedValue(true),
   readAudioDuration: vi.fn().mockResolvedValue(2718),
   readFinePeaksFile: vi.fn().mockResolvedValue({ ok: true, seconds: 2718 }),
+  readMp3Encoding: vi.fn().mockResolvedValue("cbr"),
   FINE_PEAKS_DURATION_TOLERANCE_SECONDS: 1,
 }));
 
@@ -272,5 +273,22 @@ describe("UploadSetForm — fine peaks guard", () => {
 
     await waitFor(() => expect(screen.getByText("upload")).toBeDisabled());
     expect(screen.getByText(/not FPKS/)).toBeInTheDocument();
+  });
+});
+
+// The Story video can only clip a CBR file, so anything else gets a warning
+// under the audio field; it never blocks the upload.
+describe("UploadSetForm — constant bitrate warning", () => {
+  it("says nothing about a CBR file", async () => {
+    await fillAndSelectFiles();
+    expect(screen.queryByText(/isn't marked constant bitrate/i)).not.toBeInTheDocument();
+  });
+
+  it("warns about a VBR file and still allows the upload", async () => {
+    vi.mocked(readMp3Encoding).mockResolvedValueOnce("vbr");
+    await fillAndSelectFiles();
+
+    expect(await screen.findByText(/isn't marked constant bitrate/i)).toBeInTheDocument();
+    expect(screen.getByText("upload")).not.toBeDisabled();
   });
 });

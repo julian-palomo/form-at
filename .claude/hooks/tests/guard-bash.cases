@@ -14,6 +14,13 @@ pass  | git add apps/web/x.ts apps/web/y.ts
 pass  | git add ./apps/web/x.ts
 pass  | git commit -m "fix the player bar"
 pass  | git commit -m "add .claude config for claude code"
+pass  | git commit -m "block --no-verify for agents"
+pass  | git commit -m 'no -n here'
+pass  | git log -n 3
+pass  | git commit -am "fix the player bar"
+pass  | git commit -minit
+pass  | git commit -uno -m x
+pass  | git commit -Fnotes
 pass  | git push -u origin feat/x
 pass  | git push
 pass  | git worktree add ../form-at-other feat/other
@@ -48,6 +55,13 @@ block | git add .
 block | cd apps && git add .
 block | git add apps/web/x.ts && git add -A
 block | git commit --amend --no-edit
+block | git commit --no-verify -m "fix the player bar"
+block | git commit -n -m "fix the player bar"
+block | git commit -nm "fix the player bar"
+block | git commit -am "fix" --no-verify
+block | git -C ../form-at-other commit --no-verify -m x
+block | git commit --no-verif -m x
+block | git commit -anm "fix"
 block | git commit -m "x" --author "Someone <a@b.c>"
 block | git -c user.email=other@example.com commit -m "x"
 block | git config user.email other@example.com
