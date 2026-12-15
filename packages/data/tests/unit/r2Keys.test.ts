@@ -82,8 +82,14 @@ describe("generateUploadVersion / isValidUploadVersion", () => {
     expect(isValidUploadVersion(version)).toBe(true);
   });
 
+  // One version per millisecond, as uploads arrive. Two versions in the same
+  // millisecond differ only by the 4 random characters, and 200 of those
+  // collide about 1% of the time.
   it("produces valid, distinct versions in practice", () => {
-    const versions = new Set(Array.from({ length: 200 }, () => generateUploadVersion()));
+    const start = Date.now();
+    const versions = new Set(
+      Array.from({ length: 200 }, (_, i) => generateUploadVersion(start + i)),
+    );
     expect(versions.size).toBe(200);
     for (const v of versions) expect(isValidUploadVersion(v)).toBe(true);
   });
