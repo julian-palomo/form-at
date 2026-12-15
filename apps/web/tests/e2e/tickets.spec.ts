@@ -8,9 +8,7 @@ import { gotoAndHydrate } from "./_helpers";
 // purchase on a Preview deployment with the Stripe secrets set.
 
 test.describe("tickets", () => {
-  test("an upcoming event page renders without a buy block when sales are off", async ({
-    page,
-  }) => {
+  test("an event page renders without a buy block when sales are off", async ({ page }) => {
     await gotoAndHydrate(page, "/events");
     await page
       .getByRole("button", { name: /form:at 004/i })
@@ -30,8 +28,10 @@ test.describe("tickets", () => {
   test("the tickets page shows an empty device and the recover form", async ({ page }) => {
     await gotoAndHydrate(page, "/tickets");
     await expect(page.getByRole("heading", { name: /your tickets/i })).toBeVisible();
-    // Sales are off outside Cloudflare, so the empty state says the sale is coming.
-    await expect(page.getByText(/go on sale soon/i)).toBeVisible();
+    // Sales are off outside Cloudflare, so the empty state says the sale is
+    // coming while a night is announced, and points at the events page once
+    // every night in events.ts has ended. Which one shows depends on the date.
+    await expect(page.getByText(/go on sale soon|your tickets will appear here/i)).toBeVisible();
     await expect(page.getByRole("button", { name: /send my tickets/i })).toBeVisible();
   });
 

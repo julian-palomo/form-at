@@ -1,5 +1,5 @@
 import { getDJ } from "@form-at/data/djs";
-import { events } from "@form-at/data/events";
+import { getPastEvents, getUpcomingEvents } from "@form-at/data/events";
 import { BracketLabel, Card, PageTitle, TerminalRow } from "@form-at/ui";
 import { Link, createFileRoute, notFound, useNavigate } from "@tanstack/react-router";
 import { BrandTitle } from "~/components/BrandTitle";
@@ -30,9 +30,9 @@ export const Route = createFileRoute("/djs/$djId")({
   loader: async ({ params }) => {
     const dj = getDJ(params.djId);
     if (!dj) throw notFound();
-    const djEvents = events.filter((e) => e.lineupIds.includes(params.djId));
-    const upcomingEvents = djEvents.filter((e) => e.status === "upcoming");
-    const pastEvents = djEvents.filter((e) => e.status === "past");
+    const now = new Date();
+    const upcomingEvents = getUpcomingEvents(now).filter((e) => e.lineupIds.includes(params.djId));
+    const pastEvents = getPastEvents(now).filter((e) => e.lineupIds.includes(params.djId));
     const allSets = await fetchAllSetsForRoute();
     const sets = allSets.filter((s) => s.djId === params.djId);
     return { dj, upcomingEvents, pastEvents, sets };

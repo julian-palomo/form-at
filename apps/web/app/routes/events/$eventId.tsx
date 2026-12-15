@@ -1,7 +1,7 @@
 import { PageTitle, TerminalRow } from "@form-at/ui";
 
 import { getDJ } from "@form-at/data/djs";
-import { getEvent } from "@form-at/data/events";
+import { getEvent, hasEnded } from "@form-at/data/events";
 import { Link, createFileRoute, notFound } from "@tanstack/react-router";
 import { AddToCalendarButton } from "~/components/AddToCalendarButton";
 import { Image } from "~/components/Image";
@@ -18,7 +18,9 @@ export const Route = createFileRoute("/events/$eventId")({
     const event = getEvent(params.eventId);
     if (!event) throw notFound();
     const lineup = event.lineupIds.map((id) => getDJ(id)).filter(Boolean);
-    return { event, lineup };
+    // Read in the loader, so the page hydrates with the server's answer.
+    const upcoming = !hasEnded(event, new Date());
+    return { event, lineup, upcoming };
   },
   head: ({ loaderData }) => {
     const event = loaderData?.event;
@@ -37,7 +39,7 @@ export const Route = createFileRoute("/events/$eventId")({
 });
 
 function EventDetail() {
-  const { event, lineup } = Route.useLoaderData();
+  const { event, lineup, upcoming } = Route.useLoaderData();
 
   const metaRows: Array<[string, string]> = [
     ["date", event.date],
@@ -66,7 +68,7 @@ function EventDetail() {
           </PageTitle>
           <div className="flex items-baseline gap-4">
             <ShareButton target={() => eventShareTarget(event)} />
-            {event.status === "upcoming" && <AddToCalendarButton event={event} />}
+            {upcoming && <AddToCalendarButton event={event} />}
           </div>
         </div>
 
@@ -101,7 +103,7 @@ function EventDetail() {
               })}
             </p>
           </div>
-        ) : event.status === "upcoming" ? (
+        ) : upcoming ? (
           <div className="mb-10">
             <PageTitle>lineup</PageTitle>
             <p className="text-sm sm:text-base text-grey leading-relaxed">
@@ -111,7 +113,7 @@ function EventDetail() {
         ) : null}
 
         {/* Hidden unless sales are on for this event; see TicketBlock. */}
-        {event.status === "upcoming" && <TicketBlock eventId={event.id} />}
+        {upcoming && <TicketBlock eventId={event.id} />}
 
         {/* The event's intro: what the night is, or why a lineup might look
             partial (a co-organized event where some names have no Form:at DJ
