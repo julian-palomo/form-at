@@ -24,8 +24,8 @@ git status --porcelain --untracked-files=all
 - Visual work (anything a user sees) → the renders must have been approved in
   this conversation (`/visual-review`). If not, stop and ask.
 - Uncommitted task files → run `/handoff` for them, so they are checked and
-  reviewed before the push;
-  unrelated files stay as they are and are mentioned in the report.
+  reviewed before the push; unrelated files stay as they are and are mentioned
+  in the report.
 - No issue number for `Closes #N` → ask for it. Work that started from an
   issue closes it from the PR body; work without one says so in the body.
 

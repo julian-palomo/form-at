@@ -38,7 +38,7 @@ code.claude.com/docs.
 | `rules/comments.md` | The comment register | Touching any code file | Automatic |
 | `skills/implement-issue/` | Reads the issue and its epic, branches, posts the plan on the issue, has the plan reviewer review it, waits for your OK when the plan is yours (`wait-for-reply.sh`), implements, hands off, ships with `Closes #N`, applies the review (`Verdict: changes requested` / `Verdict: ready for the owner` from the cloud session) | Working from a GitHub issue | `/implement-issue <N>` |
 | `skills/handoff/` | Checks, docs test, branch check, stage by name, commit, diff reviewers, change summary | End of a task | `/handoff` (or Claude, when work is done) |
-| `skills/ship-pr/` | Identity check, push, `gh pr create`, CI report, never merge | After handoff | `/ship-pr` |
+| `skills/ship-pr/` | Identity check, leftover task files and CI fixes through `/handoff`, push, `gh pr create`, CI report, never merge | After handoff | `/ship-pr` |
 | `skills/visual-review/` | Design pass, 375px renders to `~/Downloads/<topic>/`, wait for your ok | Visual work, before ship-pr | `/visual-review` |
 | `skills/add-dj/` | djs.ts, photo pipeline, lineup, checks | Adding a DJ | `/add-dj` |
 | `skills/add-event/` | events.ts entry, flyer, sample data | Adding or updating an event | `/add-event` |
@@ -65,7 +65,7 @@ code.claude.com/docs.
    From a GitHub issue, `/implement-issue <N>` does steps 1 to 6 in one go, posting the plan on the issue, having it reviewed, and waiting for your OK there or here when the plan is yours (see below); it then acts on the PR's review (item 7).
 4. **`/handoff`.** Checks, docs, commit, diff reviewers, change summary (complex parts in English and Spanish).
 5. **`/visual-review`** for anything visible: renders land in `~/Downloads/<topic>/`; you approve or ask for changes.
-6. **`/ship-pr`.** Push, PR, CI report. You review and squash-merge.
+6. **`/ship-pr`.** Push, PR, CI report; a CI fix goes back through `/handoff`. You review and squash-merge.
 7. **Review.** The cloud session's review starts with its verdict. It pushes fixes itself only when every point is mechanical; otherwise the session that opened the PR applies them (`docs/adr/2026-12-15-fixes-after-a-review.md`).
 
 ## How a plan gets its OK

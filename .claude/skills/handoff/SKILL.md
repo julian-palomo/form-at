@@ -77,9 +77,6 @@ pnpm dump-diff
 - `constraint-reviewer` — checks the diff against AGENTS.md §1 and `.claude/rules/`.
 - `docs-truth-checker` — finds doc sentences the diff made false.
 
-`dump-diff` misses untracked files: name any that belong to the task in the
-prompt to both reviewers, so they read them; stray files stay out.
-
 Check each finding against the code. A real one is fixed, step 1's checks run
 again on what changed, and the fix gets its own commit. A finding that isn't
 real is dismissed with one line saying why. After fix commits, `pnpm dump-diff`
@@ -98,5 +95,5 @@ End with the change summary from [summary-template.md](summary-template.md):
 file-by-file changes, checks run and not run, what each diff reviewer found and what was done, what wasn't verified, the complex
 parts in English then Spanish, the merge danger, what the work practises, and
 what's needed from the repo owner. Then
-`/ship-pr`, unless this is visual work still waiting for approved renders
+`/ship-pr` (or `git push` when the PR is already open), unless this is visual work still waiting for approved renders
 (`/visual-review`).
