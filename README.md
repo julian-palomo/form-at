@@ -266,9 +266,10 @@ pnpm dev          # web on :5173, admin on :5174
 | `pnpm test:e2e` | Playwright (~100 runs: 68 web across 4 projects, 34 admin across 2); first run needs `pnpm exec playwright install` |
 | `pnpm check` | Biome lint + format, then `turbo tsc` |
 | `pnpm knip` | unused code and dependency scan |
+| `pnpm verify` | everything CI checks short of the build and e2e: Biome (no fixes), `turbo tsc`, knip, unit tests, the Claude Code hook tests. Needs the generated `routeTree.gen.ts` files (`pnpm dev` once) |
 | `pnpm storybook` | `packages/ui` Storybook on `:6006` |
 
-Everything except `check`, `format` and `knip` is a thin Turbo wrapper; the `:web`/`:admin` variants just add a `--filter`. For a single workspace's own scripts, use `pnpm -C apps/web <script>`.
+Everything except `check`, `format`, `knip` and `verify` is a thin Turbo wrapper; the `:web`/`:admin` variants just add a `--filter`. For a single workspace's own scripts, use `pnpm -C apps/web <script>`.
 
 **Service-worker behaviour can only be tested against a production build.** The dev server never registers a service worker, because Vite's dev transform doesn't emit `sw.js`. For anything PWA-related — install prompt, offline fallback, offline audio, Range seeking:
 
@@ -301,6 +302,7 @@ The docs in this repo are working engineering artifacts, not decoration. Two are
 | | |
 |---|---|
 | [`docs/IMPROVEMENTS.md`](docs/IMPROVEMENTS.md) | product backlog — a checklist of what's shipped vs. still open, with each claim re-verified against the code rather than trusted |
+| [`GLOSSARY.md`](GLOSSARY.md) | one word per concept of the app, the label the app shows for it, and the words to avoid |
 | [`CLAUDE.md`](CLAUDE.md) | the working agreement for coding agents — every silent-failure rule in one line, the git workflow, commands |
 | [`.claude/`](.claude/README.md) | the agent setup behind it — path-scoped rules with each rule's full reasoning, skills, review subagents, hooks; its README is a guide |
 | [`apps/web/README.md`](apps/web/README.md) | the public site — layout, the production-build-only service worker, and what breaks quietly |

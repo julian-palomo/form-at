@@ -9,7 +9,7 @@ alone. Plain words; no "as discussed".
 - …
 
 ## Checks
-- Ran: `pnpm check` ✓, `pnpm test` ✓ (N files), …
+- Ran: `pnpm verify` ✓ (Biome, tsc, knip, unit tests, hook tests), …
 - Not run: `pnpm test:e2e` (why), `pnpm build` (why) …
 
 ## Not verified
@@ -22,8 +22,17 @@ For each tricky piece — a guard, an edge case, a non-obvious algorithm:
 EN: what it does and why it has to be that way, in plain words.
 ES: lo mismo, en español.
 
+## Merge danger
+One-way or two-way door (can a revert alone undo it? A D1 migration, an R2
+write, a service worker change or anything Stripe sees is one-way), and the
+blast radius: who or what breaks if it's wrong.
+
+## What this practises
+The concept the issue names, and one sentence on how it was applied here.
+
 ## Needs from you
 - Anything to run (Cloudflare writes, a device check), approve or decide. "Nothing" if nothing.
 ```
 
-The PR body (`/ship-pr`) reuses "What changed" and "Complex parts" in English only.
+The PR body (`/ship-pr`) reuses "What changed", "Complex parts", "Merge
+danger" and "What this practises" in English only.
