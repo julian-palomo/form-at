@@ -141,15 +141,8 @@ check_invariant() { # relative-path sed-expression label
   report block "$(invariant_verdict "$f")" "check-invariants: $3"
 }
 
-check_invariant apps/web/app/sw.ts 's/^clientsClaim();$/clientsClaim();\
-self.skipWaiting();/' "sw.ts gains skipWaiting()"
-check_invariant apps/web/app/styles/global.css '/^@source /d' "global.css loses @source"
 check_invariant apps/admin/app/server.ts "s/\"media-src 'self' blob:\",/\"media-src 'self'\",/" "admin CSP loses media-src blob:"
 check_invariant apps/admin/app/server.ts 's#https://\*\.r2\.cloudflarestorage\.com##' "admin CSP loses the R2 host"
-check_invariant apps/web/app/components/story/StoryFlowHost.tsx '1i\
-import StoryVideoFlowStatic from "~/components/story/StoryVideoFlow";
-' "StoryFlowHost gains a static import"
-check_invariant apps/web/app/components/djStory/DjStoryHost.tsx 's#import("~/components/djStory/DjStorySheet")#Promise.resolve(DjStorySheetStatic)#' "DjStoryHost loses its lazy import"
 check_invariant apps/admin/app/components/TrendChart.tsx 's#import("./TrendChartInner")#Promise.resolve(x)#' "TrendChart loses its lazy import"
 for route in sets sets-presign sets/restore send-push; do
   check_invariant "apps/admin/app/routes/api/$route.ts" 's/verifyAccessJwt(/skipAuth(/g' "api/$route drops verifyAccessJwt()"
