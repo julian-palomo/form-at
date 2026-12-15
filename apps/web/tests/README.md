@@ -48,7 +48,8 @@ tests/
 │   ├── utils/         # fmt, appContext, deeplink, installCapability…
 │   ├── data/          # beacon-queue, sets, setsForRoute (the D1-fallback logic), tickets (real SQLite), ticketEmail (Resend request shape)
 │   ├── routes/        # API handlers — api-signal, api-event, api-push-subscribe, api-stripe-webhook (real SQLite); pages — dj-detail, event-detail (page order, bracket actions), ticket-success (celebration once per order), ticket-page-head (Open Graph tags without personal data)
-│   └── scripts/       # build scripts (optimize-images, generate-peaks)
+│   ├── scripts/       # build scripts (optimize-images, generate-peaks)
+│   └── invariants/    # silent-failure rules read from the source: no skipWaiting, the @source line, lazy imports, fetchSetForDetailPage's validator
 ├── fixtures/          # binary test inputs (mediarecorder-fragmented.mp4: a real Chrome recording, cut after 2 fragments)
 ├── e2e/
 │   ├── home.spec.ts        # Manifesto, CTA, social links

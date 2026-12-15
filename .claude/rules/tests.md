@@ -38,7 +38,7 @@ that conflicts with isolated test rendering.
 
 ## Layout and conventions
 
-- `apps/web/tests/unit/` — Vitest + jsdom, one folder per concern: `store/`, `hooks/`, `components/`, `utils/`, `data/`, `routes/`, `scripts/`.
+- `apps/web/tests/unit/` — Vitest + jsdom, one folder per concern: `store/`, `hooks/`, `components/`, `utils/`, `data/`, `routes/`, `scripts/`, `invariants/` (silent-failure rules checked on the source text, each also on a broken copy).
 - `apps/web/tests/e2e/` — Playwright, four projects (chromium, webkit, mobile-chrome, mobile-safari). Mocks `*.mp3` with a silent fixture.
 - `apps/web/tests/setup.ts` — jest-dom matchers + `HTMLMediaElement` stubs (jsdom doesn't decode audio). A web test that uses `sqliteD1.ts` starts with `// @vitest-environment node`, because jsdom can't load `node:sqlite`; `setup.ts` skips its browser stand-ins there.
 - `playwright.config.ts` uses `workers: 1` — Vite's dev server races on parallel route loads.

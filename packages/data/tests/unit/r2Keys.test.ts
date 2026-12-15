@@ -4,6 +4,7 @@ import {
   generateUploadVersion,
   isValidSetId,
   isValidUploadVersion,
+  parseSetId,
   uploadedArtworkName,
   versionedSetKey,
 } from "~/r2Keys";
@@ -70,6 +71,26 @@ describe("isValidSetId", () => {
 
   it("rejects an over-length string", () => {
     expect(isValidSetId(`set-${"a".repeat(200)}`)).toBe(false);
+  });
+});
+
+// A server function's input arrives over the network, so its validator gets
+// whatever the request carried, whatever the caller's types said.
+describe("parseSetId", () => {
+  it("returns a set id of the upload shape unchanged", () => {
+    expect(parseSetId("set-002-til")).toBe("set-002-til");
+  });
+
+  it.each([
+    ["a number", 2],
+    ["undefined", undefined],
+    ["null", null],
+    ["an object", { id: "set-002-til" }],
+    ["an empty string", ""],
+    ["a path-traversal-shaped string", "../x"],
+    ["uppercase", "Set-002-Til"],
+  ])("throws for %s", (_label, raw) => {
+    expect(() => parseSetId(raw)).toThrow("Invalid set id");
   });
 });
 

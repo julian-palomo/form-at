@@ -20,6 +20,12 @@ export function isValidSetId(id: string): boolean {
   return id.length >= MIN_ID_LENGTH && id.length <= MAX_ID_LENGTH && SET_ID_PATTERN.test(id);
 }
 
+/** A server function's `.inputValidator()` for a set id: its input is whatever the request carried. */
+export function parseSetId(raw: unknown): string {
+  if (typeof raw !== "string" || !isValidSetId(raw)) throw new Error("Invalid set id");
+  return raw;
+}
+
 // ── Upload versions ─────────────────────────────────────────────────────────
 // Every upload writes under its own folder, `sets/{id}/{version}/…`, so a
 // re-upload of the same set id gets new URLs instead of overwriting the old
