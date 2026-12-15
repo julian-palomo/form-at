@@ -1,4 +1,4 @@
-import { type Event, getEvent } from "@form-at/data/events";
+import { type Event, getEvent, hasEnded } from "@form-at/data/events";
 import { createCheckoutSession } from "@form-at/data/stripe";
 import { signTicketToken, verifyTicketToken } from "@form-at/data/ticketToken";
 import {
@@ -380,11 +380,13 @@ export async function deliverOrderTickets(
   return sent;
 }
 
-/** Events a ticket is still worth emailing for: today or later, by calendar day. */
+/**
+ * Events a ticket is still worth emailing for: nights that haven't ended,
+ * by the same rule as the rest of the site, so a buyer at the door after
+ * midnight can still get their tickets.
+ */
 function isUpcoming(event: Event | undefined, now: number): boolean {
-  if (!event) return false;
-  const today = new Date(now).toISOString().slice(0, 10);
-  return event.date >= today;
+  return event !== undefined && !hasEnded(event, new Date(now));
 }
 
 export type RecoverResult = { status: "ok" } | { status: "unavailable" };
