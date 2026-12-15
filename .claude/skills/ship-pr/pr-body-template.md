@@ -26,6 +26,7 @@ Closes #N. Part of #M.
 
 - New or changed tests, what each asserts.
 - `pnpm verify` passes (Biome, tsc, knip, unit tests, hook tests). (Plus anything else run.)
+- Diff reviewers: what each found, what was fixed, what was dismissed and why.
 
 ## Not verified
 

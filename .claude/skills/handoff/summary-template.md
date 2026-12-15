@@ -11,6 +11,7 @@ alone. Plain words; no "as discussed".
 ## Checks
 - Ran: `pnpm verify` ✓ (Biome, tsc, knip, unit tests, hook tests), …
 - Not run: `pnpm test:e2e` (why), `pnpm build` (why) …
+- Diff reviewers: what each found, what was fixed, what was dismissed and why.
 
 ## Not verified
 - On a device (Pixel / installed PWA), on iOS (no iPhone: goes on the iPhone list in TECH_DEBT/IMPROVEMENTS), in production — whichever apply, and what was checked instead.
