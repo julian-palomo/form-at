@@ -1,7 +1,7 @@
 // The Cloudflare Web Analytics (RUM) daily read, shared by the two things that
 // need it: `apps/admin`'s live `visits` card and `apps/rum-archiver`'s cron.
 //
-// It lives here because apps never import each other (CLAUDE.md §0) — but the
+// It lives here because apps never import each other (AGENTS.md §0) — but the
 // stronger reason is drift. The query's `confidence(level:)` argument is
 // REQUIRED, and omitting it fails inside an HTTP 200 with an error nobody sees
 // unless they read the body; that bug ran undetected until a live diagnostic

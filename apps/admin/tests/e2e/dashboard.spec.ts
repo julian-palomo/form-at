@@ -239,7 +239,7 @@ test.describe("admin dashboard", () => {
   test("the totals card and its rows fit at 375px with no horizontal overflow", async ({
     page,
   }) => {
-    // iPhone SE width — CLAUDE.md's stated narrow-viewport test case. A
+    // iPhone SE width — AGENTS.md's stated narrow-viewport test case. A
     // full-width card of label/value rows is the most likely thing to push
     // the page wider than the viewport.
     await page.setViewportSize({ width: 375, height: 800 });

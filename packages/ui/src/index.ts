@@ -2,7 +2,7 @@
 // with no app/framework coupling, plus the design tokens. Ships raw .tsx/.css
 // with no build step; one folder per component (`icons/` stays flat).
 // What belongs here vs. in an app, and why there's no build step: the root
-// README's "packages/ui" notes and CLAUDE.md's "Design system" section.
+// README's "packages/ui" notes and AGENTS.md's "Design system" section.
 // Browse the components with `pnpm storybook`.
 
 export * from "./BracketLabel/BracketLabel";

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # PreToolUse hook for the Bash tool. Blocks (exit 2, reason on stderr) the git
-# and Cloudflare commands CLAUDE.md §1-§2 forbid, and returns an "ask" decision
+# and Cloudflare commands AGENTS.md §1-§2 forbid, and returns an "ask" decision
 # for slow or Cloudflare-writing ones. Everything else exits 0 with no output,
 # which leaves the normal permission flow in charge.
 #

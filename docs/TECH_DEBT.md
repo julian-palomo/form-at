@@ -619,7 +619,7 @@ CORS itself is fine — Allowed Origins: `*`, GET/HEAD methods, Range header exp
    - **`apps/web/app/sw.ts`** — the audio route handler matches by exact hostname (`url.hostname === "pub-e15e86…r2.dev"`). MUST update or the SW stops intercepting audio → offline playback breaks + tab streaming falls back to unproxied fetch.
    - **`apps/web/app/data/sets.ts`** — the `src` and `peaks` URLs for every shipping set are absolute R2 URLs with this host. Change the base.
    - **`apps/web/app/utils/audioUrl.ts`** — check whether `withAppContext` references the host (currently doesn't, but the audit is required so a future addition can't silently break).
-   - Any comment / doc entry that names the hostname (this file, `PWA_PROGRESS.md`, `CLAUDE.md`, wrangler / worker config, README) — grep and update for consistency so future audits find one canonical host.
+   - Any comment / doc entry that names the hostname (this file, `PWA_PROGRESS.md`, `AGENTS.md`, wrangler / worker config, README) — grep and update for consistency so future audits find one canonical host.
 
 3. **Verify after the swap**:
    - (a) Audio streams from the new domain online (both saved-in-app and never-downloaded sets).
@@ -817,7 +817,7 @@ suite structurally cannot catch (see below).
 
 This item exists because the honest admissions were buried at lines 2820 and
 3475 of a 4,006-line `PWA_PROGRESS.md`, which is the same as not recording them.
-Anyone reading `README.md` or `CLAUDE.md`'s architecture map would reasonably
+Anyone reading `README.md` or `AGENTS.md`'s architecture map would reasonably
 conclude all three are proven in service.
 
 **a. Set upload, end to end.** `apps/admin/app/routes/api/sets-presign.ts` →

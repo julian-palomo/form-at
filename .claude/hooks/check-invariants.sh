@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # PostToolUse hook for the edit tools: after an edit to one of the protected
-# files, cheap greps check that a silent-failure invariant from CLAUDE.md §1
+# files, cheap greps check that a silent-failure invariant from AGENTS.md §1
 # still holds. Exit 2 shows the reason to Claude; it can't undo the edit.
 #
 # These catch an agent's edits only. docs/TECH_DEBT.md items 36 and 37 propose

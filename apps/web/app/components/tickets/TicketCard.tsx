@@ -21,7 +21,7 @@ import { TicketQrFullscreen } from "./TicketQrFullscreen";
 // the ticket's link; once the share or copy completes the stored ticket is
 // marked sent (ticketsSlice) and the card shows that, with `keep it` to undo.
 //
-// `TicketQr` stays a lazy import (CLAUDE.md §1): `uqr` is only loaded on the
+// `TicketQr` stays a lazy import (AGENTS.md §1): `uqr` is only loaded on the
 // ticket pages. The fallback is the same white square, so the layout doesn't
 // jump when the QR arrives.
 

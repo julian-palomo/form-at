@@ -9,7 +9,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { type TicketEnv, deliverOrderTickets } from "~/data/tickets";
 
 // Stripe's webhook for ticket sales. The ONLY place an order becomes `paid`:
-// never mark one paid anywhere else (CLAUDE.md §1), because only here is the
+// never mark one paid anywhere else (AGENTS.md §1), because only here is the
 // payment proven by Stripe's signature.
 //
 // Order of operations matters:
