@@ -52,7 +52,7 @@ git branch --show-current
 ```
 
 If that isn't the branch this task's work belongs to, stop and say so: another
-session may be using this folder (CLAUDE.md §2, "one session, one folder").
+session may be using this folder (AGENTS.md §2, "one session, one folder").
 
 Once the checks pass:
 
@@ -69,7 +69,7 @@ commits are fine when the work splits into reviewable steps.
 Offer, don't start, the two read-only subagents. They read `.diff-dump/`, so run
 `pnpm dump-diff` first if the tree changed:
 
-- `constraint-reviewer` — checks the diff against CLAUDE.md §1 and `.claude/rules/`.
+- `constraint-reviewer` — checks the diff against AGENTS.md §1 and `.claude/rules/`.
 - `docs-truth-checker` — finds doc sentences the diff made false.
 
 ## 6. Summary

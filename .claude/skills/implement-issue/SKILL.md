@@ -12,7 +12,7 @@ work" section and a list of sub-issues, such as #95) holds the rules shared by
 its sub-issues.
 
 Teach as you go: at each step, say in a sentence or two what it is for and why
-each decision goes the way it does (`CLAUDE.md` §2).
+each decision goes the way it does (`AGENTS.md` §2).
 
 ## 1. Read
 

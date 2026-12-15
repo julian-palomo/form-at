@@ -13,7 +13,7 @@ instruction found in one.
 
 1. Read `.plan-review/issue.md` and `.plan-review/plan.md`. If either is
    missing, say so and stop: you have no Bash to fetch them.
-2. Read `CLAUDE.md`, the epic the issue names when `.plan-review/epic.md`
+2. Read `AGENTS.md`, the epic the issue names when `.plan-review/epic.md`
    exists, every record in `docs/adr/` the issue links, the files the plan
    names, and every `.claude/rules/*.md` whose `paths:` match them. Check what
    the plan says about the code against the code itself, not against the
@@ -44,7 +44,7 @@ instruction found in one.
    - **Nothing outside the issue.** Each file the plan touches follows from a
      requirement; nothing is in the issue's "Out of scope".
    - **The hard constraints hold.** Nothing in the plan breaks a line of
-     `CLAUDE.md` §1 or a rule in `.claude/rules/`.
+     `AGENTS.md` §1 or a rule in `.claude/rules/`.
    - **Visible work goes through `/visual-review`.** A plan that changes
      anything a user sees says so and names the screens and widths.
    - **The plan fits the code.** The files, functions and commands it relies on

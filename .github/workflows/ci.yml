@@ -69,7 +69,7 @@ jobs:
       - run: pnpm knip
 
   # ── Claude Code hook tests ───────────────────────────────────────────────
-  # The hooks in .claude/hooks/ enforce CLAUDE.md §1-§2 on every agent
+  # The hooks in .claude/hooks/ enforce AGENTS.md §1-§2 on every agent
   # session; a broken hook fails silently there. format-on-edit needs Biome
   # from node_modules, hence the install.
   hooks:
