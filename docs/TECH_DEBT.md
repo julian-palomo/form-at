@@ -13,7 +13,7 @@ Each item is written to be picked up cold — no conversation context required.
 - **Deferred:** 14 (Brandon Lee Vear `.mp3.mp3` — R2 has no rename op, cosmetic, no re-visit condition); 16 (orphan artwork prune, coupled — waits for the deferred manage-offline-sets view, real trigger is ~10-15 sets in the catalogue, not a calendar date; see item for why that arrives faster now)
 - **Resolved:** 2, 3, 4, 5, 6, 7, 9, 10, 11, 17, 18, 19, 20, 21, 28, 29, 34
 
-Open and deferred items keep their full write-up below. A resolved or invalid item is one line in *Resolved and invalid*, at the end, with its date and commit or PR; its full write-up stays in git: `git show 3975060:docs/TECH_DEBT.md`. Items 28 and 29 keep theirs, with a `✅ Resolved` stamp, because comments in the code point at their detail.
+Open and deferred items keep their full write-up below. A resolved or invalid item is one line in *Resolved and invalid*, at the end, with its date and commit or PR; its full write-up stays in git: `git show 3975060:docs/TECH_DEBT.md`. Items 28 and 29 keep theirs, with a `✅ Resolved` stamp, because comments in the code point at their detail; other code comments that name a resolved item land on its one-liner, with the detail in git.
 
 ---
 
@@ -1100,8 +1100,8 @@ jsQR.
 One line each. The full write-up of every item below is in
 `git show 3975060:docs/TECH_DEBT.md`.
 
-- **1. Delete dead code flagged by knip** — ❌ invalid (2026-07-22): the calendar link builders in `ics.ts` are load-bearing behind the calendar picker; do not delete them, nor `Text` / `Heading` / `Muted` in `Text.tsx`.
-- **2. knip.json + CI placement** — 2026-07-22: one root `knip.json` and a parallel CI job.
+- **1. Delete dead code flagged by knip** — ❌ invalid (2026-07-22): `buildGoogleCalendarUrl` and `buildOutlookCalendarUrl` in `apps/web/app/utils/ics.ts` are load-bearing behind the calendar picker; do not delete them.
+- **2. knip.json + CI placement** — 2026-07-22: one root `knip.json` (knip ignores a workspace's own `knip.json` when the root's `workspaces` defines it) and a parallel CI job, deliberately not a pre-commit hook: slow hooks get disabled.
 - **3. `__root.tsx` extraction** — 2026-07-23: split into `fontCSS.ts`, `HydrateStore.tsx` and `rootHead.ts`.
 - **4. Beacon queue (offline play counts via Background Sync)** — 2026-07-23: beacon queue plus Background Sync, with a page-side fallback for Safari and Firefox.
 - **5. R2 CORS verification** — absorbed into 19 (2026-07-06): CORS re-checked on the custom domain (GET/HEAD preflight, Range, `Access-Control-Allow-Origin: *`, `Content-Length` exposed).

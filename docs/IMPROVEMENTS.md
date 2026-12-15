@@ -43,7 +43,7 @@ Running list of feature/functional improvements. Tick off as we ship.
   Explore motion and sound, inspired by julianpalomo.dev. Tracked in issue #145.
 
 - [x] **#12 — Archive Cloudflare RUM data into D1 before it degrades** *(shipped 2026-08-11)*
-  Built as planned below, in four steps: `rum_daily` table, `apps/rum-archiver` (standalone Worker, `crons = ["17 3 * * *"]`), the `visits_history` card, and a pull-only staleness disclosure. Full reasoning — the upsert quality guard, the real-zero-vs-uncovered-day distinction, and the archive/diagnostic cross-validation — is in PWA_PROGRESS.md → *Archiving Cloudflare RUM into D1 before it degrades*. The pre-build reasoning (why 7 days, why a Worker and not GitHub Actions' `schedule`, which disables itself after 60 days without a commit) is in git: `git show 3975060:docs/IMPROVEMENTS.md`.
+  Built in four steps: `rum_daily` table, `apps/rum-archiver` (standalone Worker, `crons = ["17 3 * * *"]`), the `visits_history` card, and a pull-only staleness disclosure. Full reasoning — the upsert quality guard, the real-zero-vs-uncovered-day distinction, and the archive/diagnostic cross-validation — is in PWA_PROGRESS.md → *Archiving Cloudflare RUM into D1 before it degrades*. The pre-build reasoning (why 7 days, why a Worker and not GitHub Actions' `schedule`, which disables itself after 60 days without a commit) is in git: `git show 3975060:docs/IMPROVEMENTS.md`.
 
 - [ ] **#13 — Instagram Story video: follow-ups deliberately left out of v1**
   Live on Android; iOS still behind `?story=on` until it's tested on an iPhone (design and device results: TECH_DEBT.md item 30, `spikes/instagram-story/`). Deferred on purpose:
