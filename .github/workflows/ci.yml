@@ -302,8 +302,12 @@ jobs:
   # job fails, rather than skips, if the codecs ever go missing here too.
   # Free on GitHub-hosted runners because the repo is public. Not in
   # deploy.yml: it guards merges, not deploys.
+  # Runs on the pull_request run only. A push to a PR branch starts a push run
+  # and a pull_request run (different refs, so different concurrency groups),
+  # and macOS runners are scarce: a second macOS job waits in the queue.
   e2e-story-video:
     name: E2E story video (macOS)
+    if: github.event_name == 'pull_request'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v5
