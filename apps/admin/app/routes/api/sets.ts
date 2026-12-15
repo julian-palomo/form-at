@@ -149,7 +149,7 @@ function sleep(ms: number): Promise<void> {
 //
 // Plain `fetch` against the public CDN URLs, not a signed R2 API call: this
 // runs server-side in the Worker, so the browser-side HEAD-against-R2 quirk
-// (TECH_DEBT.md item 15) doesn't apply, and R2's strong read-after-write
+// (docs/TECH_DEBT.md item 15) doesn't apply, and R2's strong read-after-write
 // consistency means there's no eventual-consistency flakiness to retry around.
 // Deliberately no retry on a genuine 404 — the client has already reported all
 // 4 PUTs as succeeded, so a failure here is real; the admin's own resubmit

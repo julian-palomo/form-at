@@ -5,7 +5,7 @@ from here on: what we chose, what else we looked at, and what the choice costs
 us. Open an old codebase and the question is always "why is it like this?";
 these files are the answer, written down at the time.
 
-Decisions taken before this folder existed live in `PWA_PROGRESS.md`, whose
+Decisions taken before this folder existed live in `docs/PWA_PROGRESS.md`, whose
 dated entries stay as they are. New decisions go here.
 
 ## How it works

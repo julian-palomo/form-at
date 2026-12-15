@@ -1,4 +1,4 @@
-// The DJ roster — a plain, hand-maintained array (TECH_DEBT.md item 24: DJs
+// The DJ roster — a plain, hand-maintained array (docs/TECH_DEBT.md item 24: DJs
 // have no D1 table, no admin UI; a new DJ still needs a code edit + deploy).
 // Lives in this shared package, not apps/web, ONLY so apps/admin can read
 // `{id, name}` pairs for the dj_id dropdown in UploadSetForm/EditSetForm —

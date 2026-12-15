@@ -54,7 +54,7 @@ export type R2Credentials = {
   secretAccessKey: string;
 };
 
-// Generous for a slow-connection 220MB upload (see PWA_PROGRESS.md's PR4
+// Generous for a slow-connection 220MB upload (see docs/PWA_PROGRESS.md's PR4
 // entry) — long enough that a presigned URL never expires mid-upload, short
 // enough to bound how long a leaked URL stays useful.
 const PRESIGN_EXPIRY_SECONDS = 60 * 60;

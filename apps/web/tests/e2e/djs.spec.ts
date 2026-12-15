@@ -15,7 +15,7 @@ test.describe("djs page", () => {
     await expect(page.getByRole("link", { name: /djs_collective/i })).toBeVisible();
   });
 
-  // Regression lock for the "Set card abstraction" (PWA_PROGRESS.md): if the
+  // Regression lock for the "Set card abstraction" (docs/PWA_PROGRESS.md): if the
   // DJ page's "played by this DJ" list renders a DIFFERENT card component than
   // /sets, it loses the save-for-offline icon entirely and there's no way to
   // save a set for offline from a DJ's page. Both render the same `SetCard`,

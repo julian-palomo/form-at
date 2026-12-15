@@ -57,7 +57,7 @@ test.describe("sets page", () => {
   // (SaveGateModal/useOfflineDownload) is enough to take out all of /sets.
   // Production doesn't behave this way: the service worker precaches the built,
   // hashed chunks, so the route's graph is already local. It is a limitation of
-  // testing offline against dev, not a bug in the app — see TECH_DEBT.md item
+  // testing offline against dev, not a bug in the app — see docs/TECH_DEBT.md item
   // 27 for what it would take to cover this properly.
   //
   // Covered instead where it can be exercised honestly: tests/unit/data/

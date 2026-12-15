@@ -209,9 +209,9 @@ pnpm start:web`, :4173). `pnpm dev` generates the gitignored `routeTree.gen.ts`.
 |---|---|
 | `README.md` | Project overview and engineering narrative — what an outside reader trusts first |
 | `docs/adr/` | One file per decision from Nov 2026 on, with context, alternatives and consequences. Records are history; a change of mind is a new ADR |
-| `PWA_PROGRESS.md` | Decision log up to Nov 2026, including what was tried and **rejected**. Dated entries are history; don't "fix" them |
-| `TECH_DEBT.md` | Debt tracker: open / ❌ invalid / deferred / resolved. Check before working in an area |
-| `IMPROVEMENTS.md` | Product backlog, shipped vs open, including features dropped and not to re-propose |
+| `docs/PWA_PROGRESS.md` | Decision log up to Nov 2026, including what was tried and **rejected**. Dated entries are history; don't "fix" them |
+| `docs/TECH_DEBT.md` | Debt tracker: open / ❌ invalid / deferred / resolved. Check before working in an area |
+| `docs/IMPROVEMENTS.md` | Product backlog, shipped vs open, including features dropped and not to re-propose |
 | `apps/web/README.md`, `apps/admin/README.md`, `apps/rum-archiver/README.md` | Per-workspace layout, commands, silent-failure rules |
 | `apps/web/scripts/README.md` | Every build/ops script and flag |
 | `apps/web/tests/README.md` | Test conventions |

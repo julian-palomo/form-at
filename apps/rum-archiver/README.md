@@ -25,7 +25,7 @@ stops the archive quietly and permanently about two months after the last push �
 precisely the failure this is meant to survive. Cloudflare's scheduler has no
 notion of repository activity.
 
-Full reasoning, including what the archive is for: `PWA_PROGRESS.md` →
+Full reasoning, including what the archive is for: `docs/PWA_PROGRESS.md` →
 *Archiving Cloudflare RUM into D1 before it degrades*.
 
 ## What a run does

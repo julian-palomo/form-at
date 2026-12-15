@@ -39,7 +39,7 @@ inside that job's own throwaway checkout — it freshens the one build it's
 about to produce and nothing commits the regenerated file back to the repo.
 Confirmed the hard way: this file sat at 4 sets while the real catalogue grew
 to 10 over two months and ~25 successful deploys before anyone noticed (full
-trace in `PWA_PROGRESS.md`). **After uploading or deleting a set through the
+trace in `docs/PWA_PROGRESS.md`). **After uploading or deleting a set through the
 admin panel, run this locally and commit the result:**
 
 ```bash
@@ -120,7 +120,7 @@ the row.
 
 For the full design history (why `@pushforge/builder` over `web-push`, the
 device-state machine behind who sees the CTA, on-device test checklists) see
-`PWA_PROGRESS.md`'s Phase 2 section.
+`docs/PWA_PROGRESS.md`'s Phase 2 section.
 
 ---
 
@@ -133,7 +133,7 @@ recording, and does **not** undo anything already lost at the point of
 capture — audio that clipped when it was recorded is gone; nothing here
 brings it back. If a set came out of the recorder already clipping, this
 makes it safe and consistent to publish — it does not make it sound like it
-never clipped. See `TECH_DEBT.md` item 23a for the fuller technical account,
+never clipped. See `docs/TECH_DEBT.md` item 23a for the fuller technical account,
 including the actual (hardware, not software) prevention.
 
 `master-set.ts` exists because the admin upload form stores exactly what it's

@@ -27,7 +27,7 @@ const handler = createStartHandler({ handler: defaultStreamHandler });
 // the literal host. Without this, every upload's PUTs are silently blocked
 // and the form reports a generic "check your connection" — found against a
 // real upload that got past the media-src fix above and hit this next
-// (`TECH_DEBT.md` item 23a).
+// (`docs/TECH_DEBT.md` item 23a).
 //
 // script-src deliberately does NOT allowlist static.cloudflareinsights.com.
 // Cloudflare's zone-level automatic Web Analytics setup edge-injects that
@@ -50,7 +50,7 @@ const DOCUMENT_CSP = [
 ].join("; ");
 
 // VAPID_PRIVATE_KEY_JWK/VAPID_CONTACT_EMAIL: Cloudflare Pages secrets on the
-// form-at-admin project — see PWA_PROGRESS.md for the
+// form-at-admin project — see docs/PWA_PROGRESS.md for the
 // `wrangler pages secret put` commands. CF_ACCESS_TEAM_DOMAIN/CF_ACCESS_AUD:
 // plain (non-secret) vars from apps/admin/wrangler.toml's [vars] block.
 // All four are absent in local dev (no Cloudflare env at all there) —

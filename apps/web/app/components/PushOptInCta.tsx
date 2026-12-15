@@ -137,7 +137,7 @@ export function PushOptInCta({ className }: { className?: string }) {
 // the effect flips it. This element mounts LATE — after the permission-read
 // effect and the async getSubscription() — so insertion and flip can land in
 // the same paint and the fade never plays. A keyframe class attached at mount
-// always plays. See PWA_PROGRESS.md's "notify_me CTA entrance fade" entry.
+// always plays. See docs/PWA_PROGRESS.md's "notify_me CTA entrance fade" entry.
 //
 // BottomNav's keyframe-flash caveat does NOT apply here: that needs the element
 // to be in the SERVER-rendered HTML. This subtree's parent gates on

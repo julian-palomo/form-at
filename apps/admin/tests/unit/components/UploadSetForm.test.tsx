@@ -178,7 +178,7 @@ describe("UploadSetForm — submit sequence", () => {
   });
 });
 
-// TECH_DEBT.md item 28c: a typed duration shorter than the real audio makes
+// docs/TECH_DEBT.md item 28c: a typed duration shorter than the real audio makes
 // every full listen of that set look like it exceeds
 // maxListenedSecondsForDuration (apps/web `~/utils/playTracking.ts`) and get
 // silently rejected. readAudioDuration is mocked to 2718s ("45:18") above —

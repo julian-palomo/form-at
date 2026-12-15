@@ -47,7 +47,7 @@ function getJWKS(teamDomain: string) {
 // Fails closed on every path: missing token, bad signature, wrong
 // issuer/audience, expired — all collapse to `null`, no distinction
 // surfaced to the caller beyond "not authorized". Deliberately no
-// environment-based bypass (e.g. for local dev) — see PWA_PROGRESS.md's
+// environment-based bypass (e.g. for local dev) — see docs/PWA_PROGRESS.md's
 // Phase D1 entry for why this endpoint doesn't get the same kind of
 // dev-mode escape hatch the sample-data dashboard fallback does.
 export async function verifyAccessJwt(

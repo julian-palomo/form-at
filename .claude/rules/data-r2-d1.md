@@ -37,7 +37,7 @@ Every upload writes to its own version folder (`packages/data/src/r2Keys.ts`),
 and the CDN caches those paths for a year (README → *"CDN rules for
 cdn.formatglasgow.com"*). Overwrite one and the old bytes keep being served from
 the edge and browsers for a year, and a saved offline copy never notices, because
-its URL didn't change: TECH_DEBT.md item 31. To replace a set's files, upload a
+its URL didn't change: docs/TECH_DEBT.md item 31. To replace a set's files, upload a
 new version and point the row at it. Any script that writes to R2 builds its keys
 with `versionedSetKey`, never by hand.
 

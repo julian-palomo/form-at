@@ -1,6 +1,6 @@
 import type { MusicSet } from "./sets";
 
-// The event calendar — a plain, hand-maintained array (TECH_DEBT.md item 24:
+// The event calendar — a plain, hand-maintained array (docs/TECH_DEBT.md item 24:
 // events have no D1 table, no admin UI; a new event still needs a code edit +
 // deploy). Lives in this shared package, not apps/web, ONLY so apps/admin can
 // read `{id, title}` pairs for the event_id dropdown in

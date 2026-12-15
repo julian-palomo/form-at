@@ -12,7 +12,7 @@ import { parseDuration } from "./fmt";
 // set ships. It broke once already — a wall-clock play timer with no
 // relation to actual playback state produced a single 7945s (2h12m) segment
 // on that 96-min set, past the ceiling then in place (4h, tightened to 2h in
-// response — see TECH_DEBT.md item 28a for the stalled/backgrounded-tab
+// response — see docs/TECH_DEBT.md item 28a for the stalled/backgrounded-tab
 // mechanism) — and it broke again when Form:at 003's Unreal set (141 min /
 // 8451s) shipped: every uninterrupted full listen of it exceeded the 2h
 // ceiling and was silently discarded, 204 regardless, nothing inserted.

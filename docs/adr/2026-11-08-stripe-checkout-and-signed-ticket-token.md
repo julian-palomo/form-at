@@ -80,7 +80,7 @@ What's true now and shapes the choice:
   Rotating it invalidates every QR already sent. The helpers refuse a secret
   shorter than 32 characters.
 - One ticket per order. Several tickets per order and refunds from the admin
-  are deliberately out of scope (`TECH_DEBT.md`).
+  are deliberately out of scope (`docs/TECH_DEBT.md`).
 - The race tests run on real SQLite (`node:sqlite`). They prove the conditional
   WHERE clauses, not D1's own concurrency, which relies on SQLite's per-statement
   atomicity.

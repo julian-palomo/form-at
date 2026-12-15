@@ -3,7 +3,7 @@
 # files, cheap greps check that a silent-failure invariant from CLAUDE.md §1
 # still holds. Exit 2 shows the reason to Claude; it can't undo the edit.
 #
-# These catch an agent's edits only. TECH_DEBT.md items 36 and 37 propose
+# These catch an agent's edits only. docs/TECH_DEBT.md items 36 and 37 propose
 # unit tests that would catch everyone's, in CI; drop a case here once its
 # test exists. The admin host guard has no case: tests/unit/server.test.ts
 # already fails if it goes.

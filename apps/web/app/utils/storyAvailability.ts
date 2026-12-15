@@ -9,7 +9,7 @@ import { detectPlatform } from "./installCapability";
 /**
  * ROLLBACK SWITCH. true: Android phones get the entry without `?story=on`.
  * false: Android goes back behind the flag with everything else. iOS stays
- * behind the flag either way until it's tested on an iPhone (TECH_DEBT.md
+ * behind the flag either way until it's tested on an iPhone (docs/TECH_DEBT.md
  * item 30); the flag keeps working everywhere as a testing override.
  */
 export const STORY_LAUNCHED_ON_ANDROID = true;

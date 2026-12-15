@@ -10,7 +10,7 @@ import { useStore, useStoreHydrated } from "~/store";
 // bare-snapshot value, so `.then()` can't tell a genuine live read from a
 // substituted fallback — and marking `catalogueConfirmed` on a fallback arms
 // reconcileFromIdb's destructive purge against an incomplete catalogue.
-// See PWA_PROGRESS.md's PR3 entry.
+// See docs/PWA_PROGRESS.md's PR3 entry.
 //
 // The 8s timeout stops a hung connection blocking `catalogueReady` — and
 // therefore `reconcileFromIdb` — indefinitely.

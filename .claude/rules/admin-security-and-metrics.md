@@ -41,7 +41,7 @@ hostname nor individual endpoint calls.
 ## Never drop `media-src blob:` or the R2 `connect-src` allowance from the CSP
 
 Two separate directives in `apps/admin/app/server.ts`, two separate real bugs
-found back to back against the same real upload attempt (`TECH_DEBT.md` item 23a)
+found back to back against the same real upload attempt (`docs/TECH_DEBT.md` item 23a)
 — no unit test could have caught either, since jsdom enforces no CSP and the
 header only exists on the real `server.ts` response.
 

@@ -10,7 +10,7 @@ import { type PushPayload, isDeadSubscriptionStatus, sendWebPush } from "~/webPu
 // `sendWebPush`'s status→outcome mapping is tested below with the builder
 // mocked and fetch stubbed — the crypto/signing itself and real
 // push-service responses can only be verified on-device (see
-// PWA_PROGRESS.md's checklist).
+// docs/PWA_PROGRESS.md's checklist).
 
 describe("isDeadSubscriptionStatus", () => {
   it("treats 404 as dead", () => {

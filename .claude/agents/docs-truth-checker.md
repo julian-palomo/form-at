@@ -14,8 +14,8 @@ You find documentation the diff made untrue. You change nothing.
    component names, script names, flags, labels, env vars, numbers.
 2. Read `.claude/skills/handoff/docs-table.md` for which docs to check per kind
    of change. Grep every doc it lists for each changed identifier:
-   - `README.md`, `CLAUDE.md`, `.claude/rules/*.md`, `PWA_PROGRESS.md`,
-     `TECH_DEBT.md`, `IMPROVEMENTS.md`, `apps/*/README.md`,
+   - `README.md`, `CLAUDE.md`, `.claude/rules/*.md`, `docs/PWA_PROGRESS.md`,
+     `docs/TECH_DEBT.md`, `docs/IMPROVEMENTS.md`, `apps/*/README.md`,
      `apps/web/scripts/README.md`, `apps/web/tests/README.md`,
      `apps/web/images-source/README.md`.
    - Also every `paths:` glob in `.claude/rules/` for renamed or moved files.
@@ -23,6 +23,6 @@ You find documentation the diff made untrue. You change nothing.
    incomplete — suggested wording`. Count as incomplete:
    - a new script missing from `apps/web/scripts/README.md`;
    - a new workspace missing from the root README or CLAUDE.md's table.
-4. Dated entries in `PWA_PROGRESS.md` are history: never flag them for
+4. Dated entries in `docs/PWA_PROGRESS.md` are history: never flag them for
    describing the past.
 5. If nothing became untrue, say "No stale sentences" and list what you grepped.

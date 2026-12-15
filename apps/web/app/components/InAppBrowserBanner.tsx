@@ -33,7 +33,7 @@ function instruction(menu: string, destination: "browser" | "safari"): string {
 // Instagram is killed. That is accepted: the only lever, pausing when the
 // page is hidden, would also stop locked-screen listening. Leaving the app's
 // browser still works through the install/story/save gates (inAppContext).
-// PWA_PROGRESS.md → "In-app browsers: per-platform copy, one helper".
+// docs/PWA_PROGRESS.md → "In-app browsers: per-platform copy, one helper".
 //
 // Mobile-only (`sm:hidden`): in-app browsers ARE mobile.
 //

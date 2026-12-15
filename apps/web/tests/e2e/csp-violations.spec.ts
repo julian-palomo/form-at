@@ -10,7 +10,7 @@ import { gotoAndHydrate } from "./_helpers";
 // this app's own dev server (`pnpm dev`), not a production build — the CSP
 // header is set unconditionally inside `server.ts`'s fetch handler and is
 // present identically under plain `vite dev`, confirmed by curling it
-// directly. TECH_DEBT.md item 27 (the deferred production-build Playwright
+// directly. docs/TECH_DEBT.md item 27 (the deferred production-build Playwright
 // project) is unrelated: that's specifically about the service worker,
 // which genuinely doesn't exist under `vite dev` — nothing here needs it.
 //
@@ -132,7 +132,7 @@ test.describe("CSP violations", () => {
 
     await page.evaluate(async (audioOrigin) => {
       // img-src / media-src / connect-src — the exact host the img-src gap
-      // was missing (TECH_DEBT.md's entry on it).
+      // was missing (docs/TECH_DEBT.md's entry on it).
       const img = document.createElement("img");
       img.src = `${audioOrigin}/csp-test-probe.png`;
       document.body.appendChild(img);

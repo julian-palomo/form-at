@@ -87,7 +87,7 @@ function blockedPlaybackReason(): PlaybackBlockedReason {
  *  unknown and the new file's peaks are fetched, its duration measured,
  *  instead of the old file's being reused. Keyed by set id: one entry per
  *  set, and a stale one is overwritten in place, so nothing piles up.
- *  TECH_DEBT.md item 31. */
+ *  docs/TECH_DEBT.md item 31. */
 export type StampedPeaks = { url: string; peaks: number[] };
 export type StampedDuration = { src: string; seconds: number };
 
@@ -187,7 +187,7 @@ export const createPlayerSlice: StateCreator<PlayerSlice & OfflineSlice, [], [],
     //
     // Keep this ONE gate ahead of the same-track/new-track split rather than
     // duplicating it into each branch — a per-branch gate is how the
-    // same-track resume path went unprotected before (PWA_PROGRESS.md row 5.2).
+    // same-track resume path went unprotected before (docs/PWA_PROGRESS.md row 5.2).
     const isSameTrack = state.nowPlaying?.id === track.id;
     const isCurrentlyPlaying = isSameTrack && !audio.paused;
     const isPauseAction = isCurrentlyPlaying && override === undefined;

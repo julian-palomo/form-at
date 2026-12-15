@@ -34,7 +34,7 @@ const ZERO_PROGRESS: Progress = { audio: 0, artwork: 0, peaks: 0, finePeaks: 0 }
 // this stored string as the real length of the set — a typed value the admin
 // overwrote to something shorter than the actual audio makes every full
 // listen of that set look like it exceeds the ceiling and get silently
-// rejected (TECH_DEBT.md item 28c). A few seconds covers whole-second
+// rejected (docs/TECH_DEBT.md item 28c). A few seconds covers whole-second
 // rounding between the decoded float and the typed M:SS/H:MM:SS string, not
 // a wrong number.
 const DURATION_MISMATCH_TOLERANCE_SECONDS = 3;

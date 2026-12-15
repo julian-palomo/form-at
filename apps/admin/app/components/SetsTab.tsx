@@ -12,7 +12,7 @@ interface SetsTabProps {
   // (@form-at/data/sets). Admin is Access-gated and never runs offline, so
   // there's no offline-survival reason to read a copy that can lag live D1
   // by however long it's been since the snapshot was last refreshed — see
-  // PWA_PROGRESS.md's entry on that gap, which left 6 of 10 real sets with
+  // docs/PWA_PROGRESS.md's entry on that gap, which left 6 of 10 real sets with
   // no button here at all for a month and a half.
   sets: Array<{ id: string; artist: string }>;
   selectedSetId: string | undefined;

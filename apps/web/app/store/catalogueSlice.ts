@@ -16,7 +16,7 @@ import type { StateCreator } from "zustand";
 // bytes. Never infer either flag from `catalogueSets` being non-empty — the
 // snapshot default is already non-empty. Neither is persisted (store/index.ts's
 // partialize); both must start false every session.
-// Full rationale: PWA_PROGRESS.md's PR3 entry.
+// Full rationale: docs/PWA_PROGRESS.md's PR3 entry.
 export type CatalogueSlice = {
   catalogueSets: MusicSet[];
   catalogueReady: boolean;

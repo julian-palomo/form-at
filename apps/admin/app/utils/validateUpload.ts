@@ -7,11 +7,11 @@ import { FINE_PEAKS_PER_SECOND, decodeFinePeaks, finePeaksSeconds } from "@form-
 // plain scrubber, or artwork 404ing forever — not resisting a malicious
 // operator.
 
-// Shape verified against a real peaks file from R2 (PWA_PROGRESS.md's PR4 entry
+// Shape verified against a real peaks file from R2 (docs/PWA_PROGRESS.md's PR4 entry
 // has the trace): `{ "peaks": number[] }`, exactly 1000 elements
 // (apps/web/scripts/generate-peaks.ts's `COARSE_PEAKS`, not duration-dependent),
 // values NOT bounded to [0, 1] — real max observed is 1.882 (a louder master
-// than the 1.137 first seen; see TECH_DEBT.md item 23a and Waveform.tsx's
+// than the 1.137 first seen; see docs/TECH_DEBT.md item 23a and Waveform.tsx's
 // bar-height clamp, which real value broke). `[0, 2]` is deliberate headroom
 // above that: catches garbage/NaN without false-rejecting legitimate
 // encoding variance.

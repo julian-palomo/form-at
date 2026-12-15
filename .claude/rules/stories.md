@@ -43,11 +43,11 @@ precisely so ShareModal doesn't import `recorder.ts`.
   - `createFlow`: phases + events.
   - `capability`.
 - **Availability:** live on Android phones, behind `?story=on` (`utils/storyFlag.ts`) everywhere else. Who sees the entry, and the Android rollback switch (`STORY_LAUNCHED_ON_ANDROID`), are in `utils/storyAvailability.ts`. Phones only, made in the installed app only.
-- **Design reference and device results:** TECH_DEBT.md item 30 and `layout.ts` (the approved layout; `spikes/instagram-story/`'s header records the first version).
+- **Design reference and device results:** docs/TECH_DEBT.md item 30 and `layout.ts` (the approved layout; `spikes/instagram-story/`'s header records the first version).
 - **Never touches the player's `<audio>`.** The excerpt is decoded separately, which is also why it works without `HTMLMediaElement.captureStream()`.
 - **Recorder test** needs real encoders, hence ci.yml's macOS job.
 - **Precache exclusion:** the picker and remux chunks are excluded from the SW precache by filename in `vite.config.ts`'s `shouldPrecache`. Renaming either module silently precaches it again.
-- **Deferred follow-ups:** IMPROVEMENTS.md #13.
+- **Deferred follow-ups:** docs/IMPROVEMENTS.md #13.
 
 ## DJ Story image
 
@@ -64,7 +64,7 @@ precisely so ShareModal doesn't import `recorder.ts`.
 - **Backgrounds** are blurred by downscaling, not `ctx.filter` (Safari only got canvas filters in 18), so no lettering in a photo stays legible behind the text.
 - **Imports:** keep the sheet lazy, and its renderer importing only `storyVideo/layout` and `storyVideo/canvas`.
 - **Events:** `dj_story_open` / `_shared` / `_downloaded`, no id.
-- **Follow-ups:** IMPROVEMENTS.md #14.
+- **Follow-ups:** docs/IMPROVEMENTS.md #14.
 
 ## Product decisions
 

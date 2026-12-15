@@ -74,7 +74,7 @@ export type MusicSet = {
 // indefinitely, no matter how many deploys run in between. This isn't
 // hypothetical: this file sat at 4 sets while the real catalogue grew to 10
 // across two months and roughly 25 successful deploys before anyone
-// noticed. See PWA_PROGRESS.md's entry on it for the full trace and why
+// noticed. See docs/PWA_PROGRESS.md's entry on it for the full trace and why
 // auto-committing from CI was rejected in favor of a manual refresh plus a
 // CI check that fails loudly on drift (apps/web/scripts/README.md has the
 // refresh step; ci.yml has the check).
@@ -169,7 +169,7 @@ export async function fetchUploadedSets(db: D1Database): Promise<MusicSet[]> {
 
 // Backs the tombstone check `mergeSets` and `fetchSetById` use to stop a
 // deleted set's still-committed snapshot copy from outliving the deploy that
-// would otherwise regenerate it (PWA_PROGRESS.md's PR6 entry traces the gap;
+// would otherwise regenerate it (docs/PWA_PROGRESS.md's PR6 entry traces the gap;
 // the "narrower SSR-only case" addendum there is this). Reuses
 // `admin_deleted_sets` — PR6's own delete-audit log — rather than a new
 // table: a row with `restored_at IS NULL` is, precisely, "currently deleted,
@@ -243,7 +243,7 @@ export async function fetchSetById(db: D1Database, id: string): Promise<MusicSet
 // always wins regardless of tombstone state, same reasoning as
 // `fetchSetById` above. This is what stops a deleted set's snapshot copy
 // from surviving a union that otherwise has no way to express "this id
-// should no longer exist" — see the PR6 entry in PWA_PROGRESS.md this
+// should no longer exist" — see the PR6 entry in docs/PWA_PROGRESS.md this
 // closes the narrower half of. Callers compute `deletedIds` fresh on every
 // call (`fetchDeletedSetIds`, no caching) — `mergeSets` itself holds no
 // state between calls, so a delete-then-restore-then-delete-again sequence

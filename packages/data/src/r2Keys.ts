@@ -25,7 +25,7 @@ export function isValidSetId(id: string): boolean {
 // re-upload of the same set id gets new URLs instead of overwriting the old
 // objects. Every cache keyed by URL then sees the change: the CDN, browsers,
 // the installed app's saved copy (whose URL guard drops a copy the catalogue
-// no longer lists) and the per-set peaks / durations stamps. TECH_DEBT.md
+// no longer lists) and the per-set peaks / durations stamps. docs/TECH_DEBT.md
 // item 31 has the stale-copy incident this exists for.
 //
 // Versioned objects are immutable: never overwrite one, upload a new
