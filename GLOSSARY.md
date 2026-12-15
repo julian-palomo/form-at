@@ -1,0 +1,119 @@
+# Glossary
+
+One word for each of the app's own concepts. Issues, plans, tests, code names
+and docs use these words, so the same thing is never called two names. A new
+concept, or a sharper word for one, is added here in the same pull request
+that brings it. Older docs and the decision records keep the words they were
+written with.
+
+Each entry gives the term, what the app shows for it where that differs (the
+interface speaks in "System syntax", lowercase with underscores), what the
+concept is, and the words not to use for it. A word still undecided is marked
+open.
+
+## The collective
+
+**Night**: One party Form:at puts on, or co-organises, at a venue on a date.
+Its own nights are numbered 001, 002 and on; a co-organised one, such as
+Seafield Sound, has a name instead. In code it is an `Event`
+(`packages/data/src/events.ts`), and its page is under `/events`.\
+_Avoid_: party, gig, show (in code and issues).
+
+**Next night**: The first night that hasn't ended (`getNextEvent`). On
+`/events`, `next_transmission` heads every night still to come
+(`getUpcomingEvents`) and `sequence_log` the past ones. A night becomes past by
+its date, never by a hand-set status (`hasEnded`).\
+_Avoid_: upcoming event, current event.
+
+**Lineup**: The DJs who play a night, headliner first (`lineupIds`).\
+_Avoid_: bill, roster.
+
+**Flyer**: A night's poster image. **Home art** (`homeArt`) is the flyer's
+artwork alone, which the home shows for the next night while its tickets are
+on sale or while this device holds a ticket for it.\
+_Avoid_: poster, banner.
+
+**DJ**: Someone who plays at Form:at. A **resident** plays regularly and is
+part of the collective; a **guest** is invited for a night. The DJ page lists
+them apart (`system_architects` and `guest_operators`).\
+_Avoid_: artist (that is a set's free-text credit), member.
+
+## Sets and listening
+
+**Set**: One DJ's recorded performance, about 90 minutes and 100 to 220MB,
+usually from a night. In code it is a `MusicSet`.\
+_Avoid_: mix, track, recording, episode (as names for the thing in code and
+issues).
+
+**Catalogue**: Every set the app knows: the live `sets` table merged over the
+snapshot taken at build time (`mergeSets`); the live rows win and deleted sets
+are dropped. It is **ready** when the boot fetch settled
+and **confirmed** only when it succeeded; only a confirmed catalogue may
+remove a saved set.\
+_Avoid_: library (that is the saved sets), playlist.
+
+**Saved set**: A set kept on the device to play with no signal. Saving
+downloads it whole. The app shows `save_for_offline`, and the saved sets are
+the `offline_library`.\
+_Avoid_: downloaded, cached, offline set.
+
+**Peaks**: The waveform drawn for a set. **Fine peaks** are the
+ten-per-second version (`peaks-fine.bin`) the Story picker zooms into.\
+_Avoid_: waveform data, amplitudes.
+
+**Upload version**: The folder a set's files are uploaded under in R2,
+`sets/{id}/{version}/`, never overwritten.\
+_Avoid_: revision, build.
+
+## Sharing
+
+**Story**: The Instagram Story video the app makes from a slice of a set
+(`video_story`).\
+_Avoid_: clip, reel, snippet.
+
+**DJ Story**: The Instagram Story image made for a DJ (`image_story`).\
+_Avoid_: DJ card, profile image.
+
+**Web and app**: The same site opened in a browser tab (web) or installed
+on the home screen (app). Some features are app-only; `appContext.ts` tells
+them apart.\
+_Avoid_: PWA (as the name of one side), mobile, native.
+
+**Push**: A notification sent to a device that opted in (`notify_me`).\
+_Avoid_: alert, message.
+
+## Tickets
+
+**Ticket**: The right of one person to enter one night, with its own QR.
+There is one ticket row per seat.\
+_Avoid_: pass, entry, booking.
+
+**Order**: One purchase of one or more tickets of one tier, paid through
+Stripe Checkout. It is `pending`, `paid`, `expired` or `refunded`; it becomes
+`paid` only in the verified Stripe webhook.\
+_Avoid_: purchase, transaction, booking.
+
+**Tier**: A price band of a night with its own cap, such as 15 at £8. Tiers
+sell in order; the **active tier** is the first with a free seat.\
+_Avoid_: price level, phase, wave.
+
+**Seat**: One place under a tier's cap. A seat is **held** by an order that is
+paid, or pending and not yet expired; the hold lapses with the order.\
+_Avoid_: slot, spot, reservation.
+
+**Door**: The admin page used at the venue's entrance to let people in
+(`/door`). **Check-in** is letting one ticket in, once: `checked_in`,
+`already_used` or `not_valid`.\
+_Avoid_: scan (that is how, not what), validation, entry.
+
+**Door sale**: One person who pays at the door, by cash or card, counted on
+`/door` next to the online buyers (`door_sales`). It is not a ticket, an
+order or a check-in. Each sale keeps the **door price** it was made at; the
+night's door price is set on the page (`door_settings`).\
+_Avoid_: walk-in ticket, cash ticket.
+
+## Admin
+
+**Admin**: The internal dashboard at `admin.formatglasgow.com`, behind
+Cloudflare Access. Open: what its parts are called after the redesign.\
+_Avoid_: backoffice, CMS.

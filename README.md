@@ -304,6 +304,7 @@ The docs in this repo are working engineering artifacts, not decoration. Two are
 | [`docs/IMPROVEMENTS.md`](docs/IMPROVEMENTS.md) | product backlog — a checklist of what's shipped vs. still open, with each claim re-verified against the code rather than trusted |
 | [`AGENTS.md`](AGENTS.md) | the working agreement for coding agents — every silent-failure rule in one line, the git workflow, commands |
 | [`CLAUDE.md`](CLAUDE.md) | one line, `@AGENTS.md`, so Claude Code loads the same working agreement |
+| [`GLOSSARY.md`](GLOSSARY.md) | one word per concept of the app, the label the app shows for it, and the words to avoid |
 | [`.claude/`](.claude/README.md) | the agent setup behind it — path-scoped rules with each rule's full reasoning, skills, review subagents, hooks; its README is a guide |
 | [`apps/web/README.md`](apps/web/README.md) | the public site — layout, the production-build-only service worker, and what breaks quietly |
 | [`apps/admin/README.md`](apps/admin/README.md) | the dashboard — layout, the two security controls that look redundant, the `null`-not-`0` rule |
