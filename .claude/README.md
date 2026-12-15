@@ -48,10 +48,11 @@ code.claude.com/docs.
 | `agents/docs-truth-checker.md` | Finds doc sentences the diff made false (Haiku, skips CLAUDE.md) | When you say yes at handoff | "run the docs truth checker" |
 | `hooks/guard-bash.sh` | Blocks stash, `add -A`, amend, rebase, force-push, push to main, merge and auto-merge (`gh pr merge`, the API), attribution (including a Claude session link), authorship changes (`--author`, `-c user.*`, `GIT_AUTHOR_*`), deleting server.ts, `d1 --file --remote`; asks before builds, e2e, wrangler writes, `git restore` | Before every Bash command | Automatic |
 | `hooks/format-on-edit.sh` | `biome check --write` on the edited file | After every edit | Automatic |
+| `hooks/lib.sh` | Reads the hook input with jq, or node when jq is missing; returns an error when neither works, so the hooks fail closed (guard-bash blocks, the edit hooks say nothing was checked) | Sourced by the hooks | Automatic |
 | `hooks/check-invariants.sh` | Greps protected files for the silent-failure invariants, any file for Stripe-shaped keys, and any source file for invisible characters | After every edit | Automatic |
-| `hooks/tests/` | 128 cases for the three hooks; CI runs them too (`hooks` job) | When a hook changes | `bash .claude/hooks/tests/run.sh` |
+| `hooks/tests/` | 227 checks for the three hooks: the guard-bash table with jq and again with node, fixtures for the edit hooks, and the fail-closed cases (no parser, input that isn't JSON); CI runs them too (`hooks` job), and so does `pnpm verify` | When a hook changes | `bash .claude/hooks/tests/run.sh` |
 | `../.github/ISSUE_TEMPLATE/task.md` | The sections every issue has: Goal, Context, Workspace, Out of scope, Requirements, Done when, Plan review, What this practises | When you open an issue on GitHub | "New issue" → Task |
-| `settings.json` | Permissions (deny/ask/allow), the hooks, `attribution` set to nothing | Always | Automatic |
+| `settings.json` | Permissions (deny/ask/allow, including no reading `.env`, `.env.local`, `.env.*.local`, `.dev.vars*` in any folder with the file tools; a Bash `cat` isn't covered), the hooks, `attribution` set to nothing | Always | Automatic |
 | `../.mcp.json` | Cloudflare's documentation MCP server (read-only docs, no account access) | Always, once approved | `/mcp` to see it |
 | `../.worktreeinclude` | Gitignored files copied into every new worktree: `CLAUDE.local.md`, `settings.local.json`, the apps' `.env` files, `routeTree.gen.ts` | When a worktree is created | `claude --worktree <name>` |
 

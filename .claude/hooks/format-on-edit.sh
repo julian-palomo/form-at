@@ -5,8 +5,14 @@
 # edit; it only reports).
 
 set -u
+. "$(dirname "$0")/lib.sh"
 
-file=$(jq -r '.tool_input.file_path // empty')
+# This runs after the edit; with no working parser it says so instead of
+# passing silently.
+file=$(tool_input_field "$(cat)" file_path) || {
+  printf "format-on-edit formatted nothing: it can't read its input (no jq or node on PATH, or the input isn't JSON).\n" >&2
+  exit 2
+}
 [ -z "$file" ] && exit 0
 [ -f "$file" ] || exit 0
 

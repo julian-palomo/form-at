@@ -2,6 +2,8 @@
 # Runs the hook test tables: guard-bash.cases against guard-bash.sh, plus
 # fixtures for check-invariants.sh and format-on-edit.sh. Prints one line per
 # failure and a summary; exits 1 if anything failed.
+# Needs jq: the harness builds each hook's input with it, whichever parser
+# the hook itself uses.
 # Usage: bash .claude/hooks/tests/run.sh
 
 set -u
@@ -53,19 +55,58 @@ verdict_of() { # repo-dir command
   fi
 }
 
-current="$scratch/feature-dirty"
-while IFS= read -r line; do
-  case "$line" in '' | \#*) continue ;; esac
-  case "$line" in
-    @repo\ *)
-      current="$scratch/${line#@repo }"
-      continue
-      ;;
-  esac
-  expected=$(printf '%s' "${line%%|*}" | tr -d '[:space:]')
-  command=$(printf '%s' "${line#*|}" | sed -E 's/^ //')
-  report "$expected" "$(verdict_of "$current" "$command")" "guard-bash: $command"
-done <"$here/guard-bash.cases"
+run_cases() { # parser-label
+  local current="$scratch/feature-dirty" line expected command
+  while IFS= read -r line; do
+    case "$line" in '' | \#*) continue ;; esac
+    case "$line" in
+      @repo\ *)
+        current="$scratch/${line#@repo }"
+        continue
+        ;;
+    esac
+    expected=$(printf '%s' "${line%%|*}" | tr -d '[:space:]')
+    command=$(printf '%s' "${line#*|}" | sed -E 's/^ //')
+    report "$expected" "$(verdict_of "$current" "$command")" "guard-bash ($1): $command"
+  done <"$here/guard-bash.cases"
+}
+
+# The table runs once per JSON parser the hooks can use (lib.sh).
+run_cases jq
+HOOK_JSON_PARSER=node run_cases node
+
+# The ask decision is built with printf, so check it is valid JSON.
+ask_out=$(jq -n '{tool_name: "Bash", tool_input: {command: "pnpm build"}}' |
+  CLAUDE_PROJECT_DIR="$scratch/feature-dirty" bash "$hooks/guard-bash.sh" 2>/dev/null)
+printf '%s' "$ask_out" | jq -e '.hookSpecificOutput.permissionDecision == "ask"' >/dev/null &&
+  got=valid || got=invalid
+report valid "$got" "guard-bash: the ask decision is valid JSON"
+
+# Failing closed: input that isn't JSON, and no parser at all.
+code=$(printf 'not json' |
+  CLAUDE_PROJECT_DIR="$scratch/feature-dirty" bash "$hooks/guard-bash.sh" >/dev/null 2>&1
+  echo $?)
+[ "$code" -eq 2 ] && got=block || got="exit$code"
+report block "$got" "guard-bash: input that isn't JSON fails closed"
+
+nobin="$scratch/nobin"
+mkdir -p "$nobin"
+for t in cat git sed grep tr cut dirname; do ln -s "$(command -v "$t")" "$nobin/$t"; done
+no_parser() { # hook input-json → "<exit code> <stderr>"
+  local err code
+  err=$(printf '%s' "$2" |
+    PATH="$nobin" CLAUDE_PROJECT_DIR="$scratch/feature-dirty" "$BASH" "$hooks/$1" 2>&1 >/dev/null)
+  code=$?
+  printf '%s %s' "$code" "$err"
+}
+out=$(no_parser guard-bash.sh '{"tool_input":{"command":"git status"}}')
+case "$out" in "2 "*"can't read its input"*) got=block ;; *) got="other" ;; esac
+report block "$got" "guard-bash: no jq and no node fails closed, with its reason"
+for h in check-invariants.sh format-on-edit.sh; do
+  out=$(no_parser "$h" '{"tool_input":{"file_path":"x.ts"}}')
+  case "$out" in "2 "*"can't read its input"*) got=report ;; *) got="other" ;; esac
+  report report "$got" "$h: no jq and no node says nothing was checked"
+done
 
 # Attribution read from a -F / --body-file file.
 printf 'fix x\n\nCo-Authored-By: Claude <noreply@anthropic.com>\n' >"$scratch/msg-bad.txt"
