@@ -7,6 +7,8 @@ paths:
   - "apps/web/app/hooks/**"
   - "apps/web/app/utils/rootHead.ts"
   - "apps/web/app/utils/appContext.ts"
+  - "apps/web/app/utils/visitSource.ts"
+  - "apps/web/app/components/VisitSourceTracker.tsx"
   - "apps/web/app/components/SwipeNavigator.tsx"
   - "apps/web/app/components/player/**"
   - "apps/web/public/_headers"
@@ -32,6 +34,7 @@ should own. It doesn't.
 | Navigation | `apps/web/app/components/SwipeNavigator.tsx` — wraps `<Outlet />`, swipes across `ROUTES = ["/", "/events", "/sets", "/djs", "/tickets"]`, the five tabs of `NavLinks.tsx` in the same order (every `/tickets/…` page is the last tab); a page outside them (a 404) takes no swipes and shows no dots | Outgoing page animates via a `cloneNode` snapshot + direct DOM writes; the gold dot indicator likewise. Deliberately not React re-renders. |
 | Home page | `apps/web/app/routes/index.tsx`, `hooks/useHomeNight.ts`, `components/home/` | Two layouts. The night layout (the night's `homeArt`, one line, one button to the event page) shows while `getNextEvent` returns a night and either its tickets are on sale (`fetchTicketAvailability`, a POST after hydration, never cached) or this device holds one; otherwise the manifesto and the play button. Neither renders while the answer is pending, so the manifesto is never typed and then replaced. |
 | Analytics | `apps/web/app/routes/api/signal.ts`, `hooks/useTrackEvent.ts` | `navigator.sendBeacon` on pause, track change and tab close; plays under 3s ignored. Lands in D1 `plays`. |
+| Visit sources | `apps/web/app/utils/visitSource.ts`, `components/VisitSourceTracker.tsx`, `routes/api/visit-source.ts` | One beacon per page load that arrived from outside (a `?ref=` tag or another site's link). Read as the module loads, before the router or any effect changes the address. The landing is a label, **never the path**: a ticket's path holds its token. Lands in D1 `visit_sources`. |
 | Web Analytics beacon | `apps/web/app/utils/rootHead.ts`, tag in `packages/data/src/webAnalytics.ts` | **We inject it ourselves** — Cloudflare's automatic edge injection worked, then silently stopped. That file's header has the evidence and why manual is also the more precise option. Its host must stay allowlisted in the CSP in BOTH `apps/web/app/server.ts` and `public/_headers`. |
 | Server entry | `apps/web/app/server.ts`, `apps/admin/app/server.ts` | Forwards `env.DB` as `context.cloudflare.env`; web's also passes `context.request` (`cf-connecting-ip` and the origin) for ticket checkout. See above. Web hands a path to the Pages asset layer only when `isStaticAssetPath` (`utils/staticAssetPath.ts`) says so: an extension of at most 12 characters. Never loosen that bound: a ticket URL ends in a 43-character signature that is all letters and digits one time in four, and the asset layer answers it with a bare 404. |
 

@@ -88,6 +88,14 @@ _Avoid_: PWA (as the name of one side), mobile, native.
 **Push**: A notification sent to a device that opted in (`notify_me`).\
 _Avoid_: alert, message.
 
+**Visit source**: Where an arrival from outside the site came from, stored as
+one row of `visit_sources`: a **tag**, a **referrer host**, or both, and the
+part of the site it landed on. The **tag** is the `ref` value on a link the
+collective shares (`?ref=instagram`); the **referrer host** is the host of
+the site that linked here, never its path.\
+_Avoid_: campaign, UTM, origin, channel (for the row); source tag, ref code
+(for the tag).
+
 ## Tickets
 
 **Ticket**: The right of one person to enter one night, with its own QR.

@@ -88,6 +88,29 @@ Sub-directory docs: [`scripts/`](scripts/README.md) for every build and ops
 script, [`tests/`](tests/README.md) for test conventions,
 [`images-source/`](images-source/README.md) for the image pipeline.
 
+## Tagged links
+
+To see where visitors come from, share links with a tag: add `?ref=<tag>` to
+any page's address, or `&ref=<tag>` when it already has a `?`.
+
+```
+https://formatglasgow.com/?ref=instagram
+https://formatglasgow.com/sets/set-003-iona-violet?ref=whatsapp
+```
+
+A tag is letters, digits, `-` and `_`, up to 32 characters, stored in
+lowercase; any other value is ignored. One tag per place a link is posted (`instagram`,
+`whatsapp`, `flyer-qr`) keeps the answers readable. `story` is taken: the
+Story video's link sticker already uses it.
+
+Each arrival from outside the site writes one row to `visit_sources` (see
+`schema.sql`): the tag, the host of the site that linked here, and which part
+of the site it landed on, with the hour it arrived. No cookie and no id for
+the person or device. A
+reload, the back button and moving around inside the site write nothing.
+Code: `app/utils/visitSource.ts`, `app/components/VisitSourceTracker.tsx`,
+`app/routes/api/visit-source.ts`.
+
 ## Things that break quietly
 
 These have each cost a debugging session; the full list is in
