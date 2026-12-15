@@ -76,6 +76,7 @@ Offer, don't start, the two read-only subagents. They read `.diff-dump/`, so run
 
 End with the change summary from [summary-template.md](summary-template.md):
 file-by-file changes, checks run and not run, what wasn't verified, the complex
-parts in English then Spanish, and what's needed from the repo owner. Then
+parts in English then Spanish, the merge danger, what the work practises, and
+what's needed from the repo owner. Then
 `/ship-pr`, unless this is visual work still waiting for approved renders
 (`/visual-review`).
