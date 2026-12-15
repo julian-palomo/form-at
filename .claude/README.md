@@ -35,7 +35,7 @@ code.claude.com/docs.
 | `rules/tests.md` | One vitest major, standalone vitest config, test layout | Touching tests or test configs | Automatic |
 | `rules/ci.md` | Playwright cache keys, CI jobs, deploy gating | Touching .github/workflows | Automatic |
 | `rules/comments.md` | The comment register | Touching any code file | Automatic |
-| `skills/implement-issue/` | Reads the issue and its epic, branches, posts the plan on the issue, has the plan reviewer review it, waits for your OK when the plan is yours (`wait-for-reply.sh`), implements, hands off, ships with `Closes #N`, applies the review | Working from a GitHub issue | `/implement-issue <N>` |
+| `skills/implement-issue/` | Reads the issue and its epic, branches, posts the plan on the issue, has the plan reviewer review it, waits for your OK when the plan is yours (`wait-for-reply.sh`), implements, hands off, ships with `Closes #N`, applies the review (`Verdict: changes requested` / `Verdict: ready for the owner` from the cloud session) | Working from a GitHub issue | `/implement-issue <N>` |
 | `skills/handoff/` | Checks, docs test, branch check, stage by name, commit, change summary | End of a task | `/handoff` (or Claude, when work is done) |
 | `skills/ship-pr/` | Identity check, push, `gh pr create`, CI report, never merge | After handoff | `/ship-pr` |
 | `skills/visual-review/` | Design pass, 375px renders to `~/Downloads/<topic>/`, wait for your ok | Visual work, before ship-pr | `/visual-review` |
@@ -48,10 +48,11 @@ code.claude.com/docs.
 | `agents/docs-truth-checker.md` | Finds doc sentences the diff made false (Haiku, skips CLAUDE.md) | When you say yes at handoff | "run the docs truth checker" |
 | `hooks/guard-bash.sh` | Blocks stash, `add -A`, amend, rebase, force-push, push to main, merge and auto-merge (`gh pr merge`, the API), attribution (including a Claude session link), authorship changes (`--author`, `-c user.*`, `GIT_AUTHOR_*`), deleting server.ts, `d1 --file --remote`; asks before builds, e2e, wrangler writes, `git restore` | Before every Bash command | Automatic |
 | `hooks/format-on-edit.sh` | `biome check --write` on the edited file | After every edit | Automatic |
+| `hooks/lib.sh` | Reads the hook input with jq, or node when jq is missing; returns an error when neither works, so the hooks fail closed (guard-bash blocks, the edit hooks say nothing was checked) | Sourced by the hooks | Automatic |
 | `hooks/check-invariants.sh` | Greps protected files for the silent-failure invariants, any file for Stripe-shaped keys, and any source file for invisible characters | After every edit | Automatic |
-| `hooks/tests/` | 128 cases for the three hooks; CI runs them too (`hooks` job) | When a hook changes | `bash .claude/hooks/tests/run.sh` |
+| `hooks/tests/` | 227 checks for the three hooks: the guard-bash table with jq and again with node, fixtures for the edit hooks, and the fail-closed cases (no parser, input that isn't JSON); CI runs them too (`hooks` job), and so does `pnpm verify` | When a hook changes | `bash .claude/hooks/tests/run.sh` |
 | `../.github/ISSUE_TEMPLATE/task.md` | The sections every issue has: Goal, Context, Workspace, Out of scope, Requirements, Done when, Plan review, What this practises | When you open an issue on GitHub | "New issue" → Task |
-| `settings.json` | Permissions (deny/ask/allow), the hooks, `attribution` set to nothing | Always | Automatic |
+| `settings.json` | Permissions (deny/ask/allow, including no reading `.env`, `.env.local`, `.env.*.local`, `.dev.vars*` in any folder with the file tools; a Bash `cat` isn't covered), the hooks, `attribution` set to nothing | Always | Automatic |
 | `../.mcp.json` | Cloudflare's documentation MCP server (read-only docs, no account access) | Always, once approved | `/mcp` to see it |
 | `../.worktreeinclude` | Gitignored files copied into every new worktree: `CLAUDE.local.md`, `settings.local.json`, the apps' `.env` files, `routeTree.gen.ts` | When a worktree is created | `claude --worktree <name>` |
 
@@ -60,10 +61,11 @@ code.claude.com/docs.
 1. **Explore.** Ask Claude to look around; it reads code and the matching rules load.
 2. **Plan.** Shift+Tab until the mode says plan; Claude proposes and edits nothing until you approve.
 3. **Code.** Approve the plan; Claude implements on a new `feat/` / `fix/` / `chore/` branch.
-   From a GitHub issue, `/implement-issue <N>` does steps 1 to 6 in one go, posting the plan on the issue, having it reviewed, and waiting for your OK there or here when the plan is yours (see below).
+   From a GitHub issue, `/implement-issue <N>` does steps 1 to 6 in one go, posting the plan on the issue, having it reviewed, and waiting for your OK there or here when the plan is yours (see below); it then acts on the PR's review (item 7).
 4. **`/handoff`.** Checks, docs, commit, change summary (complex parts in English and Spanish).
 5. **`/visual-review`** for anything visible: renders land in `~/Downloads/<topic>/`; you approve or ask for changes.
 6. **`/ship-pr`.** Push, PR, CI report. You review and squash-merge.
+7. **Review.** The cloud session's review starts with its verdict. It pushes fixes itself only when every point is mechanical; otherwise the session that opened the PR applies them (`docs/adr/2026-12-15-fixes-after-a-review.md`).
 
 ## How a plan gets its OK
 

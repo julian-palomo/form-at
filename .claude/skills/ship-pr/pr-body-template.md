@@ -25,12 +25,20 @@ Closes #N. Part of #M.
 ## Tests
 
 - New or changed tests, what each asserts.
-- `pnpm check`, `pnpm test` pass. (Plus anything else run.)
+- `pnpm verify` passes (Biome, tsc, knip, unit tests, hook tests). (Plus anything else run.)
 
 ## Not verified
 
 - Device / iOS / production, and what was checked instead (e.g. screenshots at
   375px in headless Chromium).
+
+## Merge danger
+
+- **One-way or two-way door**: can a revert alone undo the merge? A D1
+  migration, an R2 write, a service worker change that reaches installed
+  apps, or anything Stripe sees is one-way.
+- **Blast radius**: who or what breaks if this is wrong (buyers, the door,
+  saved sets, admin, only developers), and how it would show.
 
 ## What this practises
 

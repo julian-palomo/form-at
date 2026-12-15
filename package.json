@@ -19,6 +19,7 @@
     "format": "biome format --write .",
     "check": "biome check --write . && turbo tsc",
     "knip": "knip",
+    "verify": "biome check . && turbo tsc && knip && turbo test:run && bash .claude/hooks/tests/run.sh",
     "dump-diff": "node scripts/dump-diff.mjs",
     "test": "turbo test:run",
     "test:web": "turbo test:run --filter=@form-at/web",
