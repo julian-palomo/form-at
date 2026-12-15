@@ -20,7 +20,7 @@ interface DashboardTabsProps {
 
 // Mirrors AdminNav's own active-state convention (BracketLabel swap on the
 // active entry) rather than inventing a new visual language for a nested
-// nav level — see PWA_PROGRESS.md's Phase C entry for why this is a local
+// nav level — see docs/PWA_PROGRESS.md's Phase C entry for why this is a local
 // component rather than a new @form-at/ui primitive.
 export function DashboardTabs({ active, onChange }: DashboardTabsProps) {
   return (

@@ -18,7 +18,7 @@ import { fmtBytes } from "~/utils/fmt";
 // Download fires ONLY in standalone display-mode. Any browser tab — including
 // one on a device where the PWA IS installed — gets <SaveGateModal> instead.
 // This matches the SW read path: tabs always stream from network and never read
-// IDB, the app does both (see `withAppContext`). Full rule: PWA_PROGRESS.md's
+// IDB, the app does both (see `withAppContext`). Full rule: docs/PWA_PROGRESS.md's
 // "Save gate — strict standalone rule".
 //
 // Dismiss semantic: this button stays VISIBLE and TAPPABLE in every gate

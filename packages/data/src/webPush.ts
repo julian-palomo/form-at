@@ -9,7 +9,7 @@
 // the Cloudflare Workers runtime. That's also why it uses `@pushforge/builder`
 // rather than the far more common `web-push` — `web-push` depends on Node's
 // `crypto`/`https` modules and does not work in Workers at all
-// (web-push-libs/web-push#718). See PWA_PROGRESS.md's Phase 2 section for the
+// (web-push-libs/web-push#718). See docs/PWA_PROGRESS.md's Phase 2 section for the
 // research trail.
 import { buildPushHTTPRequest } from "@pushforge/builder";
 import { isAllowedPushEndpoint } from "./pushEndpoints";

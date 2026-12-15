@@ -33,7 +33,7 @@
 // this produces) directly from the raw audio, and the flatness held at that
 // resolution too. So 1000 is not the bottleneck — don't raise it to chase a
 // flat waveform; the cause was capture-time clipping, not bucket count. See
-// TECH_DEBT.md item 23a.
+// docs/TECH_DEBT.md item 23a.
 
 import { spawn } from "node:child_process";
 import { writeFile } from "node:fs/promises";

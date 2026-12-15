@@ -25,7 +25,7 @@ export type InstallPlatform = "chromium" | "ios-safari" | "ios-other" | "other";
 //     through to the "chromium" branch via its embedded `Chrome/` marker.
 //   - Firefox, Opera, Edge and Brave on Android stay "other" (see
 //     isShortcutOnlyAndroidBrowser). Firefox's case is the least certain:
-//     TECH_DEBT.md item 32.
+//     docs/TECH_DEBT.md item 32.
 export function detectPlatform(
   ua: string = typeof navigator !== "undefined" ? navigator.userAgent : "",
   brave: boolean = hasBraveApi(),

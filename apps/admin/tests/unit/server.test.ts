@@ -6,7 +6,7 @@ import server from "~/server";
 // harness gap as sw.ts — createStartHandler resolves a virtual module
 // (`#tanstack-router-entry`) that only exists under the tanstackStart Vite
 // plugin, not plain vitest+jsdom (confirmed: it throws
-// ERR_PACKAGE_IMPORT_NOT_DEFINED outside that plugin). See PWA_PROGRESS.md's
+// ERR_PACKAGE_IMPORT_NOT_DEFINED outside that plugin). See docs/PWA_PROGRESS.md's
 // admin section for the manual verification step covering that path.
 describe("server.fetch host guard", () => {
   it("404s a request to the Cloudflare Pages default domain without invoking the SSR handler", async () => {

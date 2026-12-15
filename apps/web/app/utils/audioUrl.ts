@@ -11,7 +11,7 @@ import { isStandalone } from "~/utils/installCapability";
 //
 // Save flow stays bare-URL (this util is NOT called from `startDownload`):
 // IDB entries are keyed by the unmarked URL, and the marker is purely a
-// playback-time signal. See PWA_PROGRESS.md for the layer-3 rationale.
+// playback-time signal. See docs/PWA_PROGRESS.md for the layer-3 rationale.
 export function withAppContext(url: string): string {
   if (!isStandalone()) return url;
   try {

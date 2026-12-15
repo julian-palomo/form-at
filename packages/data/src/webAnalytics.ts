@@ -32,7 +32,7 @@
 // wholly bogus token, invisible to the CSP (the request is allowed, it just
 // fails at the destination), and invisible to the archiver (a read against
 // the wrong site's data is a real, successful read of a genuinely-empty
-// site — see TECH_DEBT.md's entry on the month this went unnoticed). Before
+// site — see docs/TECH_DEBT.md's entry on the month this went unnoticed). Before
 // ever replacing this value again: confirm the snippet's own site name in
 // the Cloudflare dashboard matches the domain this actually deploys to.
 // Matching the shape of a token proves nothing about matching the site.

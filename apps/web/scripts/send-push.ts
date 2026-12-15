@@ -35,7 +35,7 @@
  * login` if needed) — this script shells out to `wrangler d1 execute
  * --remote` rather than opening its own D1 connection, deliberately reusing
  * your existing auth instead of needing its own credentials (see the Step 5
- * design note in PWA_PROGRESS.md for why this is a local script, not a
+ * design note in docs/PWA_PROGRESS.md for why this is a local script, not a
  * public HTTP endpoint).
  */
 import { execFileSync } from "node:child_process";

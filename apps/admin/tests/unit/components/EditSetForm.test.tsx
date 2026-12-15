@@ -46,7 +46,7 @@ describe("EditSetForm", () => {
 
   // Duration is a property of the audio file, and this form can't touch the
   // audio — an admin typing a wrong value here would silently break the
-  // per-set listened-seconds ceiling (TECH_DEBT.md item 28c) with no way for
+  // per-set listened-seconds ceiling (docs/TECH_DEBT.md item 28c) with no way for
   // this form to verify it against the real file.
   it("shows the duration but disables it — the field cannot be edited", () => {
     render(<EditSetForm set={sampleSet} onSaved={vi.fn()} onCancel={vi.fn()} />);

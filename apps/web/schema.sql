@@ -95,10 +95,10 @@ ALTER TABLE plays ADD COLUMN session_id TEXT;
 --     needs its own decision, not a silent copy from the plays table).
 -- The real enforcement of this decision is at the endpoint
 -- (`app/routes/api/event.ts` rejects anything not on the explicit
--- `event_type` allowlist) and in `PWA_PROGRESS.md`'s tracking-design
+-- `event_type` allowlist) and in `docs/PWA_PROGRESS.md`'s tracking-design
 -- section — this comment exists so a future schema change can't drift past
 -- it without the person making the change seeing why the table looks like
--- this. See PWA_PROGRESS.md for the full rationale.
+-- this. See docs/PWA_PROGRESS.md for the full rationale.
 CREATE TABLE IF NOT EXISTS events (
   id            INTEGER PRIMARY KEY AUTOINCREMENT,
   event_type    TEXT    NOT NULL,
@@ -534,7 +534,7 @@ ALTER TABLE admin_deleted_sets ADD COLUMN fine_peaks TEXT;
 -- entry restored — see routes/api/sets/restore.ts's restoreSetFromLog):
 --   SELECT * FROM admin_deleted_sets WHERE id = ? AND restored_at IS NULL;
 
--- Archived daily Web Analytics (RUM) rows — IMPROVEMENTS.md #12.
+-- Archived daily Web Analytics (RUM) rows — docs/IMPROVEMENTS.md #12.
 --
 -- WHY THIS EXISTS: Cloudflare keeps beacon data unsampled for 7 days, then
 -- aggregates it to around 10% and eventually drops it. Measured on this site:

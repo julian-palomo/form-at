@@ -368,7 +368,7 @@ export type RumVisits = {
 // The trade is history for accuracy, taken deliberately. `edge_traffic` keeps
 // its 60 days because zone request data isn't sampled this way. Accurate
 // history beyond a week would need capturing each day into D1 while it's still
-// unsampled — see IMPROVEMENTS.md #12.
+// unsampled — see docs/IMPROVEMENTS.md #12.
 export const RUM_WINDOW_DAYS = 7;
 
 // `RUM_CONFIDENCE_LEVEL` and the query itself live in

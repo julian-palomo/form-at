@@ -52,7 +52,7 @@ clientsClaim();
 // open indefinitely keeps running the old version, and a plain reload does
 // NOT dislodge it (the document overlap means the registration never drops to
 // zero clients) — fully closing the app, or a desktop hard reload, is what
-// activates the new build. See PWA_PROGRESS.md's "SW update flow" section.
+// activates the new build. See docs/PWA_PROGRESS.md's "SW update flow" section.
 
 // Precache everything the build tags into the manifest (HTML, JS, CSS,
 // fonts, the icons referenced by the manifest). Workbox handles cache
@@ -82,7 +82,7 @@ registerRoute(
 // a stale-for-one-visit image is fine, none of the JS-version-coupling that
 // motivated `pages-v1`'s activate-clear applies here.
 //
-// Bounds: deliberately unbounded — see TECH_DEBT.md item 8. Worst case is
+// Bounds: deliberately unbounded — see docs/TECH_DEBT.md item 8. Worst case is
 // ~40MB (50 sets × 4 variants × ~200KB), well within per-origin quota.
 // Browser pruning under storage pressure is acceptable until observed.
 registerRoute(
@@ -148,7 +148,7 @@ registerRoute(
 //      silently drops anything not no-CORS-safelisted, and Range isn't. Seeks
 //      then get a 200 full-body instead of 206, re-downloading 100MB+ sets from
 //      byte 0. Node's undici doesn't implement the guard, so this is only
-//      observable in a real browser — see PWA_PROGRESS.md's 206-on-seek check.
+//      observable in a real browser — see docs/PWA_PROGRESS.md's 206-on-seek check.
 // The `?ctx=app` marker does reach R2 on the standalone IDB-miss path. That's
 // harmless (R2 resolves by path; Range GETs still return 206) and costs only a
 // duplicate browser-cache entry keyed separately from the bare tab URL.

@@ -88,7 +88,7 @@ function percentBucket(downloaded: number, total: number): number {
 // Don't add a HEAD pre-flight for the size: a browser-side
 // `fetch(url, { method: "HEAD" })` against the R2 bucket fails with
 // `net::ERR_FAILED` despite correct CORS config, for reasons never identified
-// (TECH_DEBT.md item 15). GET works, and its response carries the size anyway.
+// (docs/TECH_DEBT.md item 15). GET works, and its response carries the size anyway.
 async function streamWithProgress(
   url: string,
   signal: AbortSignal,

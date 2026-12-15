@@ -1,7 +1,7 @@
 /// <reference types="@cloudflare/workers-types" />
 
 // Archives Cloudflare Web Analytics (RUM) daily rows into D1 before Cloudflare
-// degrades them. See IMPROVEMENTS.md #12 and `rum_daily` in
+// degrades them. See docs/IMPROVEMENTS.md #12 and `rum_daily` in
 // apps/web/schema.sql for the why.
 //
 // WHY THIS IS A STANDALONE WORKER rather than part of apps/admin: Pages

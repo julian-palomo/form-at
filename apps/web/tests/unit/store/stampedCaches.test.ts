@@ -4,7 +4,7 @@ import { useStore } from "~/store";
 import { cachedPeaksFor, knownDurationFor } from "~/store/playerSlice";
 
 // peaksCache and durations are stamped with the URL they came from, so a
-// re-upload (new versioned URLs, TECH_DEBT.md item 31) reads as unknown
+// re-upload (new versioned URLs, docs/TECH_DEBT.md item 31) reads as unknown
 // instead of serving the old file's peaks / length forever.
 
 const OLD = "https://cdn.formatglasgow.com/sets/set-x/vmfzx1a2b-4c5d";

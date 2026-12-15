@@ -14,9 +14,9 @@ directly; the table will always lag behind the next kind of change.
 | `.claude/rules/*.md` | code a rule describes changed: a file moved or was renamed (check the rule's `paths:` too), a protected string changed, a map row is now wrong. |
 | `.claude/skills/*`, `.claude/hooks/*`, `.claude/README.md` | a procedure, a hook pattern or the setup itself changed. |
 | `docs/adr/` | a decision was made that shapes the project: a new file from `template.md` and a row in its README. Records are history; a change of mind is a new ADR that supersedes the old one. |
-| `PWA_PROGRESS.md` | an existing entry's premise changed and needs a dated follow-up, **including what was tried and rejected**. Dated entries are history; don't edit them to match the present. New decisions go in `docs/adr/`. |
-| `TECH_DEBT.md` | a known gap was accepted rather than fixed, or an existing item's premise changed. |
-| `IMPROVEMENTS.md` | something shipped, or was deliberately dropped and shouldn't be re-proposed. |
+| `docs/PWA_PROGRESS.md` | an existing entry's premise changed and needs a dated follow-up, **including what was tried and rejected**. Dated entries are history; don't edit them to match the present. New decisions go in `docs/adr/`. |
+| `docs/TECH_DEBT.md` | a known gap was accepted rather than fixed, or an existing item's premise changed. |
+| `docs/IMPROVEMENTS.md` | something shipped, or was deliberately dropped and shouldn't be re-proposed. |
 | `apps/web/README.md` | that app's layout, its build/dev commands, or one of its silent-failure rules changed. |
 | `apps/admin/README.md` | the dashboard's layout, its security controls, or the `null`-not-`0` rule changed. |
 | `apps/web/scripts/README.md` | a script, flag or setup step changed. It claims to cover every script in the folder: read the folder against the doc, not just the doc. |

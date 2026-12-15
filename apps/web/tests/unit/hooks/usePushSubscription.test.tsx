@@ -9,7 +9,7 @@ import { useStore } from "~/store";
 // suite touches the Push API. Covers the pure opt-in/dismissal-tracking
 // decision logic; the real subscribe() call and its
 // browser-native crypto can only be verified on-device — see
-// PWA_PROGRESS.md's checklist.
+// docs/PWA_PROGRESS.md's checklist.
 
 function mockPushSupport(subscribeImpl: () => Promise<unknown>) {
   Object.defineProperty(window, "PushManager", {

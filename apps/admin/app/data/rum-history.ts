@@ -87,7 +87,7 @@ export type RumHistory = {
    *  `lastSuccessAt` are both "fresh" throughout that state — correctly,
    *  since the archiver genuinely is alive and genuinely is reading
    *  successfully. The fault is upstream of this whole table: Cloudflare
-   *  itself has stopped returning data (see TECH_DEBT.md item 29 — a
+   *  itself has stopped returning data (see docs/TECH_DEBT.md item 29 — a
    *  month-long outage read as perfectly healthy on both signals above for
    *  exactly this reason). Counts backward from the most recent run: how
    *  many consecutive SUCCESSFUL runs, in a row, wrote zero rows. Failed

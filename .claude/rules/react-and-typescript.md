@@ -64,7 +64,7 @@ React 19.2 with the React Compiler (`babel-plugin-react-compiler` in both apps'
 - **Anything taking client input chains `.inputValidator()`** (the method's name
   in the installed `@tanstack/start-client-core`) and narrows `unknown` there.
   Annotating the parameter isn't validation. The two existing validators are
-  identity casts: TECH_DEBT.md item 34.
+  identity casts: docs/TECH_DEBT.md item 34.
 - Pure endpoints are `createFileRoute(...)({ server: { handlers } })` (`web-app.md`).
 - **Server-only modules** (D1 queries, R2, `webPush`, env access) are never
   imported from components; reach them through a server function.

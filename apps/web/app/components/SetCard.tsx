@@ -16,7 +16,7 @@ import { useStore } from "~/store";
 // Takes only `set` + `index` deliberately: the navigation target, the playing
 // check, and the action-button wiring are internalized rather than passed in,
 // which is what makes parity structural instead of conventional.
-// Background: PWA_PROGRESS.md's "Cosmetic backlog" → Set card abstraction.
+// Background: docs/PWA_PROGRESS.md's "Cosmetic backlog" → Set card abstraction.
 type Props = {
   set: MusicSet;
   index: number;

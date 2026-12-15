@@ -12,7 +12,7 @@ paths:
 # Comment register
 
 A comment states a **present-tense fact about the code**, not an event that
-happened to it. History lives in git and `PWA_PROGRESS.md`, which carry it better
+happened to it. History lives in git and `docs/PWA_PROGRESS.md`, which carry it better
 and don't rot. This is the convention most likely to be reintroduced by accident.
 Comments are in English.
 
@@ -35,7 +35,7 @@ tighten this match*, *keep these two in step*.
 - Anything that stops a plausible wrong edit — every "don't remove this", "deliberately NOT", and named failure-mode-if-you-change-this. `apps/admin/app/utils/hostGuard.ts` and `dashboard.tsx`'s no-in-app-auth block are the reference examples; both exist solely to stop someone "fixing" a security control.
 - Concrete specifics — `2 ÷ 2`, `~300 rows`, `220MB`, `iPhone SE 375px`. Specificity is the point; don't homogenise into blandness.
 - Value-by-value references for a discriminated union, and file headers orienting a reader to a module's purpose. That's API documentation, not volume.
-- Pointers **into** `PWA_PROGRESS.md` / `TECH_DEBT.md` by section. Verify the section exists first — a pointer to nothing is worse than no pointer.
+- Pointers **into** `docs/PWA_PROGRESS.md` / `docs/TECH_DEBT.md` by section. Verify the section exists first — a pointer to nothing is worse than no pointer.
 
 **Proportionality.** Comment length scales with how easy it is to break the thing
 by editing that line. A subtle guard with a silent failure mode earns its

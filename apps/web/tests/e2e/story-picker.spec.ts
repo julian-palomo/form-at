@@ -528,7 +528,7 @@ test("in Instagram's Android browser, the gate says to open it in their browser"
   await context.close();
 });
 
-// iOS is untested (TECH_DEBT.md item 30), so an iPhone still needs the flag.
+// iOS is untested (docs/TECH_DEBT.md item 30), so an iPhone still needs the flag.
 test("an iPhone needs the flag", async ({ browser }, testInfo) => {
   test.skip(testInfo.project.name !== "chromium", "chromium project only");
   const { defaultBrowserType: _ignored, ...iphone } = devices["iPhone 14"];

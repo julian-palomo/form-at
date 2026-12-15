@@ -20,7 +20,7 @@
 // consistent to publish; it does not make it sound like it never clipped.
 // A recorder with no input gain trim can't compensate for a signal hotter
 // than its converter can take, which is the general, impersonal version of
-// why this exists — see TECH_DEBT.md item 23a for the fuller technical
+// why this exists — see docs/TECH_DEBT.md item 23a for the fuller technical
 // account. Root cause is hardware, upstream of this script entirely: fix
 // gain staging before the next recording, don't rely on this to launder it
 // after the fact.
@@ -34,7 +34,7 @@
 // the kick band (ffmpeg `lowpass=f=150`) and compare it against the
 // broadband signal at the same timestamps — if the low band dips but
 // broadband doesn't, and the raw source WAV measures above 0dBFS during that
-// window, that's this, not a bug. See TECH_DEBT.md item 23a for how this was
+// window, that's this, not a bug. See docs/TECH_DEBT.md item 23a for how this was
 // confirmed on a real set.
 // ============================================================================
 //

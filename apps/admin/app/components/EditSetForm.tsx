@@ -16,7 +16,7 @@ const inputClass =
 // Metadata-only by design: title/artist/date/djId/eventId/description/duration.
 // File replacement is deliberately absent, not unbuilt UI — a same-id file
 // swap is invisible to reconcileFromIdb's catalogue-membership check, which
-// is a real cache-invalidation problem. See PWA_PROGRESS.md's PR6 entry.
+// is a real cache-invalidation problem. See docs/PWA_PROGRESS.md's PR6 entry.
 //
 // No venue field: it used to be free text, independent of both the DJ and
 // the event, and was found disagreeing with the event's own venue on real
@@ -38,7 +38,7 @@ const inputClass =
 // can't touch the audio (see the file-replacement note above). A typed value
 // that doesn't match the real file breaks
 // `maxListenedSecondsForDuration` (apps/web `~/utils/playTracking.ts`) —
-// silently rejecting every full listen of the set (TECH_DEBT.md item 28c).
+// silently rejecting every full listen of the set (docs/TECH_DEBT.md item 28c).
 // UploadSetForm can enforce a decoded-vs-typed match because it has the file
 // right there; this form only has a remote URL, and fetching real audio into
 // an admin session for a value that already came from a verified decode at

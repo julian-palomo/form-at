@@ -9,7 +9,7 @@ import { MilestonesContext } from "./MilestonesContext";
 // static top-level import of visx would still land in the SSR bundle even
 // inside ClientOnly. The genuine `import()` below is what actually keeps
 // TrendChartInner (and all of visx) out of _worker.js — verified by
-// measuring _worker.js's gzip size before/after (see PWA_PROGRESS.md's
+// measuring _worker.js's gzip size before/after (see docs/PWA_PROGRESS.md's
 // Phase C entry).
 const TrendChartInner = lazy(() =>
   import("./TrendChartInner").then((m) => ({ default: m.TrendChartInner })),

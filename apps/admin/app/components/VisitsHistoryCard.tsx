@@ -27,7 +27,7 @@ const ARCHIVE_STALE_AFTER_DAYS = RUM_UNSAMPLED_DAYS + 1;
  *  explanation than "the source stopped delivering data". Confirmed
  *  against a real month-long outage that both `cronStalled` and
  *  `capturesStalled` read as perfectly healthy throughout, because the
- *  cron WAS firing and every read WAS succeeding — see TECH_DEBT.md
+ *  cron WAS firing and every read WAS succeeding — see docs/TECH_DEBT.md
  *  item 29. */
 const DRY_SOURCE_THRESHOLD_RUNS = 3;
 
@@ -186,8 +186,8 @@ export function VisitsHistoryCard({ history }: { history: RumHistory | null }) {
           vanished at exactly the moment it mattered.
           "Nothing pushes an alert" is not a hypothetical limitation — it has
           already let a real outage run undetected for as long as nobody
-          opened this card. See PWA_PROGRESS.md's "stays pull-only,
-          deliberately" entry and TECH_DEBT.md item 29 before proposing push/
+          opened this card. See docs/PWA_PROGRESS.md's "stays pull-only,
+          deliberately" entry and docs/TECH_DEBT.md item 29 before proposing push/
           email/Slack alerting as the fix for a future gap: pull-only was
           reconsidered after that outage, with the cost known, and kept. */}
       <p className="mt-1 text-xs text-grey/70">

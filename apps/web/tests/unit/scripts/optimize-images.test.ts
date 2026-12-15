@@ -12,7 +12,7 @@ import { processUploadedSet } from "../../../scripts/optimize-images";
 // `fetch` is mocked, but sharp itself is REAL, so these tests run the actual
 // resize/encode/write pipeline against a synthetic in-memory image rather than
 // a stand-in. The end-to-end mechanism is on the on-device checklist in
-// PWA_PROGRESS.md's PR5 entry instead, because CI can't re-run it.
+// docs/PWA_PROGRESS.md's PR5 entry instead, because CI can't re-run it.
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const UPLOADED_OUT = join(ROOT, "public/images/uploads");

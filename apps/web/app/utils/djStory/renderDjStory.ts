@@ -59,7 +59,7 @@ export type BackgroundTone = "purple" | "neutral";
  *   raw    — the photo as it is, over the neutral background
  *
  * Don't add treatments that distort the photo (a glitch, scanlines): they
- * compete with the DJ for attention (IMPROVEMENTS.md #14).
+ * compete with the DJ for attention (docs/IMPROVEMENTS.md #14).
  */
 export const TREATMENTS = {
   format: { label: "form:at", card: "duotone-gold", background: "purple" },

@@ -3,13 +3,13 @@ import { createFileRoute } from "@tanstack/react-router";
 import { recordPushSend } from "~/data/push-sends";
 import { extractAccessToken, verifyAccessJwt } from "~/utils/verifyAccessJwt";
 
-// The first mutating admin endpoint. PWA_PROGRESS.md's admin-migration note
+// The first mutating admin endpoint. docs/PWA_PROGRESS.md's admin-migration note
 // (and routes/dashboard.tsx's top-of-file comment) both call this out by
 // name: Cloudflare Access gates page loads, not individual server-function
 // calls, so this endpoint verifies the Access identity itself rather than
 // assuming the page being gated is enough. Fails closed, unconditionally —
 // no environment-based bypass for local dev (see verifyAccessJwt.ts's
-// comment and PWA_PROGRESS.md's Phase D1 entry for why this endpoint
+// comment and docs/PWA_PROGRESS.md's Phase D1 entry for why this endpoint
 // deliberately does NOT get the same kind of dev-mode escape hatch the
 // sample-data dashboard fallback has).
 
@@ -136,7 +136,7 @@ export const Route = createFileRoute("/api/send-push")({
         // Sequential, not concurrent — matches scripts/send-push.ts's own
         // sequencing (push services don't benefit from concurrency here,
         // and sequential keeps per-subscription error isolation simple).
-        // See PWA_PROGRESS.md's Phase D1 entry for the documented scale
+        // See docs/PWA_PROGRESS.md's Phase D1 entry for the documented scale
         // limit this loop runs into eventually (not a problem yet at
         // today's subscriber count).
         for (const row of subscriptions.results) {

@@ -195,7 +195,7 @@ describe("barRow", () => {
   });
 });
 
-// Chosen by contrast against the artwork background (PWA_PROGRESS.md →
+// Chosen by contrast against the artwork background (docs/PWA_PROGRESS.md →
 // "Story frame contrast on light artworks"). Pinned so a tidy-up back to
 // the player's own values has to be deliberate.
 describe("story frame contrast", () => {
