@@ -261,7 +261,6 @@ describe("ShareModal for a DJ or an event", () => {
     lineupIds: [],
     audio: "techno",
     runtime: "23:00 — tbc",
-    status: "upcoming" as const,
   };
 
   afterEach(() => {

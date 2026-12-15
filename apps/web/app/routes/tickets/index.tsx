@@ -1,4 +1,4 @@
-import { getEvent, getUpcomingEvents } from "@form-at/data/events";
+import { getEvent, getNextEvent } from "@form-at/data/events";
 import { PageTitle } from "@form-at/ui";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -79,7 +79,7 @@ export function TicketsView() {
 // The line waits for the answer so the copy never changes under the reader;
 // the recover form below it doesn't wait.
 function EmptyState() {
-  const nextEvent = getUpcomingEvents()[0];
+  const [nextEvent] = useState(() => getNextEvent(new Date()));
   const [onSale, setOnSale] = useState<boolean | null>(nextEvent ? null : false);
 
   useEffect(() => {

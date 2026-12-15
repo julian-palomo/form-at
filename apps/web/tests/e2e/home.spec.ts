@@ -90,7 +90,13 @@ test.describe("home page", () => {
     await expect(page.getByRole("link", { name: /get_tickets_for/ })).toHaveCount(0);
   });
 
+  // A night only counts as next until the day after its date, and 004 is the
+  // real events.ts entry this test holds a ticket for. The browser's clock is
+  // fixed the day before it; the server's can't be, so the home page is
+  // reached by a client-side navigation, where useHomeNight reads the fixed
+  // clock and no server render of `/` has to agree with it.
   test("a device holding a ticket for the next night gets the way to it", async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2026-12-04T12:00:00Z"));
     await page.addInitScript(() => {
       const token = "aaaaaaaa-0000-4000-8000-000000000001.sig";
       const ticket = {
@@ -107,7 +113,9 @@ test.describe("home page", () => {
         JSON.stringify({ state: { tickets: { [token]: ticket } }, version: 0 }),
       );
     });
-    await gotoAndHydrate(page, "/");
+    await gotoAndHydrate(page, "/events");
+    await page.getByRole("link", { name: "Form:at" }).first().click();
+    await expect(page).toHaveURL(/\/$/);
 
     const mine = page.getByRole("link", { name: /your_ticket_for_004/ });
     await expect(mine).toBeVisible();
