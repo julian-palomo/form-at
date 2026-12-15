@@ -10,13 +10,13 @@ Run these in order. Don't skip a step silently; if you skip one, the summary say
 ## 1. Checks
 
 ```bash
-pnpm check
-pnpm test
+pnpm check    # fixes formatting, then tsc
+pnpm verify   # checks without fixing: Biome, tsc, knip, unit tests, hook tests
 ```
 
-Add `pnpm knip` when `git diff origin/main --stat` touches exports, a
-`package.json` or `pnpm-lock.yaml`. If `.claude/hooks/` changed, also run
-`bash .claude/hooks/tests/run.sh`.
+`pnpm verify` is what CI checks short of the build and e2e, so a green
+`verify` is the handoff's baseline. It needs the `routeTree.gen.ts` files that
+`pnpm dev` generates.
 
 `pnpm build` and `pnpm test:e2e` take minutes: only when the change touches
 routes, the player, the service worker or CI, and ask first. Locally a full

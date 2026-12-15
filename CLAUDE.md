@@ -133,6 +133,9 @@ repo owner. Read-only wrangler is fine; anything that writes is theirs to run.
 pnpm check      # Biome lint + format, then turbo tsc across all workspaces
 pnpm test       # unit tests, all workspaces
 ```
+`pnpm verify` runs both, without fixing, plus knip and the hook tests: what CI
+checks short of the build and e2e. It needs the `routeTree.gen.ts` files that
+`pnpm dev` generates.
 Add `pnpm knip` when exports or dependencies changed. `pnpm test:e2e` and
 `pnpm build` take minutes: run them when the change touches routes, the player,
 the service worker or CI, and ask first. Report failures with output, and say
@@ -198,12 +201,13 @@ pnpm test                         # unit, all workspaces
 pnpm test:web / test:admin / test:design-system
 pnpm test:e2e / test:e2e:web / test:e2e:admin
 pnpm check                        # Biome (whole repo) then turbo tsc
+pnpm verify                       # Biome (no fixes), tsc, knip, unit tests, hook tests: CI short of build and e2e
 pnpm lint / pnpm tsc / pnpm knip
 pnpm storybook                    # packages/ui Storybook, :6006
 pnpm dump-diff                    # branch diff → .diff-dump/, split by area (misses untracked files)
 ```
 
-Everything except `check`/`format`/`knip` is a thin Turbo wrapper; `:web`/`:admin`
+Everything except `check`/`format`/`knip`/`verify` is a thin Turbo wrapper; `:web`/`:admin`
 add a `--filter`. A workspace's own scripts: `pnpm -C apps/web <script>`.
 `apps/web/scripts/README.md` documents every script and flag there;
 `generate-sets-snapshot`, `optimize-images`, `og` and `sitemap` run inside

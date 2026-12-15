@@ -13,17 +13,21 @@
 # macOS: BSD sed/grep, no `timeout`; jq is /usr/bin/jq.
 
 set -u
-
-input=$(cat)
-cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // empty')
-[ -z "$cmd" ] && exit 0
-
-repo_dir="${CLAUDE_PROJECT_DIR:-$(pwd)}"
+. "$(dirname "$0")/lib.sh"
 
 block() {
   printf 'guard-bash blocked this command: %s\n' "$1" >&2
   exit 2
 }
+
+input=$(cat)
+# Fails closed: without a working JSON parser every command would pass
+# unchecked.
+cmd=$(tool_input_field "$input" command) ||
+  block "the hook can't read its input (no jq or node on PATH, or the input isn't JSON), so nothing is checked. Install jq or node."
+[ -z "$cmd" ] && exit 0
+
+repo_dir="${CLAUDE_PROJECT_DIR:-$(pwd)}"
 
 ask_reason=""
 want_ask() { [ -z "$ask_reason" ] && ask_reason="$1"; }
@@ -151,7 +155,7 @@ $segments
 EOF
 
 if [ -n "$ask_reason" ]; then
-  jq -n --arg r "$ask_reason" \
-    '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "ask", permissionDecisionReason: $r}}'
+  printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"%s"}}\n' \
+    "$(json_escape "$ask_reason")"
 fi
 exit 0
