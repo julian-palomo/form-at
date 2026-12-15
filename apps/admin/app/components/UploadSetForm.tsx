@@ -10,9 +10,13 @@ import {
   FINE_PEAKS_DURATION_TOLERANCE_SECONDS,
   readAudioDuration,
   readFinePeaksFile,
+  readMp3Encoding,
   validateArtworkFile,
   validatePeaksFile,
 } from "~/utils/validateUpload";
+
+const NOT_CBR_WARNING =
+  "this mp3 isn't marked constant bitrate (cbr), so the instagram story video can't clip it. master-set process writes cbr. you can still upload it.";
 
 interface UploadSetFormProps {
   onCreated: () => void;
@@ -83,6 +87,8 @@ export function UploadSetForm({ onCreated }: UploadSetFormProps) {
   const [decodedDurationSeconds, setDecodedDurationSeconds] = useState<number | null>(null);
 
   const [audioError, setAudioError] = useState<string | null>(null);
+  // A warning, not an error: canSubmit ignores it.
+  const [audioWarning, setAudioWarning] = useState<string | null>(null);
   const [artworkError, setArtworkError] = useState<string | null>(null);
   const [peaksError, setPeaksError] = useState<string | null>(null);
   const [finePeaksError, setFinePeaksError] = useState<string | null>(null);
@@ -119,8 +125,16 @@ export function UploadSetForm({ onCreated }: UploadSetFormProps) {
     const file = e.target.files?.[0] ?? null;
     setAudioFile(file);
     setAudioError(null);
+    setAudioWarning(null);
     setDecodedDurationSeconds(null);
     if (!file) return;
+    void readMp3Encoding(file).then(
+      (encoding) => {
+        if (encoding !== "cbr") setAudioWarning(NOT_CBR_WARNING);
+      },
+      // An unreadable file is the duration read's to report, below.
+      () => {},
+    );
     try {
       // Cheap — <audio preload="metadata"> reads only the header, not a
       // full decode. Doubles as this file's validity check: an unplayable
@@ -237,6 +251,7 @@ export function UploadSetForm({ onCreated }: UploadSetFormProps) {
     setDurationTouched(false);
     setDecodedDurationSeconds(null);
     setAudioError(null);
+    setAudioWarning(null);
     setArtworkError(null);
     setPeaksError(null);
     setFinePeaksError(null);
@@ -530,6 +545,7 @@ export function UploadSetForm({ onCreated }: UploadSetFormProps) {
             className={inputClass}
           />
           {audioError && <p className="text-xs text-red-400 mt-1">{audioError}</p>}
+          {audioWarning && <p className="text-xs text-gold mt-1">{audioWarning}</p>}
         </div>
         <div>
           <label htmlFor="set-artwork" className="block text-xs text-grey mb-1">

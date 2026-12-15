@@ -223,7 +223,7 @@ In the installed app on a phone, `[ video_story ]` in the share sheet's `instagr
 
 The pipeline, all in the browser, in `apps/web/app/utils/storyVideo/`:
 
-1. **A byte-range excerpt, not the whole file** (`mp3Excerpt.ts`). All sets are 320kbps CBR, so a timestamp maps exactly to a byte offset; only that slice is fetched and decoded. A VBR (`Xing`) file is refused rather than seeked approximately.
+1. **A byte-range excerpt, not the whole file** (`mp3Excerpt.ts`). All sets are 320kbps CBR, so a timestamp maps exactly to a byte offset; only that slice is fetched and decoded. A VBR (`Xing`) file is refused rather than seeked approximately, and the admin upload form warns when a new set isn't CBR.
 2. **Its own decoded buffer, not the player.** The excerpt plays through Web Audio into a `MediaStreamAudioDestinationNode`. The player's `<audio>` is never touched, which is also why this doesn't need `HTMLMediaElement.captureStream()`, the API Safari lacks.
 3. **Canvas frames** (`renderer.ts`, `spectrum.ts`, `layout.ts`, with helpers in `canvas.ts` shared with the DJ Story image), drawn per animation frame from an `AnalyserNode`.
 4. **MediaRecorder** captures canvas + audio in real time (`recorder.ts`).

@@ -1,4 +1,10 @@
 import { FINE_PEAKS_PER_SECOND, decodeFinePeaks, finePeaksSeconds } from "@form-at/data/finePeaks";
+import {
+  FIRST_FRAME_PROBE_BYTES,
+  type Mp3Encoding,
+  id3TagEnd,
+  readMp3Layout,
+} from "@form-at/data/mp3Header";
 
 // Pre-upload client-side sanity checks — a convenience, not a guarantee (same
 // trust model as send-push.ts's validate()). Access-gated and admin-only, so
@@ -56,6 +62,20 @@ export async function readFinePeaksFile(
   } catch (e) {
     return { ok: false, reason: e instanceof Error ? e.message : String(e) };
   }
+}
+
+// Whether the MP3 is marked constant bitrate. The Story video seeks by byte
+// offset and refuses anything but `cbr`, so the form warns about the rest;
+// `master-set process` always writes CBR. Reads two small slices, never the
+// whole 100-220MB file. `not-mp3` = no MPEG-1 Layer III frame where the audio
+// should start.
+export async function readMp3Encoding(file: File): Promise<Mp3Encoding | "not-mp3"> {
+  const head = new Uint8Array(await file.slice(0, 10).arrayBuffer());
+  const id3End = id3TagEnd(head);
+  const probe = new Uint8Array(
+    await file.slice(id3End, id3End + FIRST_FRAME_PROBE_BYTES).arrayBuffer(),
+  );
+  return readMp3Layout(id3End, probe)?.encoding ?? "not-mp3";
 }
 
 // A real image decode, not just a MIME-type check — rejects a renamed
