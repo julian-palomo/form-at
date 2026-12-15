@@ -12,7 +12,7 @@ Running list of feature/functional improvements. Tick off as we ship.
   - `?t=<seconds>` URL support: `/sets/<id>?t=1234` jumps to that moment on play.
   - Custom `ShareModal` opened from the set detail page (`[ share_set ]`) and from share icons on each set card. Options: `copy_link`, `copy @ MM:SS` (when this set is playing past 3s), `whatsapp`, `twitter`, `telegram`, `email`.
   - `Toast` system (slides up/down) confirms successful copy.
-  - Later: small share icon in the player bar so listeners can share without leaving the audio.
+  - On phones, the full player has the same share button (`ShareSetButton` in `components/player/FullPlayer.tsx`), so listeners share without leaving the audio. The desktop player bar (`DesktopPlayer.tsx`) has none yet.
 
 - [x] **#3 — Continue listening card on home**
   We already persist `nowPlayingId` + `positions`. Surface a top card on `/` that resumes the last set in one tap when those are present.
@@ -21,12 +21,13 @@ Running list of feature/functional improvements. Tick off as we ship.
   On the home page's night layout (#15) there is no play button: listening starts from `/sets` while a night's tickets are on sale.
 
 - [x] **#4 — Add to calendar on events**
-  `AddToCalendarButton` builds an RFC 5545 `.ics` (TZID=Europe/London) from `event.date / runtime / venue` and triggers a download. Shown on upcoming events only. Util: `apps/web/app/utils/ics.ts`.
+  `AddToCalendarButton` builds an RFC 5545 `.ics` (TZID=Europe/London) from `event.date / runtime / venue` for Apple Calendar, with Google and Outlook links beside it. Shown on upcoming events only. Util: `apps/web/app/utils/ics.ts`.
 
 ## Medium lift, high engagement
 
 - [ ] **#5 — Tracklist / chapters on set pages**
   Add `tracks: [{ time, artist, title }]` to `MusicSet`. Render clickable rows that seek to that moment. Industry standard for DJ mixes; big dwell-time boost.
+  Agreed for after 004; tracked in issue #140.
 
 - [ ] **#6 — Sleep timer + speed control**
   Player additions: 15/30/60-min sleep, 0.75x/1x/1.25x speed. Common asks for long mixes.
@@ -35,26 +36,14 @@ Running list of feature/functional improvements. Tick off as we ship.
   One button on `/sets` (and maybe `/`) that picks a random set and plays it. Fits the explore vibe.
 
 - [ ] **#11 — Search/filter input for the sets catalogue**
-  Not needed yet — same revisit trigger PWA_PROGRESS.md already uses for the deferred manage-offline-sets view: earns its place once the catalogue grows past ~10-15 sets, where scanning every card becomes a chore. At today's 4 sets, scanning is still instant. Placeholder so it isn't lost once the next few batches land.
+  Not needed yet — same revisit trigger PWA_PROGRESS.md already uses for the deferred manage-offline-sets view: earns its place once the catalogue grows past ~10-15 sets, where scanning every card becomes a chore. The catalogue has 10 sets (`packages/data/src/sets.generated.ts`) and 13 once the 004 sets are up, so the trigger has arrived: tracked in issue #141, which rethinks `/sets` as a whole.
   **Context update (2026-08-04):** this threshold used to require someone manually running a migration/seed script to add a set. Now that `apps/admin` has a self-serve upload form (PR4, 2026-07), adding a set is a few form fields and a click — the same trigger condition arrives much sooner than when this was written, on whatever cadence Julian actually uploads at rather than an engineering-effort-gated one.
 
+- [ ] **#17 — Motion and sound in the web app**
+  Explore motion and sound, inspired by julianpalomo.dev. Tracked in issue #145.
+
 - [x] **#12 — Archive Cloudflare RUM data into D1 before it degrades** *(shipped 2026-08-11)*
-  Built as planned below, in four steps: `rum_daily` table, `apps/rum-archiver` (standalone Worker, `crons = ["17 3 * * *"]`), the `visits_history` card, and a pull-only staleness disclosure. Full reasoning — the upsert quality guard, the real-zero-vs-uncovered-day distinction, and the archive/diagnostic cross-validation — is in PWA_PROGRESS.md → *Archiving Cloudflare RUM into D1 before it degrades*. The record below is the pre-build reasoning, kept as history.
-
-
-  Cloudflare keeps unsampled Web Analytics beacon data for **7 days**, then aggregates it down to ~10%, and retention ends the window entirely after some period. So a live query means yesterday's number is exact, last month's is an extrapolation from a 10% sample, and eventually it's gone. Capturing each day into D1 while it's still unsampled would preserve the accurate version permanently and give history past Cloudflare's retention — a small daily row, not a data pipeline.
-
-  **Same shape as the sets-catalogue snapshot** (`packages/data/src/sets.generated.ts`): a stored copy of something authoritative elsewhere, kept because the authoritative source isn't always reachable. There the reason is offline; here it's retention. Worth reusing that framing if this is ever built, rather than inventing a new one.
-
-  **First question now SETTLED with live data (2026-08-10), and it strengthens the case.** Sampling genuinely bites, definitively, after 7 days. Measured on this site: a 60-day query returned 120 visits extrapolated from **12 real observations** at an effective 1-in-10, with only **11 of 55 days** carrying any rows — sampling deletes whole days, not just precision. A 7-day query over the same data is exact and complete.
-
-  The `visits` card was therefore narrowed to a 7-day window (see PWA_PROGRESS), which buys exactness at the cost of history. That makes this item the **only** way to have accurate history beyond a week: capture each day into D1 while it is still unsampled, or accept that anything older than 7 days is a 10% extrapolation with gaps. Materially stronger than when this was logged, when the premise was still a guess.
-
-  **Trigger question now SETTLED (2026-08-10) — building.** Cloudflare Pages Functions cannot run cron: their API reference exposes only HTTP handlers (`onRequest*`), with no scheduled handler, and Cloudflare's own guidance is to use a standalone Worker instead. GitHub Actions `schedule` needs no new deploy target but **disables itself after 60 days without a commit** (only commits reset it — tags, issues and PR merges don't), which on a project heading to low activity is precisely the wrong failure mode: it stops quietly, permanently, roughly two months after the last commit.
-
-  So: a standalone Worker with a Cron Trigger, accepted as a third deploy target because it is the only option that keeps running when nobody is committing. Each run re-fetches the trailing 7 days and upserts, so any two successful runs inside a week lose nothing — that absorbs transient failures, though notably it would NOT have rescued the GitHub option, whose failure is permanent rather than transient.
-
-  Table applied as `rum_daily` (see `apps/web/schema.sql`). Build order: table → Worker + cron → history card reading D1 → staleness disclosure.
+  Built in four steps: `rum_daily` table, `apps/rum-archiver` (standalone Worker, `crons = ["17 3 * * *"]`), the `visits_history` card, and a pull-only staleness disclosure. Full reasoning — the upsert quality guard, the real-zero-vs-uncovered-day distinction, and the archive/diagnostic cross-validation — is in PWA_PROGRESS.md → *Archiving Cloudflare RUM into D1 before it degrades*. The pre-build reasoning (why 7 days, why a Worker and not GitHub Actions' `schedule`, which disables itself after 60 days without a commit) is in git: `git show 3975060:docs/IMPROVEMENTS.md`.
 
 - [ ] **#13 — Instagram Story video: follow-ups deliberately left out of v1**
   Live on Android; iOS still behind `?story=on` until it's tested on an iPhone (design and device results: TECH_DEBT.md item 30, `spikes/instagram-story/`). Deferred on purpose:
@@ -74,47 +63,30 @@ Running list of feature/functional improvements. Tick off as we ship.
 - [x] **#15 — Home page points at the next night**
   While the next night's tickets are on sale the home page is that night: its artwork on the page's black, one line (`sat 5 dec · stereo · 23:00`) and one button, `get_tickets_for_004`, to the event page. A device that holds a ticket gets `your_tickets_for_004` to `/tickets` instead. The rest of the time it is the manifesto and `play_latest`. Under both: `[ community ]` (the WhatsApp community), `[ instagram ]`, `[ install_the_app ]`. The phone's bottom bar reads `tix`. Taps are counted (`home_*_click` in `trackableEvents.ts`).
   - **Dropped, do not re-propose:** `[ bookings ]` on the home page. Promoters reach the collective through other channels, and no one ever wrote to the address unprompted. Also dropped from the night layout after being tried in renders: the manifesto, the play button, the line-up, and section labels such as `next_transmission`, which took space and attention from the one button.
-  - **Open:** what the home shows for a night that is announced but not on sale yet, or sold out (today: the listening layout), and for a night without `homeArt` (today: the line and the button, no image). Events still turn `past` by hand everywhere except the home page.
+  - **Open:** what the home shows for a night that is announced but not on sale yet, or sold out (today: the listening layout), and for a night without `homeArt` (today: the line and the button, no image). Issue #138 tracks it. A night turns `past` on its own once its date has gone (`hasEnded` in `packages/data/src/events.ts`): there is no status to flip by hand.
+
+- [x] **#16 — Ticket sales on the site** *(shipped for 004, epic #95)*
+  A night's tickets are bought on its event page through Stripe Checkout, 1 to 10 per order, with no login and no app needed. Each ticket is a QR kept on the device (the Tickets tab, `/tickets`), and the email sends one link per ticket to the page that draws it; a ticket can be sent to a friend, and anyone can recover their tickets by email. In admin, the sales list (`/tickets`) and the door (`/door`): check-in by QR, and door sales at a fixed door price set on the page. Decisions: `docs/adr/2026-11-08-*.md`; where it lives: `.claude/rules/data-r2-d1.md`, "Tickets".
+  - **Open:** the next night's sales at one fixed price (issue #137); the site's own email addresses and the ticket email's reply-to (issue #139); refunds still by hand in Stripe and D1 (TECH_DEBT.md item 38).
+  - **Decided for 005, not now:** single-use discount codes, and a marketing opt-in at checkout.
 
 - [ ] **#8 — Full PWA (install + share routing + offline + polish)**
   Manifest is already in place. Take Form:at from "web app with a manifest" to a real installable PWA with native-app-quality UX. Four phases.
 
-  **Status (verified against the actual code, 2026-08-04): Phases 1-3 fully shipped. Phase 4 partial** — 1 of 5 items done.
+  **Status (checked against the code, 2026-12-15): Phases 1-3 fully shipped. Phase 4: none of its 5 items is live** — the update notification shipped and was then removed on purpose.
 
-  ### Phase 1 — Make it installable ✅ shipped
-  - Audit `manifest.json`: `start_url`, `scope`, `display: "standalone"`, `theme_color`, `background_color`, icons (192 + 512 maskable).
-  - Register a minimal service worker (just registering it unlocks the Android "Add to Home Screen" prompt — caching comes later).
-  - Add an in-app "Install Form:at" CTA on `/` that calls `beforeinstallprompt`.
-  - Lighthouse PWA audit → green.
-  - **Outcome**: phone shows install prompt; tap → Form:at home-screen icon, launches in standalone mode (no URL bar, no tabs). Feels like a real audio app.
-  - _Confirmed: `public/manifest.json` has every field listed above plus `launch_handler`; `app/utils/rootHead.ts` registers the SW; `InstallAppButton.tsx` (home) + `installCapability.ts`/`installPromptStash.ts` handle the `beforeinstallprompt` capture/CTA flow._
+  ### Phases 1-3 ✅ shipped
+  - **1, installable:** `public/manifest.json` (standalone, icons, `launch_handler`), the SW registered from `app/utils/rootHead.ts`, and the install button (`InstallAppButton.tsx`, `installCapability.ts`, `installPromptStash.ts`).
+  - **2, shared links open the app:** Android opens `formatglasgow.com` links in the installed app; iOS gets `launch_handler: navigate-existing` and the in-app browser banner (`inAppBrowser.ts`, `InAppBrowserBanner.tsx`).
+  - **3, offline:** the app shell precached, artwork cached as visited (`artwork-v1`), `[ save_for_offline ]` on the set page and as an icon on each list card, and offline plays queued for Background Sync (`beacon-queue.ts`).
+  The full phase write-ups are in git: `git show 3975060:docs/IMPROVEMENTS.md`.
 
-  ### Phase 2 — Shared links open the PWA, not the in-app browser ✅ shipped
-  - **Android**: with the PWA installed + "Open supported links" enabled (Chrome auto-prompts post-install), taps on `formatglasgow.com` links from Instagram / WhatsApp / wherever open directly inside our PWA, bypassing the in-app browser. Automatic once WebAPK criteria are met.
-  - **iOS**: Apple is stricter — taps from IG still go through IG's in-app browser by default. Two mitigations:
-    - `launch_handler: { client_mode: "navigate-existing" }` in manifest so future taps land in the same PWA window.
-    - In-app-browser detection banner ("Open in Safari for the full experience") that fires only when `userAgent` matches Instagram / TikTok / Facebook.
-  - **Outcome**: Android share links open inside the PWA with our lock-screen player and our branding. iOS gets a one-tap escape hatch from the in-app browser.
-  - _Confirmed: `manifest.json`'s `launch_handler` is in place; `app/utils/inAppBrowser.ts` + `InAppBrowserBanner.tsx` implement the UA-sniffed banner._
-
-  ### Phase 3 — Offline caching (the original #8) ✅ shipped
-  - App shell: cache HTML / JS / CSS / fonts. Repeat visits start instantly even with no signal.
-  - Artwork: pre-cache all variants on first visit (small, fast).
-  - Audio: explicit `[ save_for_offline ]` button per set caches the MP3 from R2 into Cache Storage. `[ saved · 64MB ]` indicator.
-  - Download icon on `/sets` list cards. Each card currently has share + play but no download affordance. Once `save_for_offline` actually downloads audio (this phase), add a per-card download icon that saves the set offline directly from the list without entering the detail page — and have it reflect state (not-saved / downloading / saved, pairing with the `[ saved · 64MB ]` indicator). Deliberately deferred from Phase 3: while `save_for_offline` only triggers install (no real download yet), a download icon on the list would promise a direct download it can't deliver and read as a broken promise. It only becomes honest once the button actually caches the MP3.
-  - Beacon queue: if a play happens offline, queue the `/api/signal` POST and replay via Background Sync. No analytics lost.
-  - **Outcome**: train, underground, festival Wi-Fi — saved sets just play.
-  - _Confirmed: `sw.ts` precaches the app shell (`workbox-precaching`) and runs a `StaleWhileRevalidate` `artwork-v1` route (caches-as-visited rather than a proactive prefetch-everything pass, but the same offline-availability outcome once a set's been viewed); `SaveForOfflineButton.tsx` + `SaveForOfflineIconButton.tsx` (the latter wired into `SetCard.tsx`'s list rows) cover the button and the list-card download affordance; `beacon-queue.ts`'s `SYNC_TAG` + `sw.ts`'s `sync` listener cover Background Sync replay._
-
-  ### Phase 4 — Polish (partial — 0/5 shipped)
+  ### Phase 4 — Polish (0 of 5 live)
   - [ ] Per-device splash screens (iOS especially). Not found in the codebase.
   - [~] ~~Update notification when a new deploy is live ("new build — tap to reload").~~ **Shipped, then deliberately removed — do not re-propose.** `UpdateToast` interrupted the very session it was meant to protect, and any prompt-or-reload variant reintroduces the mid-playback-cutoff failure it was built to avoid. New builds now activate silently on the next cold start. Full rationale and the accepted trade-off (an indefinitely-open client stays on the old version) in PWA_PROGRESS.md's "SW update flow" section.
   - [ ] iOS heartbeat so the PWA doesn't get evicted by the 14-day storage cleanup. Not found in the codebase.
   - [ ] "Manage offline sets" view (storage used, per-set remove). Not shipped — deferred, coupled to TECH_DEBT.md item 16 (orphan-artwork prune ships alongside it). See that item for the (now-accelerated) revisit trigger.
-  - [ ] **FullPlayer header layout for iOS PWA standalone mode.** Currently the overlay's header pads itself by `safe-area-inset-top + 1.5rem`, which is the safe default everywhere. In a true iOS PWA-installed context with a notch / Dynamic Island, the more native pattern is to put `› now_playing` on the **left of the island** and `[ × ]` on the **right of the island** with the island filling the gap — like the iOS status bar layout. Requires `viewport-fit=cover`, detection via `window.matchMedia('(display-mode: standalone)')`, and horizontal offsets that clear the system time / indicators (≈5rem each side). Degrades cleanly to current behaviour outside PWA mode. Skipped during Phase 2.5 of the player work because we're not on the PWA install path yet — revisit during this phase. Still true as of 2026-08-04: `FullPlayer.tsx`'s header is still the plain `safe-area-inset-top + 1.5rem` padding, no `matchMedia`/island-aware split.
-
-  ### Recommended order
-  Phase 1 first (huge UX win, low risk). Then Phase 2 (directly addresses the Instagram → in-app browser pain). Then Phase 3 (the meaty one). Phase 4 is polish — whenever it bothers us.
+  - [ ] **FullPlayer header layout for iOS PWA standalone mode.** Currently the overlay's header pads itself by `safe-area-inset-top + 1.5rem`, which is the safe default everywhere. In a true iOS PWA-installed context with a notch / Dynamic Island, the more native pattern is to put `› now_playing` on the **left of the island** and `[ × ]` on the **right of the island** with the island filling the gap — like the iOS status bar layout. Requires `viewport-fit=cover`, detection via `window.matchMedia('(display-mode: standalone)')`, and horizontal offsets that clear the system time / indicators (≈5rem each side). Degrades cleanly to current behaviour outside PWA mode. Skipped during Phase 2.5 of the player work because we're not on the PWA install path yet — revisit during this phase. Still true on 2026-12-15: `FullPlayer.tsx`'s header is still the plain `safe-area-inset-top + 1.5rem` padding, no `matchMedia`/island-aware split.
 
   ### Honest trade-offs
   - **Wins**: free distribution channel; home-screen presence creates ownership; lock-screen player becomes first-class; Android shared links route into the PWA; offline listening is a real retention hook.

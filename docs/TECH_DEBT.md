@@ -6,323 +6,14 @@ Each item is written to be picked up cold — no conversation context required.
 
 ## Status at a glance
 
-- **Launch blockers:** none open (19 resolved 2026-07-06 — audio on cdn.formatglasgow.com)
-- **Open:** 8, 12, 13, 15, 22, 23 (verification debt — a cleared 2026-08-18 except the dropped-connection case, b and c still fully unexercised), 27 (offline click-through has no e2e coverage; needs a production-build Playwright project), 30 (Instagram Story device test — Android fully verified: the full 15s story shares directly, publishes whole, A/V sync and framing intact after Instagram's re-encode; iOS waits on the same device access as 12/23b), 31 (a re-upload at the same R2 URL never reaches a saved offline copy; fixed with versioned upload paths, CDN rules applied, Julz 003 moved; only the manual Android re-upload test remains), 32 (Firefox on Android treated as non-installable until a device shows its home-screen shortcut runs standalone), 33 (home must not scroll on an iPhone when it fits — checked in Chromium emulation only; waits on the same iPhone access as 12/23b/30), 35 (three mutating admin routes have no auth-rejection test), 36 (admin's CSP has no test), 37 (admin's lazy imports and `verifyAccessJwt` calls guarded only by an agent hook, not CI; apps/web's half resolved 2026-12-15), 39 (the door's QR scanner: Android verified at 004, iPhone Safari waits on the same access as 12/23b/30/33)
+- **Launch blockers:** none open
+- **Open:** 8, 12, 13, 15, 22, 23 (verification debt — a cleared 2026-08-18 except the dropped-connection case, c verified on the live site 2026-12-15, b waits on the iPhone session, issue #144), 27 (offline click-through has no e2e coverage; needs a production-build Playwright project), 30 (Instagram Story device test — Android fully verified: the full 15s story shares directly, publishes whole, A/V sync and framing intact after Instagram's re-encode; iOS waits on the same device access as 12/23b, issue #144), 31 (a re-upload at the same R2 URL never reaches a saved offline copy; fixed with versioned upload paths, CDN rules applied, Julz 003 moved; only the manual Android re-upload test remains), 32 (Firefox on Android treated as non-installable until a device shows its home-screen shortcut runs standalone), 33 (home must not scroll on an iPhone when it fits — checked in Chromium emulation only; waits on the same iPhone access as 12/23b/30, issue #144), 35 (three mutating admin routes have no auth-rejection test), 36 (admin's CSP has no test), 37 (admin's lazy imports and `verifyAccessJwt` calls guarded only by an agent hook, not CI; apps/web's half resolved 2026-12-15), 39 (the door's QR scanner: Android verified at 004, iPhone Safari waits on the same access as 12/23b/30/33, issue #144)
 - **Deferred, recorded rather than done:** 24 (DJ/event data model still static while sets are in D1), 25 (no-cross-app-imports unenforced), 26 (`PWA_PROGRESS.md` too large to be readable), 38 (ticket sales: refunds by hand in Stripe + D1)
-- **Invalid:** 1 (2026-07-22 — premise was wrong, not stale: both flagged functions are load-bearing behind a live multi-provider calendar picker; do not delete, see item for the full re-verification)
+- **Invalid:** 1
 - **Deferred:** 14 (Brandon Lee Vear `.mp3.mp3` — R2 has no rename op, cosmetic, no re-visit condition); 16 (orphan artwork prune, coupled — waits for the deferred manage-offline-sets view, real trigger is ~10-15 sets in the catalogue, not a calendar date; see item for why that arrives faster now)
-- **Resolved:** 2 (2026-07-22 — knip.json config + parallel CI job; see item for a correction to its own original plan), 3 (2026-07-23 — `__root.tsx` split into `fontCSS.ts` / `HydrateStore.tsx` / `rootHead.ts`), 4 (2026-07-23 — beacon queue + Background Sync, with a page-side fallback for Safari/Firefox), 6 (2026-06-28, `10811a4`), 7 (2026-07-02, `d2bbc36` — offline.html redesign, stamped during the 2026-07-06 docs cleanup), 9 (2026-06-29, `e2b5f57`), 10 (2026-06-29, `da90a12`), 11 (fully resolved 2026-07-01 — initial fix `718ead3` 2026-06-27, same-track branch closed 2026-07-01), 17 (2026-07-02 — gate proven intact via SW-preview experiments; observed bytes were HTTP cache / element buffer, not IDB; silent-blocked-tap toast fixed), 18 (2026-07-02 — not reproducible on current build; all three offline nav modes verified against the SW preview), 5 (absorbed into 19's verification — CORS re-checked on the custom domain 2026-07-06: preflight GET/HEAD + range, ACAO *, Content-Length exposed), 19 (2026-07-06 — audio on cdn.formatglasgow.com, host centralized in `@form-at/data/sets` since item 21's sweep, IDB force-re-download migration in reconcileFromIdb), 20 (2026-07-31 — superseded by the admin dashboard shipping and then moving to its own app, apps/admin), 21 (2026-08-04 — import sweep to `@form-at/data`, four shim files reduced to two deleted + two trimmed to their genuinely-local code), 34 (2026-12-15 — both set-id validators narrow `unknown` with `parseSetId`)
+- **Resolved:** 2, 3, 4, 5, 6, 7, 9, 10, 11, 17, 18, 19, 20, 21, 28, 29, 34
 
-Resolved items keep their original section in place with a `✅ Resolved` stamp at the top, so the historical context (cause + fix path) stays readable. Search for `✅ Resolved` to skip to / past them.
-
----
-
-## 1. Delete dead code flagged by knip
-
-**❌ INVALID — re-verified 2026-07-22, do NOT delete.** This item's premise
-was wrong, not just stale. Re-grepping before touching anything (as this
-entry's own "Verification" note below asked) found real callers:
-`buildGoogleCalendarUrl` is called by `buildGoogleCalendarTargetUrl`
-(`ics.ts:99`), and `buildOutlookCalendarUrl` by
-`buildOutlookCalendarTargetUrl` (`ics.ts:127`) — both wrappers exported and
-imported directly by `AddToCalendarButton.tsx:8`, which renders an actual
-multi-provider picker modal (`google` / `outlook` / `apple · .ics`,
-`AddToCalendarButton.tsx:41-98`) — the exact UI this entry's "why
-deprecated" claimed doesn't exist and isn't planned. The 2026-06-24 knip
-audit's "zero callers outside `ics.ts`" was technically true (the direct
-callers ARE inside the file) but missed that those in-file callers are
-themselves the load-bearing indirection knip can't see through in this
-shape — deleting either function would have broken live `google`/`outlook`
-add-to-calendar links in production. Original text kept below for context,
-per this file's stamp convention.
-
-**Scope:** one file — `apps/web/app/utils/ics.ts`.
-
-Remove the two exports:
-
-- `buildGoogleCalendarUrl` (currently around line 81)
-- `buildOutlookCalendarUrl` (currently around line 105)
-
-**Why deprecated:** `AddToCalendarButton` downloads a direct `.ics` file. There is no multi-provider calendar picker in the UI and none is planned. Both functions have zero callers outside `ics.ts` itself (verified by grep during the 2026-06-24 knip audit).
-
-**Do NOT delete** `Text` / `Heading` / `Muted` from `apps/web/app/components/Text.tsx`. Knip flags them as unused exports, but they are an intentional design-system surface kept for future use. They get silenced in knip config (item 2 below), not deleted.
-
-**Verification:** `pnpm check` (lint + tsc) + `pnpm test:run` must stay green. Grep for any new callers before deleting in case something landed in the meantime.
-
----
-
-## 2. knip.json + CI placement
-
-**✅ Resolved 2026-07-22.** `pnpm knip` verified exiting 0 locally with the
-config in place, and a parallel `knip` job added to `.github/workflows/ci.yml`
-alongside `static`/`unit`/`e2e` (per-PR check, not a pre-commit hook, per
-this item's own instruction below).
-
-**Correction to this item's own scope line:** a per-app `apps/web/knip.json`
-was NOT created — by the time this was picked up, a ROOT-level `knip.json`
-already existed using knip's `"workspaces"` map (covering `.`, `apps/web`,
-and `packages/tsconfig`). Empirically verified (not assumed) that knip
-completely ignores a per-workspace `knip.json` file once a root config
-defines that workspace via `"workspaces"` — creating one had zero effect on
-the findings. The two config lines below were instead merged into the
-existing root config's relevant workspace blocks: `entry: ["app/sw.ts!"]`
-into `apps/web`'s existing `entry` array, `ignoreBinaries: ["ffmpeg"]` into
-the **`.` (root) workspace**, not `apps/web` — `scripts/generate-peaks.mjs`
-(the ffmpeg caller) lives at the repo root's `scripts/`, not
-`apps/web/scripts/`.
-
-**Additional findings beyond this item's original two-line snippet** (real
-`pnpm knip` output on re-verification, not anticipated when this item was
-written):
-- `Text` / `Heading` / `Muted` (the design-system surface this item's item-1
-  neighbor explicitly says to keep exported, not delete) — silenced by
-  marking `apps/web/app/components/Text.tsx!` as an additional knip `entry`
-  file. Verified against knip's docs: entry files are excluded from
-  "unused exports" reporting by default — the intended, documented
-  mechanism for "this whole file is a public surface," not a workaround.
-- Six more exports/types flagged as "unused" for the exact same reason item
-  1's `buildGoogleCalendarUrl`/`buildOutlookCalendarUrl` were (genuinely
-  used, but only by other code in the SAME file — knip correctly flags an
-  export nothing outside the file imports, even when it's not actually
-  dead). Unlike items 1's pair, these six had no documented reason to stay
-  part of the public surface, so each had its `export` keyword removed
-  instead (zero behavior change — confirmed via grep that nothing outside
-  each file referenced them by name; `pnpm check` + full test suite stayed
-  green): `openOfflineAudioDb` (`offline-audio.ts`), `OfflineAudioKind`
-  (`offline-audio.ts`), `NOT_SAVED` (`useOfflineDownload.ts`),
-  `PlaybackBlockedReason` (`playerSlice.ts`), and `ToastVariant`
-  (`ToastShell.tsx`, new this session).
-
-**Scope:** ~~create `apps/web/knip.json` (per-app, not repo-root)~~ — see
-correction above; then wire knip into CI.
-
-### Minimum config to clear the known false positives
-
-```json
-{
-  "entry": ["app/sw.ts!"],
-  "ignoreBinaries": ["ffmpeg"]
-}
-```
-
-Why each line:
-
-- `entry: ["app/sw.ts!"]` — the service worker is registered by the browser at runtime via `navigator.serviceWorker.register(...)`, never imported by any ES module. Knip can't see it and flags both the file AND its imports (`workbox-core`, `workbox-precaching`) as unused. The `!` suffix tells knip "this is an intentional entry, don't second-guess it." Single line fixes three knip findings (1 unused file + 2 unused devDependencies).
-- `ignoreBinaries: ["ffmpeg"]` — `scripts/generate-peaks.mjs` shells out to system `ffmpeg`. It's a system tool (like `git`), not an npm package. Without this, knip emits an "unlisted binaries" warning every run. (The generator is now `apps/web/scripts/generate-peaks.ts`, so the ignore lives in `knip.json`'s `apps/web` block.)
-
-**The `icons/` barrel needs NO rule.** Knip 6 follows re-export chains correctly; the barrel + all six icon re-exports were not flagged during the audit. Verified empirically.
-
-### CI placement
-
-Add knip as a **per-PR check**, parallel to the existing `static` / `unit` / `e2e` jobs in `.github/workflows/ci.yml`. New job runs `pnpm knip`.
-
-**Do NOT** add it as a pre-commit hook. Reason: slow hooks get disabled the moment they get in the way of a fast commit, defeating the point. PR-level cadence fits the many-commits-one-PR flow already in use.
-
-**Verification:** `pnpm knip` exits 0 locally with the config in place; the new CI job passes on a clean PR.
-
----
-
-## 3. `__root.tsx` extraction
-
-**✅ Resolved 2026-07-23.** Re-verified this entry's own claims fresh before
-touching anything (per this week's repeated stale-doc lesson): `RootNotFound`
-and `InstallEventsListener` really were already gone, and nothing else had
-snuck into the file since — every remaining import was a real component
-being rendered, not a new inline definition (checked all of `AppLaunchTracker`,
-`BottomNav`, `Header`, `InAppBrowserBanner`, `OfflineReconciler`, `ShareModal`,
-`SwipeNavigator`, `Toast`, `UpdateToast`, `PlaybackErrorToast`, `Player`).
-
-Extracted the remaining three, following this codebase's existing
-module-organization conventions rather than inventing a new one:
-- `fontCSS` → `styles/fontCSS.ts` (matches `styles/{tokens,layout,z}.ts`'s
-  existing style-constant convention)
-- `HydrateStore` → `components/HydrateStore.tsx` (matches the established
-  invisible-mount-effect-component shape already used by
-  `InstallEventsListener.tsx` / `OfflineReconciler.tsx` / `AppLaunchTracker.tsx`)
-- The `head()` config → `utils/rootHead.ts`, exporting `rootHead()` — sits
-  next to its sibling `pageHead()` in `utils/head.ts` rather than being
-  merged into it (different shape: static config vs. parameterized builder;
-  merging would have been a consolidation the constraints explicitly forbid)
-
-Verified byte-for-byte before wiring the import back in — extracted the
-object literal into `rootHead()`'s return value, then diffed it
-programmatically against the original inline object (not by eyeballing):
-identical except the necessarily-different closing token
-(`}),` → `};`). The `beforeinstallprompt` inline script's
-`window.__deferredInstallPrompt` property name — the one piece required to
-stay in sync with `utils/installPromptStash.ts` — carried over unchanged;
-confirmed via the same diff and re-confirmed in the rendered dev-server
-HTML.
-
-One necessary compile-time-only fix, not a behavior change: extracting the
-object literal into a standalone function lost TypeScript's contextual
-typing, widening a couple of DOM-attribute literals (`fetchPriority: "high"`,
-`crossOrigin: "anonymous"` ×3) to plain `string`. Restored with `as const`
-on each — purely a type annotation, the runtime string values are identical
-either way.
-
-**Verification:** baseline established BEFORE touching anything (not trusting
-the stale "137" figure this entry was written with) — `pnpm test:run` was
-already at 325/325 and e2e at 62 passed / 6 skipped on top-of-main; both
-held at the exact same counts after the extraction. `pnpm check` green.
-Manual smoke test in a real dev server: fetched the rendered HTML directly —
-`fontCSS`'s `@font-face` block present in the inlined `<style>` tag, both
-head scripts present byte-for-byte (SW registration + the
-`beforeinstallprompt` stash with its exact property name), the 404 page
-renders correctly for an unknown route ("SIGNAL_LOST"). Store hydration
-verified via the e2e suite's real-browser test (`sets.spec.ts`'s "first
-visit: save-for-offline buttons appear without a reload" — the actual
-regression lock for a broken `HydrateStore`), since a raw HTML fetch can't
-execute the client-side hydration effect that stamps `data-hydrated`.
-
----
-
-## 4. Phase 4.5 — Beacon queue (offline play counts via Background Sync)
-
-**✅ Resolved 2026-07-23.** Re-verified this item's own premise fresh first
-(`useAudioPlayer.ts`'s `sendPlay`, read in full): still exactly as described
-— fires `navigator.sendBeacon("/api/signal", ...)` on pause/ended/unload
-after 3+ seconds, no retry path, a failed beacon was simply lost. Built the
-queue + both replay paths described below.
-
-**Shape, following this codebase's existing conventions rather than
-inventing new ones:**
-- `data/beacon-queue.ts` — IDB wrapper mirroring `offline-audio.ts`'s exact
-  pattern (module-level `dbPromise` singleton, private `openBeaconQueueDb()`,
-  plain async CRUD). Exports `queueSignalForReplay(payload)` (enqueue +
-  best-effort Background Sync registration), `getQueuedSignals()`,
-  `dequeueSignal(id)`, and `replaySignalQueue()` (the actual replay logic,
-  exported so it's unit-testable rather than living inline in `sw.ts` —
-  same split this week's other SW work already established for
-  `buildNotificationOptions`/`resolveNotificationClickUrl`).
-- `useAudioPlayer.ts`'s `sendPlay` — reuses the exact `navigator.onLine`
-  check `canFetchPlaybackBytes` (`playerSlice.ts`) already uses. Known-offline
-  at call time, or `sendBeacon` returning `false` (browser rejected queuing
-  it) → `queueSignalForReplay` instead of dropping. The online-succeeds
-  happy path is untouched — same `sendBeacon` call, same Blob shape.
-- `sw.ts` — a `"sync"` event listener calling `replaySignalQueue()` inside
-  `event.waitUntil()`. Verified against MDN before writing anything (same
-  rigor as this week's badge/notification-options work): `sendBeacon` is
-  Window-only (confirmed absent from `WorkerNavigator`) — the SW replay
-  path uses `fetch` instead. TypeScript's bundled lib doesn't define
-  `SyncManager` / `ServiceWorkerRegistration.sync` / `SyncEvent` at all
-  (checked directly against the installed package, same class of gap as
-  the Notification options fields found this week) — declared locally via
-  `declare global` augmentation + a module-local `SyncEvent` interface,
-  rather than reaching for `any`.
-- **Fallback for browsers without Background Sync — real coverage gap, not
-  an edge case.** Verified against caniuse (2026-07-23): Safari (desktop
-  AND iOS) and Firefox do not support Background Sync at all — ~77%
-  global support, Chromium-only in practice. `components/BeaconQueueFlusher.tsx`
-  (mirrors `OfflineReconciler.tsx`'s invisible-mount-effect shape) replays
-  the queue via `sendBeacon` on mount (if online) and on the `online`
-  window event — covers reopening the app after being offline, and
-  connectivity returning while the app stays open. This is the pragmatic,
-  justified degradation: it can only replay while a tab is open, but
-  that's the best available without Background Sync.
-- No UI surfaced anywhere, per this item's own scope note.
-
-**Tests:** `beacon-queue.test.ts` — a REAL IndexedDB round-trip (added
-`fake-indexeddb` as a new devDependency specifically for this, since no
-existing test exercises real IDB — every other IDB-backed module's
-consumers mock `~/data/offline-audio` at the module boundary instead, and
-this item's own verification note explicitly wants a queue that "is then
-empty" after replay, not a mocked assertion of it) — enqueue/read/dequeue,
-the Background-Sync-registration best-effort path (present/absent/
-unsupported), and `replaySignalQueue`'s fetch-based replay (success,
-non-ok, network failure, multiple entries replayed independently). Found
-and fixed a real test-authoring bug along the way: deleting the whole fake
-database between tests blocked forever (`onblocked`, not
-`onsuccess`/`onerror`) because nothing ever closes the cached connection —
-same as `offline-audio.ts`'s deliberate pattern. Fixed by draining the
-queue via the module's own `dequeueSignal` instead of deleting the
-database. `useAudioPlayerBeaconQueue.test.tsx` locks `sendPlay`'s three
-branches (online success / known-offline / sendBeacon-rejected).
-`BeaconQueueFlusher.test.tsx` locks the fallback's mount + `online`-event
-replay, including that a still-failing entry stays queued.
-
-**Not testable in the existing harness, flagged rather than forced:** the
-actual `self.addEventListener("sync", ...)` wiring in `sw.ts` — same
-jsdom-harness gap documented repeatedly this week for every other SW
-handler. On-device check: seed the queue while offline (e.g. airplane
-mode mid-playback), reconnect, confirm a real `/api/signal` request fires
-and D1 receives it, and the queue is then empty — this item's own original
-verification wording, now the literal on-device check since the mechanics
-above are unit-tested up to the SW boundary.
-
----
-
-## 5. R2 CORS verification — pre-chunk-3 check
-
-**✅ Absorbed into item 19 (2026-07-06).** The check was re-run against the
-custom domain `cdn.formatglasgow.com`: preflight 204 with GET/HEAD + range
-allowed, `access-control-allow-origin: *`,
-`access-control-expose-headers: Content-Range,Accept-Ranges,Content-Length`.
-
-_Original entry (kept for context):_
-
-Before Phase 4 chunk 3 (audio download write-path) lands, confirm the R2 bucket `pub-e15e86da649d4c91b6666141bfe67664.r2.dev` allows CORS reads from the PWA origins: production `formatglasgow.com` and dev `http://localhost:4173`. Streaming a 64MB MP3 with client-side `fetch` requires permissive CORS; a mid-chunk-3 CORS surprise would mean a detour to bucket settings.
-
-Quick check (one of the URLs from `apps/web/app/data/sets.ts`):
-
-```bash
-curl -H "Origin: https://formatglasgow.com" -I \
-  "https://pub-e15e86da649d4c91b6666141bfe67664.r2.dev/002/Form_at%20002%20-%20t.i.l.mp3" \
-  | grep -i "access-control"
-```
-
-Pass: `Access-Control-Allow-Origin` header is present and matches the origin (or is `*`). `Content-Length` is a CORS-safelisted response header so we don't need explicit exposure for the quota pre-flight HEAD.
-
-Fail: no ACL headers → configure CORS in Cloudflare dashboard → R2 → bucket → Settings → CORS Policy. Allow `https://formatglasgow.com` and `http://localhost:4173` for `GET` and `HEAD`.
-
-**Verification:** the curl check above returns ACL headers covering both origins.
-
----
-
-## 6. Chunk 1.5 — Offline navigation for client-side click-through (polish)
-
-**✅ Resolved 2026-06-28 in `10811a4`.** Two-layer fix shipped as Phase 4 chunk 1.5: (Layer A) `/sets/` deferred loader wraps `fetchOverallStats()` with `.catch(() => null)` so offline click-nav degrades to the designed `null` fallback instead of rejecting; (Layer B) new SW route caches `GET /_serverFn/*` with StaleWhileRevalidate in `route-data-v1`, NOT cleared on activate (URLs build-hashed → stale entries go inert naturally). Two-set collision check at gate time confirmed the `/_serverFn/<hash>` URLs differ per input, so no `cacheKeyWillBeUsed` plugin needed. Diagnosis + design preserved below for context.
-
----
-
-**Scope downgraded after the 2026-06-25 hard-reload test.** Direct visits and reloads of previously-visited detail pages render cleanly offline — confirmed empirically. This works because:
-
-1. `pages-v1` SWR caches the SSR'd HTML for document navigations.
-2. `/sets/$setId` has `staleTime: 5 * 60 * 1000` so the loader doesn't refire on hydration within 5 minutes.
-3. The loader does `await fetchSetStats({...}).catch(() => null)`, so even if the loader does refire (post-staleTime), the server-fn failure degrades gracefully — stats become `null` and the page renders without play counts rather than throwing.
-
-What's still broken offline: **client-side navigation (link click between routes)**. TanStack Router invokes the destination route's loader on the client, which calls `createServerFn` via `fetch("/_serverFn/<hash>")`, which fails with `ERR_INTERNET_DISCONNECTED`. The navigate-mode SW route never sees these fetches because they're not `request.mode === "navigate"`.
-
-**Status:** polish, NOT blocker. Users can still reach any previously-visited route offline by reload or typed URL. Phase 4 audio chunks (2/3) ship first — saved sets that play offline is the valuable outcome, and it's no longer gated behind this work.
-
-**Real work involved when picked up:**
-
-1. Identify the request shape TanStack Start uses for `_serverFn` calls — URL pattern (`/_serverFn/<hash>`), method, headers, body encoding.
-2. Pick a runtime cache strategy — likely SWR against a new `route-data-v1` cache paralleling `pages-v1`.
-3. Verify offline rehydration: TanStack Router's loader must consume the cached response correctly, not bail to the error boundary.
-4. Decide cross-deploy invalidation — `route-data-v1` is per-deploy so the same `activate`-clear pattern as `pages-v1` likely applies, but check whether the `<hash>` in the `_serverFn` URL is already deploy-keyed (in which case stale entries can be left to expire naturally).
-
----
-
-## 7. Polish `offline.html`
-
-**✅ Resolved 2026-07-02** (`d2bbc36`, "Re design the Offline page and the not found page"). Verified against the current file (`apps/web/public/offline.html`): terminal-prompt status line (`› offline`, gold prompt / white value), the wordmark treatment mirroring `Header.tsx`'s crop + `mix-blend-mode: screen`, bracketed CTA buttons matching the design system, and the zero-bundle constraint fully preserved (inline `<style>` only, no Tailwind, no external CSS/JS). The description below predates the redesign and is stale — kept for the constraints list, which is still the correct spec for any future edit to this file.
-
-_Original entry (kept for context):_
-
-`apps/web/public/offline.html` is currently a functional-minimal fallback page — inline `<style>` block, no Tailwind, no JS. That's deliberate and must stay: the file has to render with **zero dependencies on the app bundle**, because it's served exactly when the bundle is unavailable.
-
-What's missing is a proper visual pass to match the Form:at aesthetic — typographic hierarchy, the terminal-CLI feel of the rest of the site, maybe a small inlined pixel-F SVG logo. Currently it's just text plus a retry button.
-
-**Constraints to preserve:**
-
-- No `<script src="...">` to external JS.
-- No `<link rel="stylesheet" href="...">` to external CSS.
-- No Tailwind class names (Tailwind output is in the precached `assets/*.css` chunks, but we don't want offline.html to depend on the precache working — the offline fallback shouldn't itself need the precache).
-- Inline `<style>` block in `<head>` only.
-- Fonts may reference `/fonts/space-mono-400.woff2` etc. (precached), but the page must degrade via `font-family` fallback to system mono if for any reason the font request fails.
-
-**Verification:** visual review against the rest of the site at desktop + iPhone SE widths. Offline test that the page still renders correctly with the precache cleared (Application → Clear site data, then trigger a navigation failure) — the only thing that should be missing is the Space Mono font; everything else must work.
+Open and deferred items keep their full write-up below. A resolved or invalid item is one line in *Resolved and invalid*, at the end, with its date and commit or PR; its full write-up stays in git: `git show 3975060:docs/TECH_DEBT.md`. Items 28 and 29 keep theirs, with a `✅ Resolved` stamp, because comments in the code point at their detail; other code comments that name a resolved item land on its one-liner, with the detail in git.
 
 ---
 
@@ -340,54 +31,6 @@ Phase 4 chunk 2 (2026-06-25) ships artwork runtime SWR against an `artwork-v1` c
 
 ---
 
-## 9. Waveform flick on load
-
-**✅ Resolved 2026-06-29 in `e2b5f57`.** Root cause: PlayerSeeker's two-branch render (`peaks.length > 0 ? Waveform : <input>`) collapsed "fetch in flight" and "fetch failed" into one fallback path, so the native slider rendered during the peaks-JSON RTT (~50–300ms on first-ever play) and then jumped ~30px in height when the canvas mounted. Fix: added a `peaksFetchState: "pending" | "ready" | "failed"` local state; render branch is now 3-way: Waveform when peaks are loaded, native `<input>` only when there's no peaks URL or fetch genuinely failed, otherwise an invisible 56px-tall `flex-1` spacer that reserves the layout. Kills both the widget swap and the height jump in one move. Diagnosis + fix preserved below for context.
-
----
-
-**Preexisting bug, affects production** (predates Phase 4). When a set starts playing, the player briefly shows the simple progress bar before the waveform component renders — a flash of fallback content while the waveform JSON loads and computes.
-
-**Scope:** investigate how the waveform component decides to mount the real waveform vs the fallback bar. Likely a brief window between "currentSrc set" and "peaks data ready" where the fallback wins. Fix: either reserve the layout space so the waveform pops in without moving siblings, or hold the fallback state explicitly until the waveform is mount-ready (no race).
-
-**Verification:** start playing a fresh set on a slow network throttle (DevTools → Network → Slow 3G). The transition should be visually stable — no flash, no layout shift.
-
----
-
-## 10. Waveform gold progress doesn't advance
-
-**✅ Resolved 2026-06-29 in `da90a12`.** Root cause: a browser compositing quirk. The clip div that animates its width (`clipRef.current.style.width = "X%"` on every timeupdate) also carried `filter: drop-shadow(...)`. `filter` creates a paint layer keyed to the filtered element's geometry; on some loads the browser doesn't re-rasterize the layer when its width changes, so the visible gold stays frozen at its first-paint state (0%). Toggling the filter in DevTools forced a one-shot repaint that masked the bug after first load — that intermittency was itself the proof. Fix by construction: moved the `filter` onto a new STATIC outer wrapper (`position: absolute; inset: 0; pointerEvents: none`) whose dimensions never change; the inner clip div stays plain `overflow: hidden` with the width animation. The filter's compositing layer is now stable, descendants repaint via standard child-paint invalidation, and the trigger condition (filter + width change on same element) is structurally absent. Diagnosis + fix preserved below for context.
-
----
-
-**Preexisting bug, NOT chunk-3 related.** Reported by a real user — happens online AND offline. The gold "played" overlay on the waveform stays at 0% even though audio is playing and the time counter advances normally.
-
-**Scope:** investigate how the waveform receives `currentTime` / `duration` from the audio element, and how it computes the gold proportion. Likely candidates:
-- Stale closure in a `useEffect` capturing the initial 0 value.
-- Missing subscription to player state updates (Zustand subscribe vs static read).
-- Audio element's `timeupdate` event not propagating to the waveform.
-- The gold-overlay width style isn't reading from the right state.
-
-**Verification:** play any set, watch the gold portion grow with playback progress, both online and offline. Should also track seek operations.
-
----
-
-## 11. Audio retry storm on offline playback of unsaved sets — chunk 3c UX gate
-
-**✅ Fully resolved 2026-07-01** (see PWA_PROGRESS chunk 5.2 for the second-phase fix commit). Initial fix landed 2026-06-27 in `718ead3` (Phase 4 chunk 3c): if `!navigator.onLine && offlineSetState !== "saved"`, refuse to attach `audio.src` in the new-track branch of `playerSlice.playTrack`. **Second-phase fix 2026-07-01**: chunk-5 verification surfaced that the gate protected only the NEW-TRACK branch — the same-track branch (re-tap a currently-loaded but paused non-saved set) bypassed it, so `<audio>` still hammered the failing Range dozens of times. Restructured `playTrack` with a single unified gate BEFORE the same-track/new-track split; blocks starting OR resuming a track when offline+not-saved, still permits pausing (`audio.pause()` never fetches). Three new gate tests in `playerSlice.test.ts` lock the invariant so a future refactor can't drop one branch again. Diagnosis + fix preserved below for context.
-
----
-
-When the user attempts to play a NOT-saved set while offline, the `<audio>` element retries the failed MP3 fetch dozens of times — dozens of `net::ERR_FAILED` requests pile up in the Network panel. The SW read-path (chunk 3a) correctly passes through to network and fails; the symptom is at the player layer, where `<audio>` hammers the failed source.
-
-**This is NOT a chunk 3a bug to fix in the SW.** The read-path is doing its honest job (no cache → network → fail). The fix belongs at the UI layer in chunk 3c, before users can trigger the situation in the first place.
-
-**Chunk 3c gate:** when the user taps `play_set` on a set whose offline state is not `saved`, AND `navigator.onLine` is false, show a clear message — `[ ✗ not saved for offline listening ]` — and DO NOT attach the source to the `<audio>` element. The retry storm only happens if the element is given a source it can't fetch. Refuse to set `audio.src` in that case; surface the reason inline.
-
-**Verification:** offline, attempt to play an unsaved set. UI shows the "not saved" message, no `net::ERR_FAILED` requests in Network panel, no audio element activity.
-
----
-
 ## 12. Audio download memory peak — iOS validation pass
 
 Chunk 3b (2026-06-26) ships `startDownload` with a deliberate memory-peak-reduction design: preallocate `new Uint8Array(bytesTotal)`, write chunks into it at offset, wrap once in `new Blob([buffer], { type })`, drop the buffer reference before the IDB put. This avoids the obvious anti-pattern (accumulating a `Uint8Array[]` then `new Blob(chunks)` while keeping the array alive) which would peak at ~2× total bytes sustained.
@@ -401,6 +44,8 @@ Residual ambiguity: `new Blob([Uint8Array])` may alias or copy at the engine's d
 - Silent `unhandledrejection` from `startDownload` with no `failed` state transition.
 
 If any of those reproduce, the mitigation is to stream chunks directly into IDB (one IDB `put` per chunk into a parallel chunk store), reassembling at SW-handler read time. Significant complexity (~+100 lines, chunk reassembly in the handler, schema migration). Defer until empirically required.
+
+Issue #144 is the session planned for that, with a borrowed iPhone.
 
 **Don't act prematurely:** the preallocation already eliminates the obvious double-allocation. Adding chunk-store complexity without measured iOS evidence would trade real maintenance burden for a hypothetical fix.
 
@@ -495,256 +140,7 @@ The symmetric path is NOT implemented: warmed variants stay in `artwork-v1` when
 2. **The same `artwork` path is shared across sets.** All four shipping sets use `artwork: "sets/002"`, so per-set deletion is ambiguous — removing variants for one would break offline display for another saved set sharing the path. NOT deleting isn't just simpler, it's more correct.
 3. **The opportunistic SWR path repopulates** on next online visit anyway, so the worst-case offline experience for a removed-then-re-saved set is one online visit away from being right.
 
-**When to revisit:** coupled with the deferred "Manage offline sets" view (PWA_PROGRESS.md, `IMPROVEMENTS.md` #8 Phase 4, item 13 below) — the prune algorithm (sweep `artwork-v1` by computing the union of `artwork` paths across currently-saved sets and dropping anything outside that set) naturally lives inside the manage-view's remove flow. Ship the prune with the manage view; standalone earlier would duplicate the iteration logic. **Real trigger, not a calendar date:** both items earn their place once the catalogue grows past ~10-15 sets — a fixed "post-2026-07-24" target was written here and in PWA_PROGRESS.md before that date, and has since passed with the catalogue still at 4 sets, so it's dropped in favour of the actual condition. **That condition now arrives faster than either doc originally assumed**: `apps/admin` shipped a self-serve upload form (PR4, 2026-07) after this item was written, so hitting ~10-15 sets is gated on upload cadence, not an engineering task — check the live count (`packages/data/src/sets.generated.ts`, or the admin sets list) rather than assuming it's still 4.
-
----
-
-## 17. [BUG, priority] Web offline plays a downloaded set from IDB — violates chunk-5 core rule
-
-**✅ Resolved 2026-07-02 (evening) — misattribution + one real fix.** Diagnosed
-against the production preview (SW active) with scripted browser experiments:
-
-- **The chunk-5 gate is intact.** Tab context, offline, IDB seeded with a fake
-  entry for a set URL: bare-URL fetch fails (`Failed to fetch` — SW passed
-  through to the dead network, never touched IDB); the same URL with `?ctx=app`
-  returned the seeded IDB bytes. Tabs cannot read IDB by construction
-  (`sw.ts` audio handler, post-H1).
-- **The bytes the tester heard were NOT from IDB.** Two standard non-IDB
-  sources exist: (1) the browser **HTTP disk cache** — proven live: content
-  streamed online in a tab is served offline with a 200 straight through the
-  SW's `fetch(request)` pass-through (equally true of the old `cleanReq`
-  path); (2) the **media element's own buffer** for same-track re-taps, which
-  the 2026-07-02 unified gate has since blocked at tap time (remaining
-  ungated resume paths = review item M1, queued).
-- **One real bug found and fixed:** the blocked first tap was SILENT —
-  `PlaybackErrorToast` required `nowPlaying`, but the gate fires before any
-  track attaches. Fixed (blocked reasons render without a track), unit-tested,
-  and verified in the SW preview: offline tab tap now shows "open the app to
-  listen offline".
-- **Product decision (Julian to confirm):** HTTP-cache replay in a tab is
-  accepted as standard browser behavior outside the chunk-5 lock — the lock
-  governs IDB/download exclusivity, not the HTTP cache. Forcing
-  `cache: "no-store"` would degrade normal online streaming for no
-  exclusivity gain. Documented in PWA_PROGRESS chunk-5 reference.
-
-_Original entry (kept for context):_
-
-
-
-Discovered during chunk-5 verification (2026-07-01). From a browser tab, offline, a set that IS downloaded in the standalone app currently plays from IndexedDB when tapped. This violates the chunk-5 lock: **tabs never read IDB**, even for a set present in this origin's storage. Web must always stream from network; offline in a tab means playback fails, not falls back to IDB.
-
-The intended path (per `sw.ts` audio handler + `withAppContext`): in a tab, `isStandalone()` returns false, so `withAppContext(url)` returns the bare URL (no `?ctx=app` marker). SW handler reads `ctxIsApp` via `stripAppContext(url)` (`utils/appContext.ts`) — false in a tab — and MUST short-circuit to `return fetch(request)` before the IDB lookup. (H1, 2026-07-02, renamed this path: the old `cleanReq` reconstruction is gone; the original request is forwarded untouched.) Yet the observed behaviour is that IDB IS being served in the tab.
-
-**Diagnosis needed** (do NOT fix from a guess):
-1. Confirm `withAppContext` really returns bare URLs from the tab context (log the resolved src on a tap in-tab).
-2. Confirm the SW handler's `ctxIsApp` branch is taking `return fetch(request)` for tab requests (log the branch taken).
-3. Check whether a different code path (SW pre-cache? runtime cache? some workbox route order issue?) is serving the audio bytes before the audio handler runs.
-4. Rule out that a stale SW from a previous build is still controlling the tab (unregister + refresh, retest).
-
-**Not blocking** the three chunk-5 regression fixes (2026-07-01) that just committed, but IS blocking the PR to `main`: the strict web/app divide is a core promise of chunk 5. Landing before the deploy gate.
-
----
-
-## 18. [BUG] Web offline can't navigate to `/sets`
-
-**✅ Resolved 2026-07-02 (evening) — not reproducible on the current build.**
-All offline navigation modes verified against the production preview (SW
-active), scripted: SPA click-nav to `/sets` with a cold cache renders the
-archive (loader degrades to null stats via the `.catch` at
-`routes/sets/index.tsx`); document reload after an online visit serves from
-`pages-v1`; cold document nav to a never-visited route lands on
-`offline.html` **by design**; offline SPA nav to a set detail page renders
-with zero failed requests. The `.catch` wrapper predates the 2026-07-01
-observation (landed 2026-06-28, `10811a4`), so "wrapper missing" is ruled
-out. Most plausible causes of the sighting: a **stale pre-chunk-1.5 client**
-still running old JS without the wrapper (the exact stale-client hazard the
-H2 update flow has since addressed), the narrow **SW-not-yet-controlling
-window** on a fresh profile (verified: offline nav before SW control
-hard-fails), or a cold doc nav reading `offline.html` as "broken". No code
-defect in the current navigation stack.
-
-_Original entry (kept for context):_
-
-
-
-Discovered during chunk-5 verification (2026-07-01). Offline navigation to `/sets` in a browser tab fails — the route doesn't render. Direct visits and reloads of other previously-visited routes work fine offline (chunk 1 `pages-v1` SWR + chunk 1.5 `route-data-v1` SWR handle those); `/sets` specifically breaks.
-
-Separate system from the audio read-path — this is route data, not playback. Not related to chunks 5.1–5.3 or item 17 above.
-
-**Diagnosis needed**:
-1. Check `pages-v1` cache in DevTools → Application → Cache Storage for a `/sets/` entry. If missing, precache/SWR didn't populate it. If present, the failure is downstream.
-2. Check `route-data-v1` for the `_serverFn/<hash>` response for `/sets/`'s loader (`fetchOverallStats`).
-3. Chunk 1.5 wrapped `fetchOverallStats()` in `.catch(() => null)` on `/sets/` specifically so offline degrades to `null` stats rather than rejecting. Verify that wrapper is still in place at `routes/sets/index.tsx`.
-4. Determine whether the failure is at the HTML document fetch, at the JS chunk hydration, or at the loader's server-fn call — each has a different fix.
-
-**Not blocking** the three chunk-5 regression fixes but IS a pre-deploy item; document-level offline nav is a core PWA promise.
-
----
-
-## 19. [LAUNCH BLOCKER before wider release] Move audio off the R2 public dev URL onto a custom domain
-
-**✅ Resolved 2026-07-06.** Audio serves from `https://cdn.formatglasgow.com`
-(custom domain connected by Julian, verified: Range GET → 206 with correct
-content-range; CORS preflight GET/HEAD + range; ACAO `*`; Content-Length
-exposed). Code sweep complete — the hostname is centralized in
-`packages/data/src/sets.ts` (moved here from `apps/web/app/utils/audioHost.ts`
-by item 21's import sweep, 2026-08-04 — still worker-safe: sw.ts imports the
-matcher host; server.ts CSP uses it; `_headers` carries a keep-in-sync
-comment; `appContext.test.ts` imports the const). IDB migration: force re-download via URL validation in
-`reconcileFromIdb` (unit-locked in `reconcileUrlMigration.test.ts`) — the
-guard also self-heals future object renames. Verified against the
-production preview with SW active: streaming, `?ctx=app` IDB hit on
-new-host keys, bare pass-through, 5.3 no-cors lock. TECH_DEBT 5's CORS
-check was re-run on the new host and is absorbed here.
-
-_Original entry (kept for context):_
-
-Discovered 2026-07-02 pre-friends-test. Audio MP3s + peaks JSON are currently served from the R2 Public Development URL:
-
-```
-https://pub-e15e86da649d4c91b6666141bfe67664.r2.dev/…
-```
-
-Cloudflare explicitly warns this URL is rate-limited and **NOT recommended for production** ("Connect a custom domain to the bucket to support production workloads"). No custom domain is currently assigned to the `form-at-sets` bucket (WEUR).
-
-CORS itself is fine — Allowed Origins: `*`, GET/HEAD methods, Range header exposed — audio streaming works today. The constraint is purely rate-limit / production-recommendation, not a functional bug.
-
-**Why this is a launch blocker, not a regular bug**: fine for small trusted-friends tests (low concurrency). At launch-scale concurrent traffic — many friends hitting play at once via an Instagram announcement, or any wider public share — the dev URL's rate limit can throttle audio requests, breaking playback for some users at exactly the worst moment. The failure mode is invisible in low-concurrency testing.
-
-### Fix scope (its own session — Cloudflare config + code hostname sweep)
-
-1. **Cloudflare**: connect a custom domain / subdomain to the `form-at-sets` bucket. Candidate hosts: `sets.formatglasgow.com` or `cdn.formatglasgow.com`. Gains: no rate limit, Cloudflare edge caching in front of R2, production-recommended path.
-
-2. **Code**: replace every reference to `pub-e15e86da649d4c91b6666141bfe67664.r2.dev` with the new custom domain. **Known sites to audit** (grep the hostname — DO NOT trust this list as complete, run a fresh grep at fix time):
-   - **`apps/web/app/sw.ts`** — the audio route handler matches by exact hostname (`url.hostname === "pub-e15e86…r2.dev"`). MUST update or the SW stops intercepting audio → offline playback breaks + tab streaming falls back to unproxied fetch.
-   - **`apps/web/app/data/sets.ts`** — the `src` and `peaks` URLs for every shipping set are absolute R2 URLs with this host. Change the base.
-   - **`apps/web/app/utils/audioUrl.ts`** — check whether `withAppContext` references the host (currently doesn't, but the audit is required so a future addition can't silently break).
-   - Any comment / doc entry that names the hostname (this file, `PWA_PROGRESS.md`, `AGENTS.md`, wrangler / worker config, README) — grep and update for consistency so future audits find one canonical host.
-
-3. **Verify after the swap**:
-   - (a) Audio streams from the new domain online (both saved-in-app and never-downloaded sets).
-   - (b) Offline-from-IDB still works — the SW handler still matches the new host, still runs the `?ctx=app` → IDB path, IDB entries keyed by the new host resolve.
-   - (c) Range slicing / `createPartialResponse` still fires correctly against the new host (seek + play-through a saved set to trigger multiple Range requests).
-   - (d) The `mode: "no-cors"` preservation from chunk 5.3 still works if the new host has different CORS behaviour than the dev URL — verify with an actual GET + Range in DevTools; if the custom domain adds CORS headers the dev URL didn't, no-cors mode should still work but confirm.
-
-### Migration caveat — existing offline entries
-
-IDB entries are keyed by full URL. After the hostname swap, existing saved sets in users' IDB will have OLD-host URLs. Options:
-
-- **Force re-download**: bump the SW cache version so `reconcileFromIdb` treats the old-host entries as evicted → user re-saves under the new host. Clean but costs a re-download per set.
-- **URL-normalise in the SW handler**: strip/rewrite the host to a canonical form before the IDB lookup. Complex + fragile.
-- **Do nothing**: old entries stay orphaned and eventually get auto-purged by `reconcileFromIdb`'s catalogue-check (since `data/sets.ts` now references the new host, the old-host `setId` still matches). Simplest but users lose their downloads silently.
-
-Recommend the force-re-download path with an in-app notice ("we moved sets to a faster server — re-save to keep offline access"). Decide + document at fix time.
-
-### Timing
-
-Block wider announcement / public share until this ships. Small friends test (2026-07-02) can proceed on the dev URL — concurrency is low enough that rate limits don't bite. The threshold isn't sharp; use "am I about to link this in a post that reaches strangers?" as the go/no-go.
-
-### 2026-07-05 session status — BLOCKED on the domain connection
-
-Attempted; stopped at the precondition, per this item's own spec:
-- Neither candidate host resolves (`sets.` / `cdn.formatglasgow.com` → no
-  DNS). The custom domain is NOT connected to the bucket.
-- The local wrangler token cannot connect it either (no R2/zone scopes —
-  403 on any R2 call).
-
-**Julian unblocks with:** dashboard → R2 → `form-at-sets` → Settings →
-Custom Domains → Connect → pick the hostname (spec candidates:
-`sets.formatglasgow.com` or `cdn.formatglasgow.com`). Then the next session
-verifies `curl -H "Range: bytes=0-99"` returns 206 + CORS headers on the
-new host and runs the sweep.
-
-**Sweep note:** M3 landed meanwhile, so the hostname now ALSO lives in
-`apps/web/public/_headers` (CSP media-src/connect-src) and
-`apps/web/app/server.ts` (`AUDIO_HOST` const) — both deliberately greppable
-and flagged in-file. A fresh grep at sweep time remains mandatory.
-
-### 2026-07-06 — unblocked, resolved
-
-Julian connected `cdn.formatglasgow.com` to the bucket and verified it
-himself (206 + correct content-range). The sweep, centralization, and IDB
-migration described in the ✅ Resolved summary at the top of this item all
-happened this session — see there for the full verification record.
-
----
-
-## 20. Analytics query UI — now has real data to query (feeds README's "Pending" item)
-
-**✅ Resolved 2026-07-31.** The admin dashboard this item was pointing at
-shipped 2026-07-27/28 (`/admin/dashboard`, see PWA_PROGRESS.md), reading
-`events` + `plays` together exactly as scoped below, then moved to its own
-app (`apps/admin`) this session. README's Roadmap → Pending bullet removed
-in the same change. Original text kept below for context.
-
-**Not urgent, just a pointer.** The README's Roadmap → Pending lists
-"Analytics query UI — D1 has `started_at` and `listened_seconds` indexed
-but there's no internal dashboard page to query plays by date range or top
-tracks over time." As of 2026-07-08 (`feat/event-tracking`, see
-PWA_PROGRESS.md's "Analytics 1" entry) there's more to query than that
-README bullet describes:
-
-- `plays` gained an `is_offline` column (offline-vs-network play ratio).
-- A new `events` table tracks the install funnel (`install_prompt_shown` /
-  `install_accepted` / `install_dismissed`), `app_launch`, `save_click`,
-  `share_click` — none of which CF Web Analytics can see.
-- `schema.sql`'s trailing comment block has ready-to-run example queries
-  for all of the above (install funnel conversion, launches by day,
-  save-clicks per set, offline-vs-network ratio) — start there rather than
-  writing new SQL from scratch.
-
-**Scope, when someone picks this up:** whatever UI/dashboard gets built
-should read `events` + `plays` together (e.g. "of N `save_click`s, how many
-sets are actually `saved` per `offlineSets`" needs both). No schema changes
-anticipated — this is a "go build the UI" pointer, not new engineering
-debt on the data side.
-
----
-
-## 21. Sweep apps/web's remaining `~/data/sets` / `~/data/set-stats` / `~/utils/audioHost` / `~/utils/webPush` imports to `@form-at/data` directly
-
-**✅ Resolved 2026-08-04.** Every consumer across `apps/web` now imports the
-canonical exports (`MusicSet`, `sets`, `getSet`, `mergeSets`, `fetchSetById`,
-`fetchUploadedSets`, `AUDIO_HOST`, `AUDIO_ORIGIN`, `fetchSetStats`,
-`SetStats`, `sendWebPush`, `PushPayload`, `PushSubscriptionRecord`,
-`SendPushResult`) directly from `@form-at/data/sets` / `@form-at/data/set-stats`
-/ `@form-at/data/webPush`. `apps/web/app/utils/audioHost.ts` and
-`apps/web/app/utils/webPush.ts` — both 100% pure re-exports — are deleted.
-`apps/web/app/data/sets.ts` and `apps/web/app/data/set-stats.ts` were NOT
-pure shims by the time this landed (each had gained real, app-specific code
-during the catalogue-unification/upload work) — only their re-export halves
-were removed; the local wrapping (`getAllSetsWithFallback`,
-`getSetByIdWithFallback`, `fetchAllSets`, `getAllSetsLive`,
-`fetchAllSetsLive`, `fetchSetForDetailPage`, `isKnownSetId` in `sets.ts`;
-`fetchOverallStats`/`OverallStats` in `set-stats.ts`) stays exactly where it
-was, since it's genuinely this app's own D1-fallback/createServerFn
-plumbing, not catalogue data. `sw.ts`'s `AUDIO_HOST` import was the one
-worker-safety-sensitive site (`tsconfig.sw.json`'s `WebWorker` lib) —
-`tsc -p tsconfig.sw.json --noEmit` stayed green, confirming
-`@form-at/data/sets` has no DOM/window/navigator dependency to leak in.
-Verification: both `tsc` passes, `pnpm check`, `pnpm knip`, `apps/web`
-unit (387/387) and e2e (62 passed / 6 pre-existing viewport-conditional
-skips) all green, no behavior change.
-
-**Original entry, kept for context:** when `apps/admin` was extracted (2026-07-31),
-the shared sets catalogue and the `fetchSetStats` analytics query moved to
-a new package, `packages/data` (`@form-at/data`). To avoid bundling an
-unrelated ~33-file mechanical import-path rename into that migration,
-`apps/web/app/data/sets.ts`, `apps/web/app/data/set-stats.ts`, and
-`apps/web/app/utils/audioHost.ts` were kept in place as thin re-export
-shims (`export * from "@form-at/data/..."`) rather than updating every
-consumer to import `@form-at/data` directly. `apps/web/app/utils/webPush.ts`
-joined the same shim list in Phase D1 (2026-08-01) for the same reason, when
-the send-push module moved to `packages/data` so `apps/admin`'s send
-endpoint could import it (three more consumers: `sw.ts`,
-`utils/pushNotification.ts`, `scripts/send-push.ts`).
-
-**Scope, when someone picks this up:** grep for `~/data/sets`, `~/data/set-stats`,
-`~/utils/audioHost`, and `~/utils/webPush` across `apps/web`, update each
-import to the `@form-at/data` equivalent, then delete the four shim files.
-Purely mechanical — same shape as the `@form-at/ui` component migration
-already done in this repo. No behavior change expected; `pnpm check` +
-`pnpm test:run` staying green is the whole verification.
+**When to revisit:** coupled with the deferred "Manage offline sets" view (PWA_PROGRESS.md, `IMPROVEMENTS.md` #8 Phase 4, item 13 above) — the prune algorithm (sweep `artwork-v1` by computing the union of `artwork` paths across currently-saved sets and dropping anything outside that set) naturally lives inside the manage-view's remove flow. Ship the prune with the manage view; standalone earlier would duplicate the iteration logic. **Real trigger, not a calendar date:** both items earn their place once the catalogue grows past ~10-15 sets — a fixed "post-2026-07-24" target was written here and in PWA_PROGRESS.md before that date, and has since passed with the catalogue still at 4 sets, so it's dropped in favour of the actual condition. **That condition now arrives faster than either doc originally assumed**: `apps/admin` shipped a self-serve upload form (PR4, 2026-07) after this item was written, so hitting ~10-15 sets is gated on upload cadence, not an engineering task — check the live count (`packages/data/src/sets.generated.ts`, or the admin sets list) rather than assuming it's still 4.
 
 ---
 
@@ -975,6 +371,14 @@ neither needs new code. For c, the next deploy that includes the now-real
 exist and the `/sets` page loads the fast `<picture>` path instead of the
 4.5MB fallback.
 
+**✅ c verified 2026-12-15.** The live `/sets` page serves the `<picture>`
+path for every uploaded set: its HTML has `<source type="image/avif"
+srcSet="/images/uploads/set-003-unreal-640.avif 640w,
+/images/uploads/set-003-unreal-1080.avif 1080w">` and the WebP pair, and the
+same for the other 003 uploads, and `/images/uploads/set-003-unreal-640.avif`
+answers 200 `image/avif`. **b is still open:** it waits on the iPhone session
+of issue #144.
+
 ---
 
 ## 24. DJs and events are static arrays while sets are in D1
@@ -996,6 +400,11 @@ longer tells the operator to go hand-edit `djs.ts` for a new upload's DJ
 link) but is NOT the migration below — no D1 table, no admin CRUD route, no
 photo upload change. The debt itself (a new DJ/event profile needs a deploy)
 is unchanged.
+
+**2026-12-15 update:** events no longer carry a hand-set status: a night is
+past once its date has gone (`hasEnded` in `packages/data/src/events.ts`).
+That removes one hand edit per night; adding a night, its lineup or a DJ still
+needs a code edit and a deploy.
 
 **Cost of finishing it** (this is why it's deferred, not done): a `djs` table
 plus migration; a committed snapshot and generator, because the app is
@@ -1041,7 +450,8 @@ word gets softened.
 
 ## 26. `PWA_PROGRESS.md` has outgrown being readable
 
-4,006 lines in one file. It was a good idea — a decision log recording what was
+A 4,006-line file when this was written; 4,528 lines by 2026-12-15, now at
+`docs/PWA_PROGRESS.md`. It was a good idea — a decision log recording what was
 tried and **rejected**, not just what shipped — and it is genuinely the most
 useful document here for anyone resuming cold. But past a few thousand lines it
 stops functioning as a document: true and important facts inside it become
@@ -1092,6 +502,12 @@ test.
 shared across all of it, and one test doesn't justify a second build in CI.
 
 ## 28. Play-tracking segments could exceed the track's own duration — plus what the counting fix couldn't do
+
+**✅ Resolved 2026-09-23.** All three were found in production D1 data. a is
+capped; b is fixed going forward only (the operator's own browsers stop
+sending, past rows are left as they are); c's fix, the ceiling derived from the
+track's duration (`maxListenedSecondsForDuration`,
+`apps/web/app/utils/playTracking.ts`), merged in PR #62 on 2026-09-23.
 
 Two findings from auditing real production `plays` data, after fixing the
 segment-vs-play counting confusion (see `session_id` in `schema.sql`).
@@ -1160,6 +576,12 @@ longer the primary defense).
 Both parts confirmed against real production D1 data, not assumed.
 
 ## 29. Monitoring had two correct signals and still missed a month-long outage — a third, unenumerated state
+
+**✅ Resolved 2026-09-09.** The third signal,
+`RumHistory.consecutiveEmptySuccessfulRuns`
+(`apps/admin/app/data/rum-history.ts`), merged in PR #58 on 2026-09-09. The
+root cause below was confirmed in the Cloudflare dashboard; nothing here
+records the new warning firing on a real outage.
 
 **The generalisable lesson, which matters more than the specific fix below.**
 `lastRunAt` and `lastSuccessAt` (`apps/admin/app/data/rum-history.ts`,
@@ -1388,7 +810,7 @@ own MediaRecorder mime list (the spike's copy-report).
   the `AudioContext` path records audio at all and whether the silent switch
   mutes the recording (PR 3b sets `navigator.audioSession.type = "playback"`
   for the recording, unverified). Waits on the same iPhone access as items 12
-  and 23b. **It also needs an in-app way to set `?story=on` first**: the iOS
+  and 23b (issue #144). **It also needs an in-app way to set `?story=on` first**: the iOS
   home-screen app has no URL bar, is believed not to share storage with
   Safari, and links from other apps open in Safari, so the Android route
   (set it in a browser tab) shouldn't work there.
@@ -1576,30 +998,7 @@ dots, and that nothing hides behind the mini player. The night layout
 (the home page while a night's tickets are on sale) is sized the same way,
 through `--fit-night-art`, and has the same gap: measured in headless
 Chromium at 375×667 and 375×740 only. Waits on the same
-iPhone access as items 12, 23b and 30.
-
-## 34. The two `.inputValidator()`s are identity casts, not validation
-
-**✅ Resolved 2026-12-15.** Both chain `parseSetId` (`packages/data/src/r2Keys.ts`),
-which throws unless the input is a string `isValidSetId` accepts. Its cases are
-in `packages/data/tests/unit/r2Keys.test.ts`; that each function uses it is a
-source check (`createServerFn` can't run in a unit test) in
-`apps/web/tests/unit/invariants/sourceInvariants.test.ts` and
-`packages/data/tests/unit/set-stats.test.ts`. Every caller already catches, so an
-id of another shape ends on the not-found page, as an unknown id did.
-
-**Was: open, not blocking.** `fetchSetForDetailPage`
-(`apps/web/app/data/sets.ts:93`) and `fetchSetStats`
-(`packages/data/src/set-stats.ts:62`) chain an identity function as their
-validator — `.inputValidator((id: string) => id)`.
-That annotates the input type for callers but checks nothing at runtime: a
-server function is a network endpoint, so anything can arrive as `id`. Both only
-use the id as a bound D1 parameter, so the practical risk today is a confusing
-error rather than an injection.
-
-**Fix:** take `unknown`, narrow to a non-empty string of the set-id shape, throw
-otherwise; add a unit test per function for a non-string input.
-`.claude/rules/react-and-typescript.md` already requires that of new validators.
+iPhone access as items 12, 23b and 30 (issue #144).
 
 ## 35. Three mutating admin routes have no test that they reject a missing Access identity
 
@@ -1669,7 +1068,7 @@ Door sales (`+1 cash` / `+1 card`) need signal. A tap that doesn't reach the
 server shows "not saved, tap again" and leaves the counts as they were; nothing
 queues it on the phone, so it is lost unless someone taps again. Sales recorded
 while trying the page before the night are real rows: clear them with
-`DELETE FROM door_sales WHERE event_id = 'format-004'` before doors open.
+`DELETE FROM door_sales WHERE event_id = '<the night's event id>'` before that night's doors open.
 
 The sales list (`apps/admin/app/routes/tickets.tsx`) has no CSV download. Its
 rows need the same cell escaping as the door CSV
@@ -1690,9 +1089,33 @@ jsQR.
   ticket on an Android phone over the venue's wifi (the repo owner). So nothing
   at Cloudflare's edge blocks the camera and the CSP lets the stream play there.
 - **iPhone Safari:** not tested; waits on the same iPhone access as items 12,
-  23b, 30 and 33.
+  23b, 30 and 33 (issue #144).
 - **Lazy import:** `DoorScanner`'s `lazy(() => import(...))` in `DoorList.tsx`
   has no check yet: item 37 lists it.
+
+---
+
+## Resolved and invalid
+
+One line each. The full write-up of every item below is in
+`git show 3975060:docs/TECH_DEBT.md`.
+
+- **1. Delete dead code flagged by knip** — ❌ invalid (2026-07-22): `buildGoogleCalendarUrl` and `buildOutlookCalendarUrl` in `apps/web/app/utils/ics.ts` are load-bearing behind the calendar picker; do not delete them.
+- **2. knip.json + CI placement** — 2026-07-22: one root `knip.json` (knip ignores a workspace's own `knip.json` when the root's `workspaces` defines it) and a parallel CI job, deliberately not a pre-commit hook: slow hooks get disabled.
+- **3. `__root.tsx` extraction** — 2026-07-23: split into `fontCSS.ts`, `HydrateStore.tsx` and `rootHead.ts`.
+- **4. Beacon queue (offline play counts via Background Sync)** — 2026-07-23: beacon queue plus Background Sync, with a page-side fallback for Safari and Firefox.
+- **5. R2 CORS verification** — absorbed into 19 (2026-07-06): CORS re-checked on the custom domain (GET/HEAD preflight, Range, `Access-Control-Allow-Origin: *`, `Content-Length` exposed).
+- **6. Offline navigation for client-side click-through** — 2026-06-28, `10811a4`.
+- **7. Polish `offline.html`** — 2026-07-02, `d2bbc36`: offline page redesigned.
+- **9. Waveform flick on load** — 2026-06-29, `e2b5f57`.
+- **10. Waveform gold progress doesn't advance** — 2026-06-29, `da90a12`.
+- **11. Audio retry storm on offline playback of unsaved sets** — 2026-07-01 (first fix `718ead3`, 2026-06-27).
+- **17. Web offline plays a downloaded set from IDB** — 2026-07-02: the gate holds (checked against the SW preview; the bytes seen were HTTP cache and the element's buffer, not IDB); the silent blocked tap now shows a toast.
+- **18. Web offline can't navigate to `/sets`** — 2026-07-02: not reproducible; all three offline navigation modes checked against the SW preview.
+- **19. Move audio off the R2 public dev URL onto a custom domain** — 2026-07-06: audio on `cdn.formatglasgow.com`, host in `@form-at/data/sets`, saved copies re-downloaded once by `reconcileFromIdb`.
+- **20. Analytics query UI** — 2026-07-31: superseded by the admin dashboard (`apps/admin`).
+- **21. Import sweep to `@form-at/data`** — 2026-08-04: two re-export shims deleted, two trimmed to their local code.
+- **34. The two `.inputValidator()`s are identity casts** — 2026-12-15, PR #158: both chain `parseSetId` (`packages/data/src/r2Keys.ts`).
 
 ---
 
