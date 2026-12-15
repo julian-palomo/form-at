@@ -33,3 +33,4 @@ dated entries stay as they are. New decisions go here.
 | 2026-11-08 | [Several tickets per order, one ticket row per seat](2026-11-08-several-tickets-per-order.md) |
 | 2026-11-08 | [Tickets live on the device and in emailed links, with no buyer accounts](2026-11-08-tickets-on-the-device-and-emailed-links.md) |
 | 2026-12-15 | [Every plan is reviewed by a second agent](2026-12-15-every-plan-is-reviewed.md) |
+| 2026-12-15 | [The cloud review applies fixes only when they close it](2026-12-15-fixes-after-a-review.md) |
