@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { Route } from "~/routes/djs/$djId";
 import { useStore } from "~/store";
 
-// The DJ page splits the DJ's events by status: each upcoming one is a
+// The DJ page splits the DJ's events by whether each night has ended: each upcoming one is a
 // "next" row in the top block, linking to the event; only past ones are
 // listed under deployment_history. Without the split an announced lineup
 // lists a future night as history.
@@ -34,7 +34,7 @@ vi.mock("~/components/PageLayout", () => ({
 
 const dj: DJ = { id: "test-dj", name: "Test DJ", type: "guest" };
 
-function event(id: string, status: Event["status"], date: string): Event {
+function event(id: string, date: string): Event {
   return {
     id,
     title: `Form:at ${id}`,
@@ -44,12 +44,11 @@ function event(id: string, status: Event["status"], date: string): Event {
     lineupIds: [dj.id],
     audio: "techno",
     runtime: "23:00 — 05:00",
-    status,
   };
 }
 
-const upcoming = event("004", "upcoming", "2026-12-05");
-const past = event("003", "past", "2026-08-28");
+const upcoming = event("004", "2026-12-05");
+const past = event("003", "2026-08-28");
 
 function renderWith(upcomingEvents: Event[], pastEvents: Event[]) {
   vi.spyOn(Route, "useLoaderData").mockReturnValue({ dj, upcomingEvents, pastEvents, sets: [] });

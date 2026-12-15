@@ -47,7 +47,6 @@ describe("share targets", () => {
       lineupIds: ["dzeko"],
       audio: "techno",
       runtime: "23:00 — tbc",
-      status: "upcoming" as const,
     };
     const target = djShareTarget(dj, next, ORIGIN);
     expect(target.kind === "dj" && target.nextEvent).toBe(next);
@@ -65,7 +64,6 @@ describe("share targets", () => {
       lineupIds: [],
       audio: "techno",
       runtime: "23:00 — tbc",
-      status: "upcoming",
     };
     const target = eventShareTarget(event, ORIGIN);
     expect(target).toEqual({

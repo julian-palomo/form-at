@@ -11,12 +11,18 @@ export const Route = createFileRoute("/events/")({
       description: "Upcoming and past Form:at events. Glasgow techno collective.",
       path: "/events",
     }),
+  // Split by date in the loader, so the server's answer is the one the page
+  // hydrates with: a night moves to sequence_log the day after it, with no
+  // edit to events.ts.
+  loader: () => {
+    const now = new Date();
+    return { upcoming: getUpcomingEvents(now), past: getPastEvents(now) };
+  },
   component: Events,
 });
 
 function Events() {
-  const upcoming = getUpcomingEvents();
-  const past = getPastEvents();
+  const { upcoming, past } = Route.useLoaderData();
 
   return (
     <PageLayout>

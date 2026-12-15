@@ -1,6 +1,6 @@
 ---
 name: add-event
-description: Add or update a form:at night in packages/data/src/events.ts — the entry, its flyer, the admin sample data, and flipping it to past afterwards. Use when announcing an event, filling in its lineup or description, or after the night.
+description: Add or update a form:at night in packages/data/src/events.ts — the entry, its flyer, and the admin sample data. Use when announcing an event or filling in its lineup or description.
 ---
 
 # Add an event
@@ -22,7 +22,6 @@ neighbouring entries:
 | `lineupIds` | DJ ids, headline first; `[]` until announced |
 | `audio` | the genres line |
 | `runtime` | e.g. `"23:00 — tbc"` |
-| `status` | `"upcoming"` |
 
 `runtime` stays start-only until the closing time is booked. An unparseable end
 puts no end time on calendars or in the JSON-LD, where a guessed one would land
@@ -60,9 +59,13 @@ against `events` itself and needs no change either.
 
 ## 4. After the night
 
-Set `status: "past"`. The DJ page's next row and the event page read it. The
-home page doesn't wait for this: `getNextEvent` stops returning a night at
-noon UTC on the day after its date.
+Nothing to edit. A night is past from noon UTC on the day after its `date`
+(`hasEnded` in `packages/data/src/events.ts`): from then the events list shows
+it under `sequence_log`, the DJ page under `deployment_history`, its event page
+drops the calendar button and buy block, and the home and `/tickets` stop
+pointing at it. The server reads the date on every request, so no deploy is
+needed either; a device with the page in the service worker's `pages-v1` cache
+sees the cached copy once more before the revalidated one.
 
 ## 5. Check and show
 

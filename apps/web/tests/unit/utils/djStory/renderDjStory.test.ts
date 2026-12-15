@@ -28,7 +28,6 @@ const nextEvent: Event = {
   lineupIds: ["dzeko"],
   audio: "techno",
   runtime: "23:00 — tbc",
-  status: "upcoming",
 };
 
 describe("treatments", () => {
