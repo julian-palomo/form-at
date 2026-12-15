@@ -1,5 +1,5 @@
 import type { PaidOrder } from "@form-at/data/tickets";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DoorList } from "~/components/DoorList";
@@ -180,5 +180,131 @@ describe("DoorList", () => {
 
     await userEvent.click(screen.getByRole("button", { name: /close scanner/ }));
     expect(screen.queryByTestId("door-scanner")).toBeNull();
+  });
+
+  describe("for a door-only person", () => {
+    // What their browser gets: the same rows with every email removed.
+    const NO_EMAILS = ORDERS.map((o) => ({ ...o, email: null }));
+
+    it("shows names with no email line and no CSV download", () => {
+      render(
+        <DoorList
+          viewerRole="door"
+          orders={NO_EMAILS}
+          door={DOOR}
+          capacity={300}
+          onRefresh={noRefresh}
+        />,
+      );
+      expect(screen.getByText("Callum Reid")).toBeInTheDocument();
+      expect(screen.queryByText("no email")).toBeNull();
+      expect(screen.queryByText(/@/)).toBeNull();
+      expect(screen.queryByText(/download csv/i)).toBeNull();
+    });
+
+    it("keeps the CSV download and the email line for an admin", () => {
+      render(<DoorList orders={ORDERS} door={DOOR} capacity={300} onRefresh={noRefresh} />);
+      expect(screen.getByText(/download csv/i)).toBeInTheDocument();
+      expect(screen.getByText("callum.reid@example.com")).toBeInTheDocument();
+    });
+
+    it("finds a row by its full email through the server, showing the name only", async () => {
+      const searchEmails = vi.fn(async (query: string) =>
+        query === "isla@example.com" ? ["ticket-3"] : [],
+      );
+      render(
+        <DoorList
+          viewerRole="door"
+          orders={NO_EMAILS}
+          door={DOOR}
+          capacity={300}
+          onRefresh={noRefresh}
+          searchEmails={searchEmails}
+        />,
+      );
+
+      await userEvent.type(screen.getByLabelText(/search name or full email/i), "isla@example.com");
+
+      expect(await screen.findByText("Isla Grant")).toBeInTheDocument();
+      expect(rowNames()).toEqual(["Isla Grant"]);
+      expect(searchEmails).toHaveBeenLastCalledWith("isla@example.com");
+      expect(screen.queryByText(/@example/)).toBeNull();
+    });
+
+    it("keeps the name search working when the server can't answer", async () => {
+      const searchEmails = vi.fn(async (): Promise<string[]> => {
+        throw new Error("offline");
+      });
+      render(
+        <DoorList
+          viewerRole="door"
+          orders={NO_EMAILS}
+          door={DOOR}
+          capacity={300}
+          onRefresh={noRefresh}
+          searchEmails={searchEmails}
+        />,
+      );
+      await userEvent.type(screen.getByLabelText(/search name or full email/i), "reid");
+      await waitFor(() => expect(searchEmails).toHaveBeenCalledWith("reid"));
+      expect(rowNames()).toEqual(["Callum Reid"]);
+    });
+
+    it("still filters by name at once, without asking the server for under 3 characters", async () => {
+      const searchEmails = vi.fn(async () => []);
+      render(
+        <DoorList
+          viewerRole="door"
+          orders={NO_EMAILS}
+          door={DOOR}
+          capacity={300}
+          onRefresh={noRefresh}
+          searchEmails={searchEmails}
+        />,
+      );
+      await userEvent.type(screen.getByLabelText(/search name or full email/i), "re");
+      expect(rowNames()).toEqual(["Callum Reid"]);
+      expect(searchEmails).not.toHaveBeenCalled();
+    });
+
+    it("doesn't say who checked a ticket in, even if the answer names them", async () => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () =>
+          Response.json(
+            { status: "already_used", checkedInAt: CHECKED_IN_AT, checkedInBy: "door@example.com" },
+            { status: 409 },
+          ),
+        ),
+      );
+      render(
+        <DoorList
+          viewerRole="door"
+          orders={NO_EMAILS}
+          door={DOOR}
+          capacity={300}
+          onRefresh={noRefresh}
+        />,
+      );
+      const isla = screen.getByText("Isla Grant").closest("li");
+      if (!isla) throw new Error("no row for Isla");
+      await userEvent.click(within(isla).getByRole("button", { name: /check in/i }));
+      expect(await within(isla).findByText(/already used at 23:42/)).toBeInTheDocument();
+      expect(within(isla).queryByText(/^by /)).toBeNull();
+    });
+
+    it("shows the door price without the button that changes it", () => {
+      render(
+        <DoorList
+          viewerRole="door"
+          orders={NO_EMAILS}
+          door={DOOR}
+          capacity={300}
+          onRefresh={noRefresh}
+        />,
+      );
+      expect(screen.getByText("£12.00")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /^change$/ })).toBeNull();
+    });
   });
 });

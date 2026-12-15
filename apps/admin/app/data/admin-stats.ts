@@ -7,6 +7,7 @@ import {
 import { getSet } from "@form-at/data/sets";
 import { WEB_ANALYTICS_SITE_TAG } from "@form-at/data/webAnalytics";
 import { createServerFn } from "@tanstack/react-start";
+import { assertAdminRole } from "~/utils/accessRole";
 import { type Milestone, STATIC_MILESTONES } from "~/utils/milestones";
 import { type EdgeTraffic, type RumVisits, fetchEdgeTraffic, fetchRumVisits } from "./cf-analytics";
 import {
@@ -809,6 +810,7 @@ export function pickStatsForMissingDb(
 
 export const fetchAdminDashboardStats = createServerFn({ method: "GET" }).handler(
   async ({ context }) => {
+    assertAdminRole(context);
     try {
       const cf = (context as unknown as Record<string, unknown>).cloudflare as
         | {
@@ -889,6 +891,7 @@ export const fetchAdminDashboardStats = createServerFn({ method: "GET" }).handle
 // populated card instead of only its empty state.
 export const fetchEdgeTrafficStats = createServerFn({ method: "GET" }).handler(
   async ({ context }): Promise<EdgeTraffic | null> => {
+    assertAdminRole(context);
     const cf = (context as unknown as Record<string, unknown>).cloudflare as
       | {
           env: { CF_ANALYTICS_TOKEN?: string; CF_ZONE_ID?: string };
@@ -907,6 +910,7 @@ export const fetchEdgeTrafficStats = createServerFn({ method: "GET" }).handler(
 // off the critical path.
 export const fetchRumVisitStats = createServerFn({ method: "GET" }).handler(
   async ({ context }): Promise<RumVisits | null> => {
+    assertAdminRole(context);
     const cf = (context as unknown as Record<string, unknown>).cloudflare as
       | {
           env: { CF_ANALYTICS_TOKEN?: string; CF_ACCOUNT_ID?: string };

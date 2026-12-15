@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { isUniqueConstraintError, verifyUrlsExist } from "~/routes/api/sets";
+import { roleFor } from "~/utils/accessRole";
 import { extractAccessToken, verifyAccessJwt } from "~/utils/verifyAccessJwt";
 
 // Restore-from-log, NOT soft delete: `admin_deleted_sets` stores every column
@@ -122,6 +123,7 @@ export const Route = createFileRoute("/api/sets/restore")({
                 DB: D1Database;
                 CF_ACCESS_TEAM_DOMAIN?: string;
                 CF_ACCESS_AUD?: string;
+                ADMIN_EMAILS?: string;
               };
             }
           | undefined;
@@ -134,6 +136,11 @@ export const Route = createFileRoute("/api/sets/restore")({
         if (!token) return new Response(null, { status: 401 });
         const identity = await verifyAccessJwt(token, { teamDomain, aud });
         if (!identity) return new Response(null, { status: 401 });
+        // Only the collective does this; a door-only person gets the same
+        // plain 404 server.ts answers on this path.
+        if (roleFor(identity.email, env?.ADMIN_EMAILS) !== "admin") {
+          return new Response(null, { status: 404 });
+        }
 
         let logId: number | null;
         try {

@@ -1,6 +1,7 @@
 import { type SendPushResult, sendWebPush } from "@form-at/data/webPush";
 import { createFileRoute } from "@tanstack/react-router";
 import { recordPushSend } from "~/data/push-sends";
+import { roleFor } from "~/utils/accessRole";
 import { extractAccessToken, verifyAccessJwt } from "~/utils/verifyAccessJwt";
 
 // The first mutating admin endpoint. docs/PWA_PROGRESS.md's admin-migration note
@@ -92,6 +93,7 @@ export const Route = createFileRoute("/api/send-push")({
                 VAPID_CONTACT_EMAIL?: string;
                 CF_ACCESS_TEAM_DOMAIN?: string;
                 CF_ACCESS_AUD?: string;
+                ADMIN_EMAILS?: string;
               };
             }
           | undefined;
@@ -109,6 +111,11 @@ export const Route = createFileRoute("/api/send-push")({
         if (!token) return new Response(null, { status: 401 });
         const identity = await verifyAccessJwt(token, { teamDomain, aud });
         if (!identity) return new Response(null, { status: 401 });
+        // Only the collective does this; a door-only person gets the same
+        // plain 404 server.ts answers on this path.
+        if (roleFor(identity.email, env?.ADMIN_EMAILS) !== "admin") {
+          return new Response(null, { status: 404 });
+        }
 
         let body: SendPushBody | null;
         try {

@@ -5,6 +5,7 @@ import { type EventOrder, type TicketTier, getActiveTier, listOrders } from "@fo
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { type AccessEnv, identifyAccessRequest } from "~/utils/accessIdentity";
+import { type RoleEnv, assertAdminRole, roleFor } from "~/utils/accessRole";
 import { DOOR_EVENT_ID } from "./door";
 
 /** One order, which may hold several tickets. */
@@ -23,7 +24,7 @@ export type SalesPageData = {
   isSampleData: boolean;
 };
 
-type SalesEnv = AccessEnv & { DB?: D1Database };
+type SalesEnv = AccessEnv & RoleEnv & { DB?: D1Database };
 
 // Shown only when the app runs outside Cloudflare entirely (plain `vite dev`,
 // the e2e server), same gate as admin-stats.ts's `pickStatsForMissingDb`. It
@@ -143,6 +144,8 @@ export async function readSales(
   const identity = await identifyAccessRequest(request, env);
   const db = env?.DB;
   if (!identity || !db) return { orders: null, tiers: null };
+  // Every buyer's email is on this list: not for a door-only person.
+  if (roleFor(identity.email, env?.ADMIN_EMAILS) !== "admin") return { orders: null, tiers: null };
 
   const [orders, tiers] = await Promise.all([
     listOrders(db, DOOR_EVENT_ID).catch(() => null),
@@ -155,6 +158,7 @@ export async function readSales(
 
 export const fetchSalesPageData = createServerFn({ method: "GET" }).handler(
   async ({ context }): Promise<SalesPageData> => {
+    assertAdminRole(context);
     const cf = (context as unknown as Record<string, unknown>).cloudflare as
       | { env: SalesEnv; hasCloudflareEnv: boolean }
       | undefined;

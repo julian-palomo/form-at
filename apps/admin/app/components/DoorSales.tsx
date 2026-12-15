@@ -22,6 +22,8 @@ interface DoorSalesProps {
   onlinePaid: number | null;
   /** Online buyers checked in so far; null when the list couldn't be read. */
   onlineIn: number | null;
+  /** false for a door-only person: the price is shown, not changed. */
+  canEditPrice?: boolean;
 }
 
 /** Room left at or below this is shown in red: the door should slow down. */
@@ -48,7 +50,13 @@ function failureText(status: number | null): string {
   return "not saved, tap again";
 }
 
-export function DoorSales({ door, capacity, onlinePaid, onlineIn }: DoorSalesProps) {
+export function DoorSales({
+  door,
+  capacity,
+  onlinePaid,
+  onlineIn,
+  canEditPrice = true,
+}: DoorSalesProps) {
   // The newest summary a write returned, kept with the page-load summary it
   // replaced: after a refresh brings a new `door`, the page load wins again.
   const [fresh, setFresh] = useState<{ base: DoorSummary | null; value: DoorSummary } | null>(null);
@@ -203,14 +211,16 @@ export function DoorSales({ door, capacity, onlinePaid, onlineIn }: DoorSalesPro
               door price:{" "}
               <span className="text-white">{summary ? fmtPounds(summary.pricePence) : "—"}</span>
             </p>
-            <Button
-              variant="secondary"
-              onClick={() => setPriceDraft(summary ? (summary.pricePence / 100).toFixed(2) : "")}
-              disabled={busy}
-              className="min-h-12 text-base"
-            >
-              change
-            </Button>
+            {canEditPrice && (
+              <Button
+                variant="secondary"
+                onClick={() => setPriceDraft(summary ? (summary.pricePence / 100).toFixed(2) : "")}
+                disabled={busy}
+                className="min-h-12 text-base"
+              >
+                change
+              </Button>
+            )}
           </div>
         ) : (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">

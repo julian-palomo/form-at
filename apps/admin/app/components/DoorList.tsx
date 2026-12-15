@@ -1,8 +1,10 @@
 import type { PaidOrder } from "@form-at/data/tickets";
 import { BracketLabel, Button, cn } from "@form-at/ui";
-import { type ReactNode, Suspense, lazy, useState } from "react";
+import { type ReactNode, Suspense, lazy, useEffect, useState } from "react";
 import type { DoorSummary } from "~/data/door-sales";
 import type { CheckInResponseBody } from "~/routes/api/tickets/check-in";
+import type { AccessRole } from "~/utils/accessRole";
+import { MIN_EMAIL_QUERY, doorRowKey } from "~/utils/doorRows";
 import { fmtClock } from "~/utils/fmt";
 import { BlockButton } from "./BlockButton";
 import { DoorSales } from "./DoorSales";
@@ -17,6 +19,10 @@ const DoorScanner = lazy(() => import("./DoorScanner"));
 // bottom edge and opens the QR scanner over the page. Built for a phone in a dark basement: large tap targets, large
 // text, nothing to scroll sideways. The list is loaded once on the server;
 // search runs here over that list, so it keeps working between refreshes.
+//
+// A door-only person's list has no emails in it: their rows show the name
+// alone, there is no CSV and no price change, and a search by email asks the
+// server (`searchEmails`) which rows match, on top of the name search here.
 
 interface DoorListProps {
   /** null when the list couldn't be read: counts show `—`, never `0`. */
@@ -25,7 +31,15 @@ interface DoorListProps {
   door: DoorSummary | null;
   capacity: number;
   onRefresh: () => Promise<void>;
+  /** Who is looking; `door` hides emails, the CSV and the price change. */
+  viewerRole?: AccessRole;
+  /** The keys of the rows whose email contains the text, asked of the server.
+   *  Only used for `door`, whose list carries no emails. */
+  searchEmails?: (query: string) => Promise<string[]>;
 }
+
+/** How long typing must pause before the server is asked. */
+const EMAIL_SEARCH_DELAY_MS = 250;
 
 /** What a tap on this device found out about a ticket since the list loaded. */
 type RowOutcome =
@@ -57,8 +71,19 @@ function errorFor(status: number): string {
   return "check-in failed: try again";
 }
 
-export function DoorList({ orders, door, capacity, onRefresh }: DoorListProps) {
+export function DoorList({
+  orders,
+  door,
+  capacity,
+  onRefresh,
+  viewerRole = "admin",
+  searchEmails,
+}: DoorListProps) {
+  const isDoorOnly = viewerRole === "door";
   const [query, setQuery] = useState("");
+  // The rows the server matched by email, with the text they answer: matches
+  // for an earlier text are ignored once the box says something else.
+  const [emailMatch, setEmailMatch] = useState<{ query: string; keys: string[] } | null>(null);
   const [outcomes, setOutcomes] = useState<Record<string, RowOutcome>>({});
   const [busyTicketId, setBusyTicketId] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -75,7 +100,30 @@ export function DoorList({ orders, door, capacity, onRefresh }: DoorListProps) {
   const paid = orders ? orders.reduce((n, o) => n + (o.ticketId ? 1 : o.quantity), 0) : null;
   const checkedIn = orders ? orders.filter((o) => checkedInAtOf(o) != null).length : null;
   const remaining = paid != null && checkedIn != null ? paid - checkedIn : null;
-  const visible = orders?.filter((o) => matchesDoorSearch(o, query)) ?? [];
+  const trimmedQuery = query.trim();
+  const emailKeys = emailMatch?.query === trimmedQuery ? emailMatch.keys : [];
+  const visible =
+    orders?.filter((o) => matchesDoorSearch(o, query) || emailKeys.includes(doorRowKey(o))) ?? [];
+
+  // Syncs with the server: the email half of a door-only person's search.
+  // Waits for a pause in typing, and drops an answer that arrives after the
+  // text has changed.
+  useEffect(() => {
+    if (!isDoorOnly || !searchEmails || trimmedQuery.length < MIN_EMAIL_QUERY) return;
+    let stale = false;
+    const timer = setTimeout(() => {
+      searchEmails(trimmedQuery)
+        .then((keys) => {
+          if (!stale) setEmailMatch({ query: trimmedQuery, keys });
+        })
+        // No signal or an expired session: the name search above still works.
+        .catch(() => {});
+    }, EMAIL_SEARCH_DELAY_MS);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
+  }, [isDoorOnly, searchEmails, trimmedQuery]);
 
   // A scan lands on the same row a tap would, so the list and its counts agree.
   const handleScan = (ticketId: string, body: CheckInResponseBody) => {
@@ -116,7 +164,13 @@ export function DoorList({ orders, door, capacity, onRefresh }: DoorListProps) {
 
   return (
     <div className="space-y-5 pb-24">
-      <DoorSales door={door} capacity={capacity} onlinePaid={paid} onlineIn={checkedIn} />
+      <DoorSales
+        door={door}
+        capacity={capacity}
+        onlinePaid={paid}
+        onlineIn={checkedIn}
+        canEditPrice={!isDoorOnly}
+      />
 
       <dl className="grid grid-cols-2 gap-2 border-t border-grey/10 pt-5 text-center">
         {(
@@ -140,7 +194,7 @@ export function DoorList({ orders, door, capacity, onRefresh }: DoorListProps) {
         <>
           <div>
             <label htmlFor="door-search" className="block text-xs text-grey tracking-widest mb-1">
-              search name or email
+              {isDoorOnly ? "search name or full email" : "search name or email"}
             </label>
             <input
               id="door-search"
@@ -167,6 +221,7 @@ export function DoorList({ orders, door, capacity, onRefresh }: DoorListProps) {
                   checkedInAt={checkedInAtOf(order)}
                   outcome={order.ticketId ? outcomes[order.ticketId] : undefined}
                   busy={order.ticketId != null && busyTicketId === order.ticketId}
+                  showEmail={!isDoorOnly}
                   onCheckIn={handleCheckIn}
                 />
               ))}
@@ -184,13 +239,15 @@ export function DoorList({ orders, door, capacity, onRefresh }: DoorListProps) {
         >
           {refreshing ? "refreshing" : "refresh"}
         </Button>
-        <a
-          href="/api/tickets/door-csv"
-          download
-          className="flex min-h-12 items-center text-base text-grey hover:text-white tracking-widest"
-        >
-          <BracketLabel>download csv</BracketLabel>
-        </a>
+        {!isDoorOnly && (
+          <a
+            href="/api/tickets/door-csv"
+            download
+            className="flex min-h-12 items-center text-base text-grey hover:text-white tracking-widest"
+          >
+            <BracketLabel>download csv</BracketLabel>
+          </a>
+        )}
       </div>
 
       {/* The scanner covers the page while it is open, and the button that
@@ -226,12 +283,14 @@ function DoorRow({
   checkedInAt,
   outcome,
   busy,
+  showEmail,
   onCheckIn,
 }: {
   order: PaidOrder;
   checkedInAt: number | null;
   outcome: RowOutcome | undefined;
   busy: boolean;
+  showEmail: boolean;
   onCheckIn: (ticketId: string) => void;
 }) {
   const { ticketId } = order;
@@ -241,7 +300,9 @@ function DoorRow({
     status = (
       <p className="text-base text-red-400">
         already used at {fmtClock(outcome.checkedInAt)}
-        {outcome.checkedInBy && <span className="block text-xs">by {outcome.checkedInBy}</span>}
+        {showEmail && outcome.checkedInBy && (
+          <span className="block text-xs">by {outcome.checkedInBy}</span>
+        )}
       </p>
     );
   } else if (checkedInAt != null) {
@@ -267,7 +328,7 @@ function DoorRow({
         <p className={cn("text-lg", order.name ? "text-white" : "text-grey italic")}>
           {order.name ?? "no name"}
         </p>
-        <p className="text-sm text-grey break-all">{order.email ?? "no email"}</p>
+        {showEmail && <p className="text-sm text-grey break-all">{order.email ?? "no email"}</p>}
         <p className="text-xs text-grey/70 tracking-widest">
           {order.tierName}
           {order.quantity > 1 &&

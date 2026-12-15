@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { assertAdminRole } from "~/utils/accessRole";
 import { SAMPLE_RUM_HISTORY } from "./sample-stats";
 
 // Reads the `rum_daily` archive written by apps/rum-archiver. Separate from
@@ -252,6 +253,7 @@ export function buildHistory(
 
 export const fetchRumHistory = createServerFn({ method: "GET" }).handler(
   async ({ context }): Promise<RumHistory | null> => {
+    assertAdminRole(context);
     const cf = (context as unknown as Record<string, unknown>).cloudflare as
       | { env: { DB: D1Database }; hasCloudflareEnv: boolean }
       | undefined;

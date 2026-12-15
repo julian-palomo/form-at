@@ -1,5 +1,6 @@
 import { BracketLabel, cn } from "@form-at/ui";
 import { Link, useRouterState } from "@tanstack/react-router";
+import type { AccessRole } from "~/utils/accessRole";
 
 // Sections config — adding "notifications"/"sessions" later is just
 // appending another entry here. Not the public site's Header (that's
@@ -12,7 +13,12 @@ const links = [
   { to: "/tickets", label: "tickets" },
 ] as const;
 
-export function AdminNav() {
+/** The sections a role sees in the nav: the door alone for a door-only person. */
+export function navLinksFor(role: AccessRole) {
+  return role === "door" ? links.filter((link) => link.to === "/door") : links;
+}
+
+export function AdminNav({ viewerRole }: { viewerRole: AccessRole }) {
   const { location } = useRouterState();
 
   return (
@@ -27,7 +33,7 @@ export function AdminNav() {
     // this safe.
     <nav className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-4 sm:gap-6 sm:px-6 border-b border-grey/10">
       <span className="font-display text-lg lowercase text-gold">form:at admin</span>
-      {links.map(({ to, label }) => {
+      {navLinksFor(viewerRole).map(({ to, label }) => {
         const isActive = location.pathname.startsWith(to);
         return (
           <Link

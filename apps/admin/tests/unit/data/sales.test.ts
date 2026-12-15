@@ -20,7 +20,12 @@ const MINUTE = 60_000;
 const HOLD = 35 * MINUTE;
 
 let db: TestD1;
-let env: { DB: D1Database; CF_ACCESS_TEAM_DOMAIN: string; CF_ACCESS_AUD: string };
+let env: {
+  DB: D1Database;
+  CF_ACCESS_TEAM_DOMAIN: string;
+  CF_ACCESS_AUD: string;
+  ADMIN_EMAILS: string;
+};
 
 function reserve(tierId: string, orderId: string, quantity: number, at: number) {
   return reserveSeat(db, {
@@ -57,9 +62,10 @@ beforeEach(async () => {
     DB: db,
     CF_ACCESS_TEAM_DOMAIN: "https://team.cloudflareaccess.com",
     CF_ACCESS_AUD: "test-aud",
+    ADMIN_EMAILS: "admin@example.com",
   };
   vi.mocked(verifyAccessJwt).mockReset();
-  vi.mocked(verifyAccessJwt).mockResolvedValue({ email: "door@example.com" });
+  vi.mocked(verifyAccessJwt).mockResolvedValue({ email: "admin@example.com" });
 
   // early: 3 tickets paid (one in), 2 held by an open checkout, 1 refunded.
   const ids = await buy("format-004-early", "o1", 3, NOW - 60 * MINUTE);
@@ -110,6 +116,13 @@ describe("readSales", () => {
     const prepare = vi.spyOn(db, "prepare");
     expect(await readSales(request(null), env, NOW)).toEqual({ orders: null, tiers: null });
     expect(verifyAccessJwt).not.toHaveBeenCalled();
+    expect(prepare).not.toHaveBeenCalled();
+  });
+
+  it("reads nothing for a door-only identity", async () => {
+    vi.mocked(verifyAccessJwt).mockResolvedValue({ email: "friend@example.com" });
+    const prepare = vi.spyOn(db, "prepare");
+    expect(await readSales(request(), env, NOW)).toEqual({ orders: null, tiers: null });
     expect(prepare).not.toHaveBeenCalled();
   });
 

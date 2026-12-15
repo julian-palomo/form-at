@@ -38,6 +38,36 @@ aggregate queries may. Reads of buyer data aren't aggregates: the `/door` loader
 bypass. Paired with the host guard — Access covers neither the `*.pages.dev`
 hostname nor individual endpoint calls.
 
+## A door-only person reaches the door and nothing else
+
+Anyone Access lets in whose email isn't in the `ADMIN_EMAILS` secret is
+door-only (`apps/admin/app/utils/accessRole.ts`; a missing list makes everyone
+door-only, and so does a request to the real host whose token doesn't
+verify). Four things hold that, and each needs the others:
+
+- `server.ts` answers a door-only person 404 on every path outside
+  `isDoorPath`. **Adding a path there opens it to people outside the
+  collective.** It refuses any path with `%`, any raw URL with a backslash,
+  and accepts a server function's path only as `/_serverFn/<id>` exactly: the
+  router reads a path its own way after this check, so a looser match can be
+  walked around.
+- **Every new `createServerFn` in `apps/admin` starts with
+  `assertAdminRole(context)`**, unless it is the door's own. Server functions
+  all share `/_serverFn/`, so the path check can't tell them apart;
+  `tests/unit/utils/serverFnGuard.test.ts` enforces it.
+- **Every endpoint in `routes/api/` that isn't the door's answers 404 unless
+  `roleFor(identity.email, env?.ADMIN_EMAILS)` is `admin`**, before it does
+  its work. The same test counts identity checks against admin checks per
+  file; a handler with neither passes it, so read a new one yourself.
+- **Nothing sent to a door-only browser carries an email**: `readDoorOrders`
+  strips them (`withoutEmails`), `searchDoorEmails` answers with row keys and
+  only for a whole email, and
+  the check-in endpoint blanks `checkedInBy`. A new field on the door's rows
+  or responses needs the same question asked.
+
+Why a list of admins and not of door people:
+`docs/adr/2026-12-15-door-only-role-by-admin-allowlist.md`.
+
 ## Never drop `media-src blob:` or the R2 `connect-src` allowance from the CSP
 
 Two separate directives in `apps/admin/app/server.ts`, two separate real bugs
