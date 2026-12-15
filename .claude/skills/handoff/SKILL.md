@@ -92,8 +92,8 @@ through `/handoff` again, so it is reviewed too.
 ## 6. Summary
 
 End with the change summary from [summary-template.md](summary-template.md):
-file-by-file changes, checks run and not run, what each diff reviewer found and what was done, what wasn't verified, the complex
-parts in English then Spanish, the merge danger, what the work practises, and
-what's needed from the repo owner. Then
-`/ship-pr` (or `git push` when the PR is already open), unless this is visual work still waiting for approved renders
-(`/visual-review`).
+file-by-file changes, checks run and not run, what each diff reviewer found and
+what was done, what wasn't verified, the complex parts in English then Spanish,
+the merge danger, what the work practises, and what's needed from the repo
+owner. Then `/ship-pr` (or `git push` when the PR is already open), unless this
+is visual work still waiting for approved renders (`/visual-review`).
