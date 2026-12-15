@@ -52,7 +52,7 @@ export const events: Event[] = [
     flyer: "events/004",
     homeArt: "events/004-home",
     description:
-      "sequence 004: our first saturday, our first night at stereo, on renfield lane. dzeko flies in from barcelona for his scottish debut, vinyl only. he closed marcel dettmann's five-hour night at razzmatazz and co-founded matriz in granada. residents julz lever and hubey complete the transmission. techno, electro and dub from 23:00 to 04:00.",
+      "sequence 004: our first saturday and our first night at stereo, on renfield lane. dzeko flew in from barcelona for his scottish debut, vinyl only. he closed marcel dettmann's five-hour night at razzmatazz and co-founded matriz in granada. residents julz lever and hubey completed the transmission. techno, electro and dub from 23:00 to 04:00.",
   },
   {
     id: "format-003",
