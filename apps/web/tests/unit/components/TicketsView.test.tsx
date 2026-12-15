@@ -28,6 +28,10 @@ const TOKEN_A = "aaaaaaaa-0000-4000-8000-000000000001.q1w2e3r4t5y6u7i8o9p0a1s2d3
 const TOKEN_B = "aaaaaaaa-0000-4000-8000-000000000002.q1w2e3r4t5y6u7i8o9p0a1s2d3f4g5h6j7k8l9z0x1c";
 
 beforeEach(async () => {
+  // A day before 004, so the real events.ts still has it as the next night.
+  // Only Date is faked: the findBy* queries need real timers.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-04T12:00:00Z"));
   localStorage.clear();
   recoverTickets.mockReset();
   // Sales off by default, the way production answers before the sale opens.
@@ -44,6 +48,7 @@ beforeEach(async () => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 describe("TicketsView", () => {

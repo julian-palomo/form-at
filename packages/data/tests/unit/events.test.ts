@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { type Event, getNextEvent } from "~/events";
+import { type Event, getNextEvent, getPastEvents, getUpcomingEvents, hasEnded } from "~/events";
 
-function night(id: string, date: string, status: Event["status"] = "upcoming"): Event {
+function night(id: string, date: string): Event {
   return {
     id,
     title: id,
@@ -11,31 +11,53 @@ function night(id: string, date: string, status: Event["status"] = "upcoming"): 
     lineupIds: [],
     audio: "techno",
     runtime: "23:00 — 04:00",
-    status,
   };
 }
 
-describe("getNextEvent", () => {
-  const dec = night("dec", "2026-12-05");
+const dec = night("dec", "2026-12-05");
+const aug = night("aug", "2026-08-28");
+const feb = night("feb", "2027-02-26");
 
-  it("is the night until noon UTC on the day after it", () => {
-    expect(getNextEvent(new Date("2026-11-10T10:00:00Z"), [dec])).toBe(dec);
+describe("hasEnded", () => {
+  it("is false until noon UTC on the day after the night", () => {
+    expect(hasEnded(dec, new Date("2026-11-10T10:00:00Z"))).toBe(false);
     // Doors are open and it is already the next calendar day.
-    expect(getNextEvent(new Date("2026-12-06T03:00:00Z"), [dec])).toBe(dec);
-    expect(getNextEvent(new Date("2026-12-06T11:59:59Z"), [dec])).toBe(dec);
+    expect(hasEnded(dec, new Date("2026-12-06T03:00:00Z"))).toBe(false);
+    expect(hasEnded(dec, new Date("2026-12-06T11:59:59Z"))).toBe(false);
   });
 
-  it("is nothing once the night has ended, though its status still says upcoming", () => {
+  it("is true from noon UTC on the day after the night", () => {
+    expect(hasEnded(dec, new Date("2026-12-06T12:00:00Z"))).toBe(true);
+    expect(hasEnded(dec, new Date("2026-12-15T10:00:00Z"))).toBe(true);
+  });
+});
+
+describe("getUpcomingEvents and getPastEvents", () => {
+  it("move a night from upcoming to past once it has ended, with no edit to the data", () => {
+    const before = new Date("2026-12-05T20:00:00Z");
+    expect(getUpcomingEvents(before, [dec, aug])).toEqual([dec]);
+    expect(getPastEvents(before, [dec, aug])).toEqual([aug]);
+
+    const after = new Date("2026-12-15T10:00:00Z");
+    expect(getUpcomingEvents(after, [dec, aug])).toEqual([]);
+    expect(getPastEvents(after, [dec, aug])).toEqual([dec, aug]);
+  });
+
+  it("list upcoming soonest first and past most recent first, whatever their order", () => {
+    const now = new Date("2026-11-10T10:00:00Z");
+    expect(getUpcomingEvents(now, [feb, dec])).toEqual([dec, feb]);
+    const later = new Date("2027-03-01T10:00:00Z");
+    expect(getPastEvents(later, [aug, feb, dec])).toEqual([feb, dec, aug]);
+  });
+});
+
+describe("getNextEvent", () => {
+  it("is the night until it has ended, then nothing", () => {
+    expect(getNextEvent(new Date("2026-12-06T11:59:59Z"), [dec])).toBe(dec);
     expect(getNextEvent(new Date("2026-12-06T12:00:00Z"), [dec])).toBeUndefined();
   });
 
-  it("never returns a night marked past", () => {
-    const past = night("past", "2026-12-05", "past");
-    expect(getNextEvent(new Date("2026-11-10T10:00:00Z"), [past])).toBeUndefined();
-  });
-
   it("picks the soonest of several, whatever their order", () => {
-    const feb = night("feb", "2027-02-26");
     expect(getNextEvent(new Date("2026-11-10T10:00:00Z"), [feb, dec])).toBe(dec);
     expect(getNextEvent(new Date("2026-12-07T10:00:00Z"), [feb, dec])).toBe(feb);
   });
