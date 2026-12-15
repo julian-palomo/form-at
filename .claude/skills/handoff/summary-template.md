@@ -22,8 +22,12 @@ For each tricky piece — a guard, an edge case, a non-obvious algorithm:
 EN: what it does and why it has to be that way, in plain words.
 ES: lo mismo, en español.
 
+## What this practises
+The concept the issue names, and one sentence on how it was applied here.
+
 ## Needs from you
 - Anything to run (Cloudflare writes, a device check), approve or decide. "Nothing" if nothing.
 ```
 
-The PR body (`/ship-pr`) reuses "What changed" and "Complex parts" in English only.
+The PR body (`/ship-pr`) reuses "What changed", "Complex parts" and "What this
+practises" in English only.

@@ -78,3 +78,6 @@ packages/*/storybook-static/
 # session, each on its own branch. The files inside belong to that branch,
 # never to this one.
 .claude/worktrees/
+
+# The plan reviewer's input (the issue and the plan), written by implement-issue.
+.plan-review/
