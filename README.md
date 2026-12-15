@@ -271,6 +271,8 @@ pnpm dev          # web on :5173, admin on :5174
 
 Everything except `check`, `format`, `knip` and `verify` is a thin Turbo wrapper; the `:web`/`:admin` variants just add a `--filter`. For a single workspace's own scripts, use `pnpm -C apps/web <script>`.
 
+**Every commit runs Biome on the staged files.** `pnpm install` installs a [lefthook](https://lefthook.dev) pre-commit hook (`lefthook.yml`) that runs `biome check --write` on the staged `.ts`, `.tsx`, `.js`, `.json` and `.css` files and stages what it fixed; a lint error Biome can't fix stops the commit. Lefthook sets the unstaged lines of a partly staged file aside while Biome runs. When Biome's fix touches those lines it can't put them back, so it refuses the commit and leaves the staged and unstaged versions as they were: stage that file whole by name, or run `pnpm check` first. Lefthook's message suggests `git add -A`; don't, it stages everything.
+
 **Service-worker behaviour can only be tested against a production build.** The dev server never registers a service worker, because Vite's dev transform doesn't emit `sw.js`. For anything PWA-related — install prompt, offline fallback, offline audio, Range seeking:
 
 ```bash
