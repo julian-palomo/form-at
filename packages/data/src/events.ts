@@ -24,7 +24,6 @@ export type Event = {
   lineupIds: string[]; // DJ ids, headline first
   audio: string;
   runtime: string;
-  status: "upcoming" | "past";
   flyer?: string;
   // The image the home page shows while this night's tickets are on sale:
   // the flyer's artwork alone on a transparent background, so it sits on the
@@ -50,11 +49,10 @@ export const events: Event[] = [
     lineupIds: ["dzeko", "julz-lever", "hubey"],
     audio: "techno / electro / dub",
     runtime: "23:00 — 04:00",
-    status: "upcoming",
     flyer: "events/004",
     homeArt: "events/004-home",
     description:
-      "sequence 004: our first saturday, our first night at stereo, on renfield lane. dzeko flies in from barcelona for his scottish debut, vinyl only. he closed marcel dettmann's five-hour night at razzmatazz and co-founded matriz in granada. residents julz lever and hubey complete the transmission. techno, electro and dub from 23:00 to 04:00.",
+      "sequence 004: our first saturday and our first night at stereo, on renfield lane. dzeko flew in from barcelona for his scottish debut, vinyl only. he closed marcel dettmann's five-hour night at razzmatazz and co-founded matriz in granada. residents julz lever and hubey completed the transmission. techno, electro and dub from 23:00 to 04:00.",
   },
   {
     id: "format-003",
@@ -65,7 +63,6 @@ export const events: Event[] = [
     lineupIds: ["unreal", "iona-violet", "julz-lever", "til"],
     audio: "techno / electro / dub",
     runtime: "23:00 — 05:00",
-    status: "past",
     flyer: "events/003",
   },
   {
@@ -77,7 +74,6 @@ export const events: Event[] = [
     lineupIds: ["julz-lever", "hubey", "til", "angel-negrin", "rushford", "dimebug", "3sr"],
     audio: "electro / house / techno",
     runtime: "20:30 — very late",
-    status: "past",
     flyer: "events/seafield-sound",
     description:
       "a joint transmission — form:at is one node in this crew, not the sole operator. on the sand at seafield road; if weather breaks, a covered plan b stands 100m inland. this year's rig hits harder than last year's.",
@@ -91,7 +87,6 @@ export const events: Event[] = [
     lineupIds: ["brandon-lee-vear", "julz-lever", "hubey", "til"],
     audio: "techno / electro / dub",
     runtime: "23:00 — 05:00",
-    status: "past",
     flyer: "events/002",
   },
   {
@@ -103,7 +98,6 @@ export const events: Event[] = [
     lineupIds: ["angel-negrin", "julz-lever", "hubey"],
     audio: "techno / electro / dub",
     runtime: "23:00 — 05:00",
-    status: "past",
     flyer: "events/001",
   },
 ];
@@ -112,27 +106,30 @@ export function getEvent(id: string): Event | undefined {
   return events.find((e) => e.id === id);
 }
 
-export function getUpcomingEvents(): Event[] {
-  return events.filter((e) => e.status === "upcoming");
-}
-
-export function getPastEvents(): Event[] {
-  return events.filter((e) => e.status === "past");
-}
-
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
- * The night still to come, soonest first: an `upcoming` event whose night
- * hasn't ended at `now`. A night runs past midnight, so it counts until noon
- * UTC on the day after its `date`. Reading the date as well as `status` is
- * what lets a caller stop pointing at a night once it has happened, before
- * anyone flips its `status` to `past`.
+ * Whether a night is over at `now`. A night runs past midnight, so it lasts
+ * until noon UTC on the day after its `date`. This is the only thing that
+ * makes an event past: there is no status field to flip after the night.
  */
+export function hasEnded(event: Event, now: Date): boolean {
+  return now.getTime() >= nightEnd(event.date);
+}
+
+/** Nights that haven't ended at `now`, soonest first. */
+export function getUpcomingEvents(now: Date, from: Event[] = events): Event[] {
+  return from.filter((e) => !hasEnded(e, now)).sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/** Nights that have ended at `now`, most recent first. */
+export function getPastEvents(now: Date, from: Event[] = events): Event[] {
+  return from.filter((e) => hasEnded(e, now)).sort((a, b) => b.date.localeCompare(a.date));
+}
+
+/** The night still to come, soonest first; undefined when none is announced. */
 export function getNextEvent(now: Date, from: Event[] = events): Event | undefined {
-  return from
-    .filter((e) => e.status === "upcoming" && now.getTime() < nightEnd(e.date))
-    .sort((a, b) => a.date.localeCompare(b.date))[0];
+  return getUpcomingEvents(now, from)[0];
 }
 
 /** Noon UTC on the day after an event's `YYYY-MM-DD` date, in ms. */

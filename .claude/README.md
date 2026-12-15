@@ -40,7 +40,7 @@ code.claude.com/docs.
 | `skills/ship-pr/` | Identity check, push, `gh pr create`, CI report, never merge | After handoff | `/ship-pr` |
 | `skills/visual-review/` | Design pass, 375px renders to `~/Downloads/<topic>/`, wait for your ok | Visual work, before ship-pr | `/visual-review` |
 | `skills/add-dj/` | djs.ts, photo pipeline, lineup, checks | Adding a DJ | `/add-dj` |
-| `skills/add-event/` | events.ts entry, flyer, sample data, status flip | Adding or updating an event | `/add-event` |
+| `skills/add-event/` | events.ts entry, flyer, sample data | Adding or updating an event | `/add-event` |
 | `skills/d1-migration/` | Prints one-at-a-time ALTER + PRAGMA commands for you to run | Schema changes | `/d1-migration` only (Claude can't start it) |
 | `skills/new-workspace/` | README, root README, CLAUDE.md table, tooling for a new workspace or script | Adding one | `/new-workspace` |
 | `agents/constraint-reviewer.md` | Reads the diff against §1 and the rules, reports `file:line` findings (Sonnet) | When you say yes at handoff | "run the constraint reviewer" |

@@ -44,16 +44,12 @@ const event: Event = {
   lineupIds: [dj.id],
   audio: "techno",
   runtime: "23:00 — 05:00",
-  status: "upcoming",
   description: "our first saturday at stereo.",
   flyer: "/flyers/format-004.jpg",
 };
 
-function renderPage(overrides: Partial<Event> = {}) {
-  vi.spyOn(Route, "useLoaderData").mockReturnValue({
-    event: { ...event, ...overrides },
-    lineup: [dj],
-  });
+function renderPage({ upcoming = true }: { upcoming?: boolean } = {}) {
+  vi.spyOn(Route, "useLoaderData").mockReturnValue({ event, lineup: [dj], upcoming });
   const Page = Route.options.component as ComponentType;
   return render(<Page />);
 }
@@ -95,7 +91,7 @@ describe("event page", () => {
   });
 
   it("has no add_to_calendar for a past event", () => {
-    renderPage({ status: "past" });
+    renderPage({ upcoming: false });
     expect(screen.queryByRole("button", { name: /add_to_calendar/ })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /share/ })).toBeInTheDocument();
   });

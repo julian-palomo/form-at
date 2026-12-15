@@ -425,6 +425,13 @@ describe("recoverTicketsFor", () => {
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
+  it("still emails during the night, after midnight", async () => {
+    await pay("cs_test_a", 1);
+    const fetchImpl = resendOk();
+    await recover("buyer@example.com", fetchImpl, "203.0.113.7", Date.UTC(2026, 11, 6, 1));
+    expect(sentTo(fetchImpl)).toEqual(["buyer@example.com"]);
+  });
+
   it("skips orders for a night that has passed, and answers unavailable with sales off", async () => {
     await pay("cs_test_a", 1);
     const fetchImpl = resendOk();
