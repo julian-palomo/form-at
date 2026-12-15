@@ -14,7 +14,8 @@ You find documentation the diff made untrue. You change nothing.
    component names, script names, flags, labels, env vars, numbers.
 2. Read `.claude/skills/handoff/docs-table.md` for which docs to check per kind
    of change. Grep every doc it lists for each changed identifier:
-   - `README.md`, `CLAUDE.md`, `.claude/rules/*.md`, `docs/PWA_PROGRESS.md`,
+   - `README.md`, `CLAUDE.md`, `GLOSSARY.md`, `.claude/rules/*.md`,
+     `docs/PWA_PROGRESS.md`,
      `docs/TECH_DEBT.md`, `docs/IMPROVEMENTS.md`, `apps/*/README.md`,
      `apps/web/scripts/README.md`, `apps/web/tests/README.md`,
      `apps/web/images-source/README.md`.

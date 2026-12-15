@@ -106,6 +106,9 @@ You commit, push and open the PR; the repo owner reviews and squash-merges.
   sentences; the owner asks when more is wanted. The PR body ends with
   "What this practises": the concept the issue names and one sentence on how
   it was applied.
+- **One word per concept.** Issues, plans, tests, code names and docs use the
+  terms in `GLOSSARY.md`; a new concept, or a sharper word for one, goes into
+  it in the same PR.
 - **Test first.** Code with behaviour starts with a test: write it, run it,
   watch it fail for the reason you expect, write the least code that passes,
   then run the whole suite. A test that passes on its first run proves
@@ -246,6 +249,7 @@ pnpm start:web`, :4173). `pnpm dev` generates the gitignored `routeTree.gen.ts`.
 | Doc | What it holds |
 |---|---|
 | `README.md` | Project overview and engineering narrative — what an outside reader trusts first |
+| `GLOSSARY.md` | One word per concept of the app, the label the app shows for it, and the words to avoid |
 | `docs/adr/` | One file per decision from Nov 2026 on, with context, alternatives and consequences. Records are history; a change of mind is a new ADR |
 | `docs/PWA_PROGRESS.md` | Decision log up to Nov 2026, including what was tried and **rejected**. Dated entries are history; don't "fix" them |
 | `docs/TECH_DEBT.md` | Debt tracker: open / ❌ invalid / deferred / resolved. Check before working in an area |

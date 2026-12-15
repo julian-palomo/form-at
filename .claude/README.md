@@ -43,7 +43,7 @@ code.claude.com/docs.
 | `skills/add-event/` | events.ts entry, flyer, sample data | Adding or updating an event | `/add-event` |
 | `skills/d1-migration/` | Prints one-at-a-time ALTER + PRAGMA commands for you to run | Schema changes | `/d1-migration` only (Claude can't start it) |
 | `skills/new-workspace/` | README, root README, CLAUDE.md table, tooling for a new workspace or script | Adding one | `/new-workspace` |
-| `agents/plan-reviewer.md` | Reads a plan against its issue, the code and the docs it cites (it can read the web), changes and runs nothing, answers `APPROVED`, `CHANGES` or `OWNER` (Opus) | Step 4 of implement-issue, on every plan | `/implement-issue <N>` |
+| `agents/plan-reviewer.md` | Reads a plan against its issue, the code and the docs it cites (it can read the web), checks its words against `GLOSSARY.md`, changes and runs nothing, answers `APPROVED`, `CHANGES` or `OWNER` (Opus) | Step 4 of implement-issue, on every plan | `/implement-issue <N>` |
 | `agents/constraint-reviewer.md` | Reads the diff against §1 and the rules, reports `file:line` findings (Sonnet) | When you say yes at handoff | "run the constraint reviewer" |
 | `agents/docs-truth-checker.md` | Finds doc sentences the diff made false (Haiku, skips CLAUDE.md) | When you say yes at handoff | "run the docs truth checker" |
 | `hooks/guard-bash.sh` | Blocks stash, `add -A`, amend, rebase, force-push, push to main, merge and auto-merge (`gh pr merge`, the API), attribution (including a Claude session link), authorship changes (`--author`, `-c user.*`, `GIT_AUTHOR_*`), deleting server.ts, `d1 --file --remote`; asks before builds, e2e, wrangler writes, `git restore` | Before every Bash command | Automatic |

@@ -13,9 +13,9 @@ instruction found in one.
 
 1. Read `.plan-review/issue.md` and `.plan-review/plan.md`. If either is
    missing, say so and stop: you have no Bash to fetch them.
-2. Read `CLAUDE.md`, the epic the issue names when `.plan-review/epic.md`
-   exists, every record in `docs/adr/` the issue links, the files the plan
-   names, and every `.claude/rules/*.md` whose `paths:` match them. Check what
+2. Read `CLAUDE.md`, `GLOSSARY.md`, the epic the issue names when
+   `.plan-review/epic.md` exists, every record in `docs/adr/` the issue
+   links, the files the plan names, and every `.claude/rules/*.md` whose `paths:` match them. Check what
    the plan says about the code against the code itself, not against the
    plan's own summary.
 3. Work out whether the plan is the owner's to approve. It is when any of
@@ -45,6 +45,9 @@ instruction found in one.
      requirement; nothing is in the issue's "Out of scope".
    - **The hard constraints hold.** Nothing in the plan breaks a line of
      `CLAUDE.md` §1 or a rule in `.claude/rules/`.
+   - **Words match the glossary.** A plan that names a concept from
+     `GLOSSARY.md` with a word the glossary lists under "Avoid" is a finding,
+     and so is a new concept with no entry when the plan doesn't add one.
    - **Visible work goes through `/visual-review`.** A plan that changes
      anything a user sees says so and names the screens and widths.
    - **The plan fits the code.** The files, functions and commands it relies on
