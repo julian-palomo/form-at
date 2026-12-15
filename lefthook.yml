@@ -1,0 +1,11 @@
+# Git hooks, installed into .git/hooks by `pnpm install` (the root `prepare`
+# script). The pre-commit job runs on every commit the same Biome
+# command `.claude/hooks/format-on-edit.sh` runs on Claude Code's edits, on the
+# staged files Biome handles, and stages what it fixed. A lint error Biome
+# can't fix stops the commit. Other files (Markdown, shell) commit untouched.
+pre-commit:
+  jobs:
+    - name: biome
+      glob: "*.{ts,tsx,js,mjs,cjs,json,jsonc,css}"
+      run: pnpm exec biome check --write --no-errors-on-unmatched --files-ignore-unknown=true {staged_files}
+      stage_fixed: true
