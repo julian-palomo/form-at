@@ -57,6 +57,30 @@ async function playThenPause(track: (typeof sets)[number]) {
 }
 
 describe("useAudioPlayer sendPlay — beacon queue on failure", () => {
+  it("known-offline: the queued payload carries the position the listen ended at", async () => {
+    const track = sets[0];
+    if (!track) throw new Error("catalogue empty");
+    setOnline(false);
+    const { result } = renderHook(() => {
+      const ref = useRef<HTMLAudioElement | null>(audio);
+      return useAudioPlayer(ref);
+    });
+    act(() => useStore.setState({ nowPlaying: track }));
+    act(() => result.current.audioProps.onPlay());
+    await act(async () => {
+      vi.advanceTimersByTime(3500);
+    });
+    Object.defineProperty(audio, "currentTime", { configurable: true, value: 754.6 });
+    act(() => {
+      audio.dispatchEvent(new Event("timeupdate"));
+    });
+    act(() => result.current.audioProps.onPause());
+
+    expect(queueSignalForReplay).toHaveBeenCalledWith(
+      expect.objectContaining({ setId: track.id, endPosition: 754 }),
+    );
+  });
+
   it("online + sendBeacon succeeds: happy path untouched, queue never called", async () => {
     const track = sets[0];
     if (!track) throw new Error("catalogue empty");

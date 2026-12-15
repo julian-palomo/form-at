@@ -27,6 +27,8 @@ export type QueuedSignalPayload = {
   listenedSeconds: number;
   isOffline: boolean;
   sessionId: string | null;
+  // Absent on entries queued before the field existed.
+  endPosition?: number | null;
 };
 
 export type QueuedSignal = {

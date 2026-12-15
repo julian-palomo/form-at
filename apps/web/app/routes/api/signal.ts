@@ -23,6 +23,11 @@ type TrackBody = {
   // predating this field, a stale rollout-window client, or anything that
   // fails validation below — never a reason to drop the row.
   sessionId: string | null;
+  // How far into the set, in whole seconds, the listener was when this
+  // segment ended. The same optional tri-state as the two above: null when
+  // the client sent none or sent something that can't be a position in this
+  // set, and never a reason to drop the row.
+  endPosition: number | null;
 };
 
 // Defense in depth — the client already filters <3s and caps at the
@@ -61,6 +66,13 @@ export async function validate(
     typeof r.sessionId === "string" && r.sessionId.length > 0 && r.sessionId.length <= MAX_STR
       ? r.sessionId
       : null;
+  const endPosition =
+    typeof r.endPosition === "number" &&
+    Number.isFinite(r.endPosition) &&
+    r.endPosition >= 0 &&
+    r.endPosition <= maxListened
+      ? Math.floor(r.endPosition)
+      : null;
   return {
     setId: r.setId,
     setTitle: r.setTitle.slice(0, MAX_STR),
@@ -68,6 +80,7 @@ export async function validate(
     listenedSeconds: seconds,
     isOffline,
     sessionId,
+    endPosition,
   };
 }
 
@@ -91,7 +104,7 @@ export const Route = createFileRoute("/api/signal")({
           if (db) {
             await db
               .prepare(
-                "INSERT INTO plays (set_id, set_title, set_artist, country, started_at, listened_seconds, is_offline, session_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                "INSERT INTO plays (set_id, set_title, set_artist, country, started_at, listened_seconds, is_offline, session_id, end_position) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
               )
               .bind(
                 body.setId,
@@ -102,6 +115,7 @@ export const Route = createFileRoute("/api/signal")({
                 body.listenedSeconds,
                 body.isOffline === null ? null : body.isOffline ? 1 : 0,
                 body.sessionId,
+                body.endPosition,
               )
               .run();
           }
