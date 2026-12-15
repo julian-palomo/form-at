@@ -60,7 +60,7 @@ code.claude.com/docs.
 1. **Explore.** Ask Claude to look around; it reads code and the matching rules load.
 2. **Plan.** Shift+Tab until the mode says plan; Claude proposes and edits nothing until you approve.
 3. **Code.** Approve the plan; Claude implements on a new `feat/` / `fix/` / `chore/` branch.
-   From a GitHub issue, `/implement-issue <N>` does steps 1 to 6 in one go, posting the plan on the issue, having it reviewed, and waiting for your OK there or here when the plan is yours (see below).
+   From a GitHub issue, `/implement-issue <N>` does steps 1 to 6 in one go, posting the plan on the issue, having it reviewed, and waiting for your OK there or here when the plan is yours (see below); it then acts on the PR's review (item 7).
 4. **`/handoff`.** Checks, docs, commit, change summary (complex parts in English and Spanish).
 5. **`/visual-review`** for anything visible: renders land in `~/Downloads/<topic>/`; you approve or ask for changes.
 6. **`/ship-pr`.** Push, PR, CI report. You review and squash-merge.

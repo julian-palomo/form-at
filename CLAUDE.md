@@ -115,7 +115,7 @@ You commit, push and open the PR; the repo owner reviews and squash-merges.
   find the cause before changing code; the fix comes with a test that fails
   without it. "Flaky" is not a cause.
 - **Act on PR reviews.** Check each point against the code before applying it,
-  and reply on the PR with what you didn't apply and why. The cloud session's
+  and reply on the PR with what you applied, what you didn't and why. The cloud session's
   review starts with `Verdict: changes requested` or
   `Verdict: ready for the owner`. One driver at a time: the session that
   opened the PR drives its branch. The cloud session pushes to it only when
