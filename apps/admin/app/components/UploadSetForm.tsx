@@ -16,7 +16,7 @@ import {
 } from "~/utils/validateUpload";
 
 const NOT_CBR_WARNING =
-  "this mp3 isn't marked constant bitrate (cbr), so the instagram story video can't clip it. master-set process writes cbr. you can still upload it.";
+  "this mp3 isn't marked constant bitrate (cbr), so no instagram story can be made from it. master-set process writes cbr. you can still upload it.";
 
 interface UploadSetFormProps {
   onCreated: () => void;
