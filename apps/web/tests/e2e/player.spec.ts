@@ -113,3 +113,84 @@ test.describe("player", () => {
     });
   });
 });
+
+// Only a real browser shows the order that matters here: on a tap on another
+// set the element is given the new source, and reports position 0 for it,
+// before the previous set's play beacon is sent.
+test.describe("play beacon end position", () => {
+  // Thirty seconds of silence as a WAV: long enough to pass the beacon's
+  // three-second minimum, which the suite's sub-second MP3 can't.
+  function silentWav(seconds: number): Buffer {
+    const sampleRate = 8000;
+    const dataBytes = sampleRate * seconds;
+    const header = Buffer.alloc(44);
+    header.write("RIFF", 0);
+    header.writeUInt32LE(36 + dataBytes, 4);
+    header.write("WAVEfmt ", 8);
+    header.writeUInt32LE(16, 16);
+    header.writeUInt16LE(1, 20);
+    header.writeUInt16LE(1, 22);
+    header.writeUInt32LE(sampleRate, 24);
+    header.writeUInt32LE(sampleRate, 28);
+    header.writeUInt16LE(1, 32);
+    header.writeUInt16LE(8, 34);
+    header.write("data", 36);
+    header.writeUInt32LE(dataBytes, 40);
+    return Buffer.concat([header, Buffer.alloc(dataBytes, 128)]);
+  }
+
+  test("switching sets reports where the first one was left, not 0", async ({
+    page,
+    browserName,
+    isMobile,
+  }) => {
+    test.skip(browserName !== "chromium" || isMobile, "one browser is enough for the order");
+    await page.route(/\.mp3(\?.*)?$/i, (route) =>
+      route.fulfill({ status: 200, contentType: "audio/wav", body: silentWav(30) }),
+    );
+    // Keeps what each beacon carried: its body is a Blob, which the page can
+    // read and the network log doesn't show.
+    await page.addInitScript(() => {
+      const sent: Promise<string>[] = [];
+      (window as unknown as { beaconBodies: () => Promise<string[]> }).beaconBodies = () =>
+        Promise.all(sent);
+      const original = navigator.sendBeacon.bind(navigator);
+      navigator.sendBeacon = (url, data) => {
+        if (String(url).endsWith("/api/signal") && data instanceof Blob) sent.push(data.text());
+        return original(url, data);
+      };
+    });
+    await gotoAndHydrate(page, "/sets");
+
+    const playButtons = page.getByRole("button", { name: "Play set", exact: true });
+    await playButtons.first().click();
+    const audio = page.locator("audio");
+    await expect
+      .poll(() => audio.evaluate((a: HTMLAudioElement) => a.currentTime), { timeout: 15_000 })
+      .toBeGreaterThan(5);
+    const firstSetId = await audio.evaluate((a: HTMLAudioElement) => a.dataset.trackId);
+
+    // The first set's button now reads "Pause set", so this is another set's.
+    await playButtons.first().click();
+    await expect
+      .poll(() => audio.evaluate((a: HTMLAudioElement) => a.dataset.trackId))
+      .not.toBe(firstSetId);
+
+    // The previous set's beacon leaves once React has swapped the set over.
+    const firstSetBeacon = () =>
+      page.evaluate(async (id) => {
+        const texts = await (
+          window as unknown as { beaconBodies: () => Promise<string[]> }
+        ).beaconBodies();
+        const bodies = texts.map(
+          (text) => JSON.parse(text) as { setId: string; endPosition: number | null },
+        );
+        return bodies.find((b) => b.setId === id) ?? null;
+      }, firstSetId);
+    await expect.poll(firstSetBeacon, { timeout: 10_000 }).not.toBeNull();
+    const body = await firstSetBeacon();
+    if (!body) throw new Error("no play beacon for the first set");
+
+    expect(body.endPosition).toBeGreaterThanOrEqual(4);
+  });
+});

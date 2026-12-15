@@ -75,6 +75,27 @@ ALTER TABLE plays ADD COLUMN is_offline INTEGER;
 --   npx wrangler d1 execute form-at-analytics --remote --command "PRAGMA table_info(plays)"
 ALTER TABLE plays ADD COLUMN session_id TEXT;
 
+-- How far into the set, in whole seconds, the listener was when this segment
+-- ended: the audio element's last reported position for that set, sent by
+-- `sendPlay` (useAudioPlayer.ts) as `endPosition`. With `session_id`, the row
+-- with the latest `started_at` of a session says where that play was left
+-- (`started_at` is when the row was inserted, so a segment replayed later
+-- from the offline queue sorts after the ones sent on time).
+-- NULL for rows written before the column existed, for a client still
+-- running older code, for a segment that ended before the element reported
+-- any position, and for a value that can't be a position in the set
+-- (api/signal.ts's `validate`). A read treats NULL as "not known", never 0.
+--
+-- ONE-TIME MANUAL MIGRATION, with the same limit as `session_id` above: D1
+-- has no `ADD COLUMN IF NOT EXISTS`. Run it BEFORE deploying the code that
+-- inserts into this column. The INSERT in api/signal.ts names the column,
+-- and that handler swallows every error and answers 204, so between a deploy
+-- and this migration no play at all would be recorded.
+--
+--   npx wrangler d1 execute form-at-analytics --remote --command "ALTER TABLE plays ADD COLUMN end_position INTEGER"
+--   npx wrangler d1 execute form-at-analytics --remote --command "PRAGMA table_info(plays)"
+ALTER TABLE plays ADD COLUMN end_position INTEGER;
+
 -- Aggregate/anonymous first-party event tracking (Phase "Analytics 1",
 -- 2026-07-08). Cloudflare Web Analytics stays as-is for page-view metrics;
 -- this table is for discrete product events (install funnel, save/share

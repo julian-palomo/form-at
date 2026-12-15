@@ -49,6 +49,13 @@ export function useAudioPlayer(audioRef: RefObject<HTMLAudioElement | null>): Au
   // directly by `sendPlay` below so every segment beacon for one engagement
   // carries the same id; see schema.sql's `session_id` comment for why.
   const sessionIdRef = useRef<string | null>(null);
+  // The last position the audio element reported for each set, in whole
+  // seconds, keyed by set id. Kept per set, and keyed by the id stamped on
+  // the element (`dataset.trackId`, written in the same step as `src`), not
+  // read from `currentTime` when a beacon is sent: on a switch the element
+  // already belongs to the next set, at 0, when the previous set's beacon
+  // goes out.
+  const lastPositionsRef = useRef(new Map<string, number>());
   const nowPlayingRef = useRef<MusicSet | null>(nowPlaying);
   useEffect(() => {
     nowPlayingRef.current = nowPlaying;
@@ -91,6 +98,7 @@ export function useAudioPlayer(audioRef: RefObject<HTMLAudioElement | null>): Au
       listenedSeconds: seconds,
       isOffline,
       sessionId: sessionIdRef.current,
+      endPosition: lastPositionsRef.current.get(track.id) ?? null,
     };
 
     // Known-offline at call time (TECH_DEBT 4) — same `navigator.onLine`
@@ -132,6 +140,17 @@ export function useAudioPlayer(audioRef: RefObject<HTMLAudioElement | null>): Au
   }, [nowPlaying, audioRef]);
 
   useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    const onTime = () => {
+      const trackId = audio.dataset.trackId;
+      if (trackId) lastPositionsRef.current.set(trackId, Math.floor(audio.currentTime));
+    };
+    audio.addEventListener("timeupdate", onTime);
+    return () => audio.removeEventListener("timeupdate", onTime);
+  }, [audioRef]);
+
+  useEffect(() => {
     const handleUnload = () => {
       sendPlay(nowPlayingRef.current);
       const audio = audioRef.current;
@@ -154,6 +173,24 @@ export function useAudioPlayer(audioRef: RefObject<HTMLAudioElement | null>): Au
     const audio = audioRef.current;
     if (!audio || !nowPlaying) return;
 
+    // New engagement with this track — fresh session id, not reused even if
+    // this is the same track played earlier (see the ref's own comment).
+    // Both cases below are a new engagement, so this comes before they part.
+    // The position the track was left at in an earlier engagement goes too:
+    // this one reports only what the element says from here on.
+    sessionIdRef.current = crypto.randomUUID();
+    lastPositionsRef.current.delete(nowPlaying.id);
+
+    // Leaving this track closes its open segment, whichever case loaded it.
+    // The element may already be playing the next track by then (a tap sets
+    // the new src before this runs), so the next segment starts counting
+    // here: the next track's own `play` event may have fired already, and it
+    // only sets a start time that is still empty.
+    const flushSegment = () => {
+      sendPlay(nowPlaying);
+      if (!audio.paused) playStartRef.current ??= Date.now();
+    };
+
     // Two cases handle src/play:
     //   1) User clicked → playTrack action already set src + called play() synchronously
     //      (preserves mobile user-gesture token). Detect via the track-id stamp
@@ -167,18 +204,14 @@ export function useAudioPlayer(audioRef: RefObject<HTMLAudioElement | null>): Au
     // spawned a request/play-pause loop. `track.id` is the actual invariant
     // we want to test; the URL is just plumbing.
     if (audio.dataset.trackId === nowPlaying.id) {
-      // Click path already handled it
-      return;
+      // Click path already handled src and play.
+      return flushSegment;
     }
 
     let cancelled = false;
     const savedPos = useStore.getState().positions[nowPlaying.id] ?? 0;
     const isRestore = isInitialRestore.current;
     isInitialRestore.current = false;
-
-    // New engagement with this track — fresh session id, not reused even if
-    // this is the same track played earlier (see the ref's own comment).
-    sessionIdRef.current = crypto.randomUUID();
 
     setHasError(false);
 
@@ -190,6 +223,9 @@ export function useAudioPlayer(audioRef: RefObject<HTMLAudioElement | null>): Au
     // between the two writes would spuriously reload the src.
     audio.dataset.trackId = nowPlaying.id;
     audio.load();
+    // `load()` stops the element with no `pause` event, so nothing is being
+    // listened to until its next `play` event starts a segment.
+    playStartRef.current = null;
 
     const seekWhenReady = () => {
       if (cancelled) return;
@@ -212,7 +248,7 @@ export function useAudioPlayer(audioRef: RefObject<HTMLAudioElement | null>): Au
     return () => {
       cancelled = true;
       audio.removeEventListener("canplay", seekWhenReady);
-      sendPlay(nowPlaying);
+      flushSegment();
     };
   }, [nowPlaying, sendPlay, setHasError, audioRef]);
 

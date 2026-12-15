@@ -1,6 +1,6 @@
 import { sets } from "@form-at/data/sets";
 import { describe, expect, it, vi } from "vitest";
-import { validate } from "~/routes/api/signal";
+import { Route, validate } from "~/routes/api/signal";
 import { MAX_LISTENED_SECONDS, maxListenedSecondsForDuration } from "~/utils/playTracking";
 
 // Precedence coverage for this endpoint's `validate`, matching
@@ -27,6 +27,7 @@ const validPayload = {
   listenedSeconds: 42,
   isOffline: false,
   sessionId: "session-abc-123",
+  endPosition: 1234,
 };
 
 describe("validate (api/signal)", () => {
@@ -201,5 +202,69 @@ describe("validate (api/signal)", () => {
 
     expect(await validate({ ...validPayload, setId: "not-a-real-set" }, fakeDb)).toBeNull();
     expect(first).toHaveBeenCalledTimes(1);
+  });
+});
+
+// The INSERT itself, through the route's POST handler and a D1 stand-in that
+// keeps what was bound: a play is recorded whatever `endPosition` says.
+describe("POST /api/signal — end_position", () => {
+  type Handler = (args: { request: Request; context: unknown }) => Promise<Response>;
+  const post = (Route.options as unknown as { server: { handlers: { POST: Handler } } }).server
+    .handlers.POST;
+
+  async function insertOf(payload: unknown): Promise<{ sql: string; bound: unknown[] } | null> {
+    let insert: { sql: string; bound: unknown[] } | null = null;
+    const db = {
+      prepare: (sql: string) => ({
+        bind: (...bound: unknown[]) => ({
+          run: async () => {
+            insert = { sql, bound };
+            return {};
+          },
+          first: async () => null,
+        }),
+      }),
+    };
+    const res = await post({
+      request: new Request("https://formatglasgow.com/api/signal", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+      context: { cloudflare: { env: { DB: db } } },
+    });
+    expect(res.status).toBe(204);
+    return insert;
+  }
+
+  it("stores a valid endPosition, floored, in end_position", async () => {
+    const insert = await insertOf({ ...validPayload, endPosition: 1234.9 });
+    expect(insert?.sql).toMatch(/INSERT INTO plays \(.*end_position\)/);
+    expect(insert?.bound.at(-1)).toBe(1234);
+  });
+
+  it("accepts 0 and the set's own ceiling", async () => {
+    expect((await insertOf({ ...validPayload, endPosition: 0 }))?.bound.at(-1)).toBe(0);
+    expect((await insertOf({ ...validPayload, endPosition: realSetCeiling }))?.bound.at(-1)).toBe(
+      realSetCeiling,
+    );
+  });
+
+  it.each([
+    ["negative", -1],
+    ["past the set's ceiling", realSetCeiling + 1],
+    ["a string", "1234"],
+    ["null", null],
+  ])("records the play with NULL when endPosition is %s", async (_label, endPosition) => {
+    const insert = await insertOf({ ...validPayload, endPosition });
+    expect(insert).not.toBeNull();
+    expect(insert?.bound.at(-1)).toBeNull();
+    expect(insert?.bound[0]).toBe(realSetId);
+  });
+
+  it("records the play with NULL when an older client sends no endPosition", async () => {
+    const { endPosition: _dropped, ...older } = validPayload;
+    const insert = await insertOf(older);
+    expect(insert).not.toBeNull();
+    expect(insert?.bound.at(-1)).toBeNull();
   });
 });

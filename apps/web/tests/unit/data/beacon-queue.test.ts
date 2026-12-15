@@ -30,6 +30,7 @@ const payload = {
   listenedSeconds: 45,
   isOffline: true,
   sessionId: "test-session-id",
+  endPosition: 1830,
 };
 
 afterEach(async () => {
