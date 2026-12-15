@@ -87,6 +87,13 @@ while IFS= read -r raw; do
   if printf '%s' "$g" | grep -qE '^git +commit( |$).*--author'; then
     block "git commit --author changes authorship. Commits use the repo owner's git config."
   fi
+  # Quoted text (a commit message) is dropped first, so a message that
+  # mentions the flag still commits.
+  if printf '%s' "$g" | grep -qE '^git +commit( |$)' &&
+    printf '%s' "$g" | sed -E "s/\"[^\"]*\"//g; s/'[^']*'//g" |
+    grep -qE '[[:space:]](--no-verify|-[a-zA-Z]*n[a-zA-Z]*)([[:space:]]|$)'; then
+    block "git commit --no-verify / -n skips the lefthook pre-commit hook (Biome on the staged files). Commit without it and fix what the hook reports."
+  fi
   if printf '%s' "$g" | grep -qE '^git +config( |$).*user\.' &&
     ! printf '%s' "$g" | grep -qE '^git +config +(--get +)?user\.(name|email)$'; then
     block "git config user.* changes authorship. Read it with \`git config user.email\`; never set it."
