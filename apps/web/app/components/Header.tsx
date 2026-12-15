@@ -24,20 +24,31 @@ export function Header() {
   // the logo would otherwise sit under the clock / notch — the same reason
   // FullPlayer's header pads by env(safe-area-inset-top). Where the inset is
   // 0 (browser tabs, Android, Playwright) the max() is a no-op.
+  //
+  // The logo box is cropped to the wordmark's ink so that centring the box
+  // centres the letters. wordmark.png is 1500×1500 with the ink at x 260–1239,
+  // y 684–815; the translate moves that corner to the box's top-left, and the
+  // box is the ink's size at the image's rendered width (65.33% × 8.8% of it).
+  // max-w-none matters: Tailwind's preflight caps every img at max-width 100%,
+  // which would shrink the image to the box and break the crop. The Link
+  // keeps the header's original 40px / 44px height so nothing below moves.
   return (
     <header
       className="flex items-center justify-center px-6 md:px-0 pt-[max(var(--fit-header-pt),calc(env(safe-area-inset-top)_+_8px))] mb-(--fit-header-mb) sm:pt-10 sm:mb-12 sm:justify-between max-w-2xl mx-auto w-full"
       style={{ opacity: visible ? 1 : 0, transition: "opacity 5s ease-out" }}
       suppressHydrationWarning
     >
-      <Link to="/" className="hover:opacity-70 transition-opacity shrink-0 pl-18 sm:pl-0">
-        <div className="overflow-hidden w-[280px] h-[40px] sm:w-[310px] sm:h-[44px] bg-black">
+      <Link
+        to="/"
+        className="block h-[40px] sm:h-[44px] hover:opacity-70 transition-opacity shrink-0"
+      >
+        <div className="overflow-hidden w-[183px] h-[25px] sm:w-[203px] sm:h-[28px] bg-black">
           <img
             src="/wordmark.png"
             alt="Form:at"
             fetchPriority="high"
             decoding="sync"
-            className="w-[430px] sm:w-[475px] -translate-x-[17.32%] -translate-y-[45.6%] mix-blend-screen"
+            className="max-w-none w-[280px] sm:w-[310px] -translate-x-[17.32%] -translate-y-[45.6%] mix-blend-screen"
           />
         </div>
       </Link>
