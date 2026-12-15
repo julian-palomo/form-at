@@ -12,7 +12,7 @@ Running list of feature/functional improvements. Tick off as we ship.
   - `?t=<seconds>` URL support: `/sets/<id>?t=1234` jumps to that moment on play.
   - Custom `ShareModal` opened from the set detail page (`[ share_set ]`) and from share icons on each set card. Options: `copy_link`, `copy @ MM:SS` (when this set is playing past 3s), `whatsapp`, `twitter`, `telegram`, `email`.
   - `Toast` system (slides up/down) confirms successful copy.
-  - Later: small share icon in the player bar so listeners can share without leaving the audio.
+  - On phones, the full player has the same share button (`ShareSetButton` in `components/player/FullPlayer.tsx`), so listeners share without leaving the audio. The desktop player bar (`DesktopPlayer.tsx`) has none yet.
 
 - [x] **#3 — Continue listening card on home**
   We already persist `nowPlayingId` + `positions`. Surface a top card on `/` that resumes the last set in one tap when those are present.
@@ -21,12 +21,13 @@ Running list of feature/functional improvements. Tick off as we ship.
   On the home page's night layout (#15) there is no play button: listening starts from `/sets` while a night's tickets are on sale.
 
 - [x] **#4 — Add to calendar on events**
-  `AddToCalendarButton` builds an RFC 5545 `.ics` (TZID=Europe/London) from `event.date / runtime / venue` and triggers a download. Shown on upcoming events only. Util: `apps/web/app/utils/ics.ts`.
+  `AddToCalendarButton` builds an RFC 5545 `.ics` (TZID=Europe/London) from `event.date / runtime / venue` for Apple Calendar, with Google and Outlook links beside it. Shown on upcoming events only. Util: `apps/web/app/utils/ics.ts`.
 
 ## Medium lift, high engagement
 
 - [ ] **#5 — Tracklist / chapters on set pages**
   Add `tracks: [{ time, artist, title }]` to `MusicSet`. Render clickable rows that seek to that moment. Industry standard for DJ mixes; big dwell-time boost.
+  Agreed for after 004; tracked in issue #140.
 
 - [ ] **#6 — Sleep timer + speed control**
   Player additions: 15/30/60-min sleep, 0.75x/1x/1.25x speed. Common asks for long mixes.
@@ -35,8 +36,11 @@ Running list of feature/functional improvements. Tick off as we ship.
   One button on `/sets` (and maybe `/`) that picks a random set and plays it. Fits the explore vibe.
 
 - [ ] **#11 — Search/filter input for the sets catalogue**
-  Not needed yet — same revisit trigger PWA_PROGRESS.md already uses for the deferred manage-offline-sets view: earns its place once the catalogue grows past ~10-15 sets, where scanning every card becomes a chore. At today's 4 sets, scanning is still instant. Placeholder so it isn't lost once the next few batches land.
+  Not needed yet — same revisit trigger PWA_PROGRESS.md already uses for the deferred manage-offline-sets view: earns its place once the catalogue grows past ~10-15 sets, where scanning every card becomes a chore. The catalogue has 10 sets (`packages/data/src/sets.generated.ts`) and 13 once the 004 sets are up, so the trigger has arrived: tracked in issue #141, which rethinks `/sets` as a whole.
   **Context update (2026-08-04):** this threshold used to require someone manually running a migration/seed script to add a set. Now that `apps/admin` has a self-serve upload form (PR4, 2026-07), adding a set is a few form fields and a click — the same trigger condition arrives much sooner than when this was written, on whatever cadence Julian actually uploads at rather than an engineering-effort-gated one.
+
+- [ ] **#17 — Motion and sound in the web app**
+  Explore motion and sound, inspired by julianpalomo.dev. Tracked in issue #145.
 
 - [x] **#12 — Archive Cloudflare RUM data into D1 before it degrades** *(shipped 2026-08-11)*
   Built as planned below, in four steps: `rum_daily` table, `apps/rum-archiver` (standalone Worker, `crons = ["17 3 * * *"]`), the `visits_history` card, and a pull-only staleness disclosure. Full reasoning — the upsert quality guard, the real-zero-vs-uncovered-day distinction, and the archive/diagnostic cross-validation — is in PWA_PROGRESS.md → *Archiving Cloudflare RUM into D1 before it degrades*. The record below is the pre-build reasoning, kept as history.
@@ -74,12 +78,17 @@ Running list of feature/functional improvements. Tick off as we ship.
 - [x] **#15 — Home page points at the next night**
   While the next night's tickets are on sale the home page is that night: its artwork on the page's black, one line (`sat 5 dec · stereo · 23:00`) and one button, `get_tickets_for_004`, to the event page. A device that holds a ticket gets `your_tickets_for_004` to `/tickets` instead. The rest of the time it is the manifesto and `play_latest`. Under both: `[ community ]` (the WhatsApp community), `[ instagram ]`, `[ install_the_app ]`. The phone's bottom bar reads `tix`. Taps are counted (`home_*_click` in `trackableEvents.ts`).
   - **Dropped, do not re-propose:** `[ bookings ]` on the home page. Promoters reach the collective through other channels, and no one ever wrote to the address unprompted. Also dropped from the night layout after being tried in renders: the manifesto, the play button, the line-up, and section labels such as `next_transmission`, which took space and attention from the one button.
-  - **Open:** what the home shows for a night that is announced but not on sale yet, or sold out (today: the listening layout), and for a night without `homeArt` (today: the line and the button, no image). Events still turn `past` by hand everywhere except the home page.
+  - **Open:** what the home shows for a night that is announced but not on sale yet, or sold out (today: the listening layout), and for a night without `homeArt` (today: the line and the button, no image). Issue #138 tracks it. A night turns `past` on its own once its date has gone (`hasEnded` in `packages/data/src/events.ts`): there is no status to flip by hand.
+
+- [x] **#16 — Ticket sales on the site** *(shipped for 004, epic #95)*
+  A night's tickets are bought on its event page through Stripe Checkout, 1 to 10 per order, with no login and no app needed. Each ticket is a QR kept on the device (the Tickets tab, `/tickets`), and the email sends one link per ticket to the page that draws it; a ticket can be sent to a friend, and anyone can recover their tickets by email. In admin, the sales list (`/tickets`) and the door (`/door`): check-in by QR, and door sales at a fixed door price set on the page. Decisions: `docs/adr/2026-11-08-*.md`; where it lives: `.claude/rules/data-r2-d1.md`, "Tickets".
+  - **Open:** the next night's sales at one fixed price (issue #137); the site's own email addresses and the ticket email's reply-to (issue #139); refunds still by hand in Stripe and D1 (TECH_DEBT.md item 38).
+  - **Decided for 005, not now:** single-use discount codes, and a marketing opt-in at checkout.
 
 - [ ] **#8 — Full PWA (install + share routing + offline + polish)**
   Manifest is already in place. Take Form:at from "web app with a manifest" to a real installable PWA with native-app-quality UX. Four phases.
 
-  **Status (verified against the actual code, 2026-08-04): Phases 1-3 fully shipped. Phase 4 partial** — 1 of 5 items done.
+  **Status (checked against the code, 2026-12-15): Phases 1-3 fully shipped. Phase 4: none of its 5 items is live** — the update notification shipped and was then removed on purpose.
 
   ### Phase 1 — Make it installable ✅ shipped
   - Audit `manifest.json`: `start_url`, `scope`, `display: "standalone"`, `theme_color`, `background_color`, icons (192 + 512 maskable).
@@ -106,7 +115,7 @@ Running list of feature/functional improvements. Tick off as we ship.
   - **Outcome**: train, underground, festival Wi-Fi — saved sets just play.
   - _Confirmed: `sw.ts` precaches the app shell (`workbox-precaching`) and runs a `StaleWhileRevalidate` `artwork-v1` route (caches-as-visited rather than a proactive prefetch-everything pass, but the same offline-availability outcome once a set's been viewed); `SaveForOfflineButton.tsx` + `SaveForOfflineIconButton.tsx` (the latter wired into `SetCard.tsx`'s list rows) cover the button and the list-card download affordance; `beacon-queue.ts`'s `SYNC_TAG` + `sw.ts`'s `sync` listener cover Background Sync replay._
 
-  ### Phase 4 — Polish (partial — 0/5 shipped)
+  ### Phase 4 — Polish (0 of 5 live)
   - [ ] Per-device splash screens (iOS especially). Not found in the codebase.
   - [~] ~~Update notification when a new deploy is live ("new build — tap to reload").~~ **Shipped, then deliberately removed — do not re-propose.** `UpdateToast` interrupted the very session it was meant to protect, and any prompt-or-reload variant reintroduces the mid-playback-cutoff failure it was built to avoid. New builds now activate silently on the next cold start. Full rationale and the accepted trade-off (an indefinitely-open client stays on the old version) in PWA_PROGRESS.md's "SW update flow" section.
   - [ ] iOS heartbeat so the PWA doesn't get evicted by the 14-day storage cleanup. Not found in the codebase.

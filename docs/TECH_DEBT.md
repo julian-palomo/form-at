@@ -6,12 +6,12 @@ Each item is written to be picked up cold — no conversation context required.
 
 ## Status at a glance
 
-- **Launch blockers:** none open (19 resolved 2026-07-06 — audio on cdn.formatglasgow.com)
-- **Open:** 8, 12, 13, 15, 22, 23 (verification debt — a cleared 2026-08-18 except the dropped-connection case, b and c still fully unexercised), 27 (offline click-through has no e2e coverage; needs a production-build Playwright project), 30 (Instagram Story device test — Android fully verified: the full 15s story shares directly, publishes whole, A/V sync and framing intact after Instagram's re-encode; iOS waits on the same device access as 12/23b), 31 (a re-upload at the same R2 URL never reaches a saved offline copy; fixed with versioned upload paths, CDN rules applied, Julz 003 moved; only the manual Android re-upload test remains), 32 (Firefox on Android treated as non-installable until a device shows its home-screen shortcut runs standalone), 33 (home must not scroll on an iPhone when it fits — checked in Chromium emulation only; waits on the same iPhone access as 12/23b/30), 34 (the two `.inputValidator()`s are identity casts), 35 (three mutating admin routes have no auth-rejection test), 36 (admin's CSP has no test), 37 (four silent-failure invariants guarded only by an agent hook, not CI), 39 (the door's QR scanner has only run in jsdom: Pixel test after deploy, iPhone Safari waits on the same access as 12/23b/30/33)
+- **Launch blockers:** none open
+- **Open:** 8, 12, 13, 15, 22, 23 (verification debt — a cleared 2026-08-18 except the dropped-connection case, c verified on the live site 2026-12-15, b waits on the iPhone session, issue #144), 27 (offline click-through has no e2e coverage; needs a production-build Playwright project), 30 (Instagram Story device test — Android fully verified: the full 15s story shares directly, publishes whole, A/V sync and framing intact after Instagram's re-encode; iOS waits on the same device access as 12/23b, issue #144), 31 (a re-upload at the same R2 URL never reaches a saved offline copy; fixed with versioned upload paths, CDN rules applied, Julz 003 moved; only the manual Android re-upload test remains), 32 (Firefox on Android treated as non-installable until a device shows its home-screen shortcut runs standalone), 33 (home must not scroll on an iPhone when it fits — checked in Chromium emulation only; waits on the same iPhone access as 12/23b/30, issue #144), 34 (the two `.inputValidator()`s are identity casts), 35 (three mutating admin routes have no auth-rejection test), 36 (admin's CSP has no test), 37 (four silent-failure invariants guarded only by an agent hook, not CI), 39 (the door's QR scanner has only run in jsdom: Pixel test after deploy, iPhone Safari waits on the same access as 12/23b/30/33, issue #144)
 - **Deferred, recorded rather than done:** 24 (DJ/event data model still static while sets are in D1), 25 (no-cross-app-imports unenforced), 26 (`PWA_PROGRESS.md` too large to be readable), 38 (ticket sales: refunds by hand in Stripe + D1)
 - **Invalid:** 1 (2026-07-22 — premise was wrong, not stale: both flagged functions are load-bearing behind a live multi-provider calendar picker; do not delete, see item for the full re-verification)
 - **Deferred:** 14 (Brandon Lee Vear `.mp3.mp3` — R2 has no rename op, cosmetic, no re-visit condition); 16 (orphan artwork prune, coupled — waits for the deferred manage-offline-sets view, real trigger is ~10-15 sets in the catalogue, not a calendar date; see item for why that arrives faster now)
-- **Resolved:** 2 (2026-07-22 — knip.json config + parallel CI job; see item for a correction to its own original plan), 3 (2026-07-23 — `__root.tsx` split into `fontCSS.ts` / `HydrateStore.tsx` / `rootHead.ts`), 4 (2026-07-23 — beacon queue + Background Sync, with a page-side fallback for Safari/Firefox), 6 (2026-06-28, `10811a4`), 7 (2026-07-02, `d2bbc36` — offline.html redesign, stamped during the 2026-07-06 docs cleanup), 9 (2026-06-29, `e2b5f57`), 10 (2026-06-29, `da90a12`), 11 (fully resolved 2026-07-01 — initial fix `718ead3` 2026-06-27, same-track branch closed 2026-07-01), 17 (2026-07-02 — gate proven intact via SW-preview experiments; observed bytes were HTTP cache / element buffer, not IDB; silent-blocked-tap toast fixed), 18 (2026-07-02 — not reproducible on current build; all three offline nav modes verified against the SW preview), 5 (absorbed into 19's verification — CORS re-checked on the custom domain 2026-07-06: preflight GET/HEAD + range, ACAO *, Content-Length exposed), 19 (2026-07-06 — audio on cdn.formatglasgow.com, host centralized in `@form-at/data/sets` since item 21's sweep, IDB force-re-download migration in reconcileFromIdb), 20 (2026-07-31 — superseded by the admin dashboard shipping and then moving to its own app, apps/admin), 21 (2026-08-04 — import sweep to `@form-at/data`, four shim files reduced to two deleted + two trimmed to their genuinely-local code)
+- **Resolved:** 2 (2026-07-22 — knip.json config + parallel CI job; see item for a correction to its own original plan), 3 (2026-07-23 — `__root.tsx` split into `fontCSS.ts` / `HydrateStore.tsx` / `rootHead.ts`), 4 (2026-07-23 — beacon queue + Background Sync, with a page-side fallback for Safari/Firefox), 6 (2026-06-28, `10811a4`), 7 (2026-07-02, `d2bbc36` — offline.html redesign, stamped during the 2026-07-06 docs cleanup), 9 (2026-06-29, `e2b5f57`), 10 (2026-06-29, `da90a12`), 11 (fully resolved 2026-07-01 — initial fix `718ead3` 2026-06-27, same-track branch closed 2026-07-01), 17 (2026-07-02 — gate proven intact via SW-preview experiments; observed bytes were HTTP cache / element buffer, not IDB; silent-blocked-tap toast fixed), 18 (2026-07-02 — not reproducible on current build; all three offline nav modes verified against the SW preview), 5 (absorbed into 19's verification — CORS re-checked on the custom domain 2026-07-06: preflight GET/HEAD + range, ACAO *, Content-Length exposed), 19 (2026-07-06 — audio on cdn.formatglasgow.com, host centralized in `@form-at/data/sets` since item 21's sweep, IDB force-re-download migration in reconcileFromIdb), 20 (2026-07-31 — superseded by the admin dashboard shipping and then moving to its own app, apps/admin), 21 (2026-08-04 — import sweep to `@form-at/data`, four shim files reduced to two deleted + two trimmed to their genuinely-local code), 28 (2026-09-23 — play segments capped by the track's own duration, PR #62), 29 (2026-09-09 — a third monitoring signal for a source that stays empty, PR #58)
 
 Resolved items keep their original section in place with a `✅ Resolved` stamp at the top, so the historical context (cause + fix path) stays readable. Search for `✅ Resolved` to skip to / past them.
 
@@ -401,6 +401,8 @@ Residual ambiguity: `new Blob([Uint8Array])` may alias or copy at the engine's d
 - Silent `unhandledrejection` from `startDownload` with no `failed` state transition.
 
 If any of those reproduce, the mitigation is to stream chunks directly into IDB (one IDB `put` per chunk into a parallel chunk store), reassembling at SW-handler read time. Significant complexity (~+100 lines, chunk reassembly in the handler, schema migration). Defer until empirically required.
+
+Issue #144 is the session planned for that, with a borrowed iPhone.
 
 **Don't act prematurely:** the preallocation already eliminates the obvious double-allocation. Adding chunk-store complexity without measured iOS evidence would trade real maintenance burden for a hypothetical fix.
 
@@ -975,6 +977,14 @@ neither needs new code. For c, the next deploy that includes the now-real
 exist and the `/sets` page loads the fast `<picture>` path instead of the
 4.5MB fallback.
 
+**✅ c verified 2026-12-15.** The live `/sets` page serves the `<picture>`
+path for every uploaded set: its HTML has `<source type="image/avif"
+srcSet="/images/uploads/set-003-unreal-640.avif 640w,
+/images/uploads/set-003-unreal-1080.avif 1080w">` and the WebP pair, and the
+same for the other 003 uploads, and `/images/uploads/set-003-unreal-640.avif`
+answers 200 `image/avif`. **b is still open:** it waits on the iPhone session
+of issue #144.
+
 ---
 
 ## 24. DJs and events are static arrays while sets are in D1
@@ -996,6 +1006,11 @@ longer tells the operator to go hand-edit `djs.ts` for a new upload's DJ
 link) but is NOT the migration below — no D1 table, no admin CRUD route, no
 photo upload change. The debt itself (a new DJ/event profile needs a deploy)
 is unchanged.
+
+**2026-12-15 update:** events no longer carry a hand-set status: a night is
+past once its date has gone (`hasEnded` in `packages/data/src/events.ts`).
+That removes one hand edit per night; adding a night, its lineup or a DJ still
+needs a code edit and a deploy.
 
 **Cost of finishing it** (this is why it's deferred, not done): a `djs` table
 plus migration; a committed snapshot and generator, because the app is
@@ -1041,7 +1056,8 @@ word gets softened.
 
 ## 26. `PWA_PROGRESS.md` has outgrown being readable
 
-4,006 lines in one file. It was a good idea — a decision log recording what was
+A 4,006-line file when this was written; 4,528 lines by 2026-12-15, now at
+`docs/PWA_PROGRESS.md`. It was a good idea — a decision log recording what was
 tried and **rejected**, not just what shipped — and it is genuinely the most
 useful document here for anyone resuming cold. But past a few thousand lines it
 stops functioning as a document: true and important facts inside it become
@@ -1092,6 +1108,12 @@ test.
 shared across all of it, and one test doesn't justify a second build in CI.
 
 ## 28. Play-tracking segments could exceed the track's own duration — plus what the counting fix couldn't do
+
+**✅ Resolved 2026-09-23.** All three were found in production D1 data. a is
+capped; b is fixed going forward only (the operator's own browsers stop
+sending, past rows are left as they are); c's fix, the ceiling derived from the
+track's duration (`maxListenedSecondsForDuration`,
+`apps/web/app/utils/playTracking.ts`), merged in PR #62 on 2026-09-23.
 
 Two findings from auditing real production `plays` data, after fixing the
 segment-vs-play counting confusion (see `session_id` in `schema.sql`).
@@ -1160,6 +1182,12 @@ longer the primary defense).
 Both parts confirmed against real production D1 data, not assumed.
 
 ## 29. Monitoring had two correct signals and still missed a month-long outage — a third, unenumerated state
+
+**✅ Resolved 2026-09-09.** The third signal,
+`RumHistory.consecutiveEmptySuccessfulRuns`
+(`apps/admin/app/data/rum-history.ts`), merged in PR #58 on 2026-09-09. The
+root cause below was confirmed in the Cloudflare dashboard; nothing here
+records the new warning firing on a real outage.
 
 **The generalisable lesson, which matters more than the specific fix below.**
 `lastRunAt` and `lastSuccessAt` (`apps/admin/app/data/rum-history.ts`,
@@ -1388,7 +1416,7 @@ own MediaRecorder mime list (the spike's copy-report).
   the `AudioContext` path records audio at all and whether the silent switch
   mutes the recording (PR 3b sets `navigator.audioSession.type = "playback"`
   for the recording, unverified). Waits on the same iPhone access as items 12
-  and 23b. **It also needs an in-app way to set `?story=on` first**: the iOS
+  and 23b (issue #144). **It also needs an in-app way to set `?story=on` first**: the iOS
   home-screen app has no URL bar, is believed not to share storage with
   Safari, and links from other apps open in Safari, so the Android route
   (set it in a browser tab) shouldn't work there.
@@ -1576,7 +1604,7 @@ dots, and that nothing hides behind the mini player. The night layout
 (the home page while a night's tickets are on sale) is sized the same way,
 through `--fit-night-art`, and has the same gap: measured in headless
 Chromium at 375×667 and 375×740 only. Waits on the same
-iPhone access as items 12, 23b and 30.
+iPhone access as items 12, 23b and 30 (issue #144).
 
 ## 34. The two `.inputValidator()`s are identity casts, not validation
 
@@ -1656,7 +1684,7 @@ Door sales (`+1 cash` / `+1 card`) need signal. A tap that doesn't reach the
 server shows "not saved, tap again" and leaves the counts as they were; nothing
 queues it on the phone, so it is lost unless someone taps again. Sales recorded
 while trying the page before the night are real rows: clear them with
-`DELETE FROM door_sales WHERE event_id = 'format-004'` before doors open.
+`DELETE FROM door_sales WHERE event_id = '<the night's event id>'` before that night's doors open.
 
 The sales list (`apps/admin/app/routes/tickets.tsx`) has no CSV download. Its
 rows need the same cell escaping as the door CSV
@@ -1679,10 +1707,10 @@ jsQR. Nothing has used a real camera yet.
   blocks the camera (the app sets none) and whether the CSP lets the
   `srcObject` stream play.
 - **iPhone Safari:** not tested; waits on the same iPhone access as items 12,
-  23b, 30 and 33.
+  23b, 30 and 33 (issue #144).
 - **Lazy import:** `DoorScanner`'s `lazy(() => import(...))` in `DoorList.tsx`
   isn't among the imports item 37's hook checks.
 
 ---
 
-_Last updated: 2026-11-08_
+_Last updated: 2026-12-15_
