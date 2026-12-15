@@ -5,7 +5,7 @@ import { useStore } from "~/store";
 
 // Never flatten either of these into a static import. A static import still
 // renders fine; the only symptom is a bigger main bundle, with no test
-// failing. Same rule as apps/admin's TrendChart (CLAUDE.md §1).
+// failing. Same rule as apps/admin's TrendChart (AGENTS.md §1).
 //   - The picker pulls in the MP3 excerpt reader (and, next, the renderer,
 //     spectrum and recorder), for a feature few visitors open.
 //   - The gate reuses SaveGateModal and InstallInstructions, which otherwise

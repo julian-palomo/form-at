@@ -1,7 +1,7 @@
 // Generates `peaks-fine.bin` for every catalogued set that has no fine peaks
 // yet, and PRINTS the commands that would publish them: one R2 upload and one
 // D1 UPDATE per set, then the snapshot regeneration. It runs none of them —
-// R2 and D1 writes are the repo owner's to run (CLAUDE.md §2), so the output
+// R2 and D1 writes are the repo owner's to run (AGENTS.md §2), so the output
 // is something to read, check, then paste.
 //
 // Usage: pnpm -C apps/web backfill-fine-peaks [--out dir] [--only id,id]

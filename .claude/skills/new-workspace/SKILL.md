@@ -19,7 +19,7 @@ workspace is **added**, these are part of the work, not follow-up.
    operational surface does.
 2. **Root `README.md`:** its structure block and its documentation table, the two
    places an outside reader learns the workspace exists.
-3. **`CLAUDE.md`:** the workspace table at the top, plus §4's map if there's a
+3. **`AGENTS.md`:** the workspace table at the top, plus §4's map if there's a
    new area to edit.
 4. **`.claude/rules/`:** extend the `paths:` of the rule that applies, or add a
    rule file if the workspace has its own silent-failure rules.

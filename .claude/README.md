@@ -10,7 +10,7 @@ code.claude.com/docs.
 
 | Piece | Where | Loads |
 |---|---|---|
-| Project instructions | `CLAUDE.md` (repo root) | At the start of every session, in full. Kept short on purpose. |
+| Project instructions | `AGENTS.md` (repo root), imported by `CLAUDE.md` | At the start of every session, in full. Kept short on purpose. |
 | Your private instructions | `CLAUDE.local.md` (repo root, gitignored) | At the start of every session, after `CLAUDE.md`. |
 | Your instructions for every project | `~/.claude/CLAUDE.md` | At the start of every session, in every repo. (You don't have one.) |
 | Rules | `.claude/rules/*.md` | A rule with a `paths:` list loads the first time Claude reads or edits a matching file; without `paths:` it would load at start. All of ours have `paths:`. |
@@ -24,7 +24,8 @@ code.claude.com/docs.
 
 | File | What it does | When it runs | How you trigger it |
 |---|---|---|---|
-| `CLAUDE.md` | One line per hard constraint, the git workflow, checks, commands, doc map | Every session | Automatic |
+| `AGENTS.md` | One line per hard constraint, the git workflow, checks, commands, doc map; the same text for every coding agent | Every session | Automatic, through `CLAUDE.md` |
+| `CLAUDE.md` | One line, `@AGENTS.md`: Claude Code reads `CLAUDE.md`, and the import pulls in `AGENTS.md`. Never add a rule here | Every session | Automatic |
 | `rules/offline-and-service-worker.md` | Purge flag pair, no skipWaiting, never rebuild the audio Request, SW build | Touching sw.ts, offlineSlice, catalogueSlice, offline-audio, vite.config | Automatic |
 | `rules/web-app.md` | Server entry, player, nav, analytics, beacon CSP, store slices, API route shape | Touching apps/web server, routes, store, hooks, player | Automatic |
 | `rules/admin-security-and-metrics.md` | Host guard, verifyAccessJwt, CSP, null-not-0, metric naming, RUM, markers | Touching anything in apps/admin | Automatic |
@@ -42,7 +43,7 @@ code.claude.com/docs.
 | `skills/add-dj/` | djs.ts, photo pipeline, lineup, checks | Adding a DJ | `/add-dj` |
 | `skills/add-event/` | events.ts entry, flyer, sample data | Adding or updating an event | `/add-event` |
 | `skills/d1-migration/` | Prints one-at-a-time ALTER + PRAGMA commands for you to run | Schema changes | `/d1-migration` only (Claude can't start it) |
-| `skills/new-workspace/` | README, root README, CLAUDE.md table, tooling for a new workspace or script | Adding one | `/new-workspace` |
+| `skills/new-workspace/` | README, root README, AGENTS.md table, tooling for a new workspace or script | Adding one | `/new-workspace` |
 | `agents/plan-reviewer.md` | Reads a plan against its issue, the code and the docs it cites (it can read the web), checks its words against `GLOSSARY.md`, changes and runs nothing, answers `APPROVED`, `CHANGES` or `OWNER` (Opus) | Step 4 of implement-issue, on every plan | `/implement-issue <N>` |
 | `agents/constraint-reviewer.md` | Reads the diff against §1 and the rules, reports `file:line` findings (Sonnet) | When you say yes at handoff | "run the constraint reviewer" |
 | `agents/docs-truth-checker.md` | Finds doc sentences the diff made false (Haiku, skips CLAUDE.md) | When you say yes at handoff | "run the docs truth checker" |
@@ -126,7 +127,7 @@ to that PR (Claude Code links them when Claude opens the PR).
 | must never happen, even if Claude forgets | a hook (`hooks/`), plus a test in `hooks/tests/` |
 | applies to one area of the code | the rule file for that area, or a new rule with `paths:` |
 | is a multi-step procedure you repeat | a skill |
-| applies everywhere and fits in one line | `CLAUDE.md` |
+| applies everywhere and fits in one line | `AGENTS.md` |
 | is about you, your machine or your accounts, in this repo | `CLAUDE.local.md` |
 | is about you, in every repo | `~/.claude/CLAUDE.md` |
 
@@ -187,7 +188,7 @@ Exit 2 = blocked (reason on stderr), exit 0 with JSON = ask, exit 0 and nothing
 
 ## Troubleshooting
 
-- **What instructions loaded?** `/memory` lists the CLAUDE.md files and rules
+- **What instructions loaded?** `/memory` lists the CLAUDE.md files (with `AGENTS.md` imported) and rules
   in play. `/context` shows what fills the window and how big each piece is.
 - **Did my settings load?** `/status` shows the setting sources. `claude doctor`
   lists entries it rejected.
