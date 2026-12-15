@@ -157,8 +157,8 @@ pnpm test       # unit tests, all workspaces
 `pnpm verify` runs both, without fixing, plus knip and the hook tests: what CI
 checks short of the build and e2e. It needs the `routeTree.gen.ts` files that
 `pnpm dev` generates.
-Every commit runs `biome check --write` on the staged files (lefthook,
-`lefthook.yml`); never skip it with `--no-verify`.
+Every commit runs `biome check --write` on its staged Biome files (lefthook,
+`lefthook.yml`); never skip it (`--no-verify`, `-n`, `LEFTHOOK=0`).
 Add `pnpm knip` when exports or dependencies changed. `pnpm test:e2e` and
 `pnpm build` take minutes: run them when the change touches routes, the player,
 the service worker or CI, and ask first. Report failures with output, and say
