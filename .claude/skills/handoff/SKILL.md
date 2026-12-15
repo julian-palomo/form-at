@@ -77,6 +77,9 @@ pnpm dump-diff
 - `constraint-reviewer` — checks the diff against AGENTS.md §1 and `.claude/rules/`.
 - `docs-truth-checker` — finds doc sentences the diff made false.
 
+`dump-diff` misses untracked files: name any that belong to the task in the
+prompt to both reviewers, so they read them; stray files stay out.
+
 Check each finding against the code. A real one is fixed, step 1's checks run
 again on what changed, and the fix gets its own commit. A finding that isn't
 real is dismissed with one line saying why. After fix commits, `pnpm dump-diff`
@@ -84,6 +87,10 @@ and both reviewers run once more, so the fixes are reviewed too; what that
 second round finds is fixed or reported in the summary, with no third round.
 If a reviewer fails to answer, the summary says so: a run with no answer is
 not a review (`docs/adr/2026-12-15-every-diff-is-reviewed.md`).
+
+A commit made after this handoff (leftover task files at `/ship-pr`, changes
+asked for at `/visual-review`, a CI fix, a fix after the PR's review) goes
+through `/handoff` again, so it is reviewed too.
 
 ## 6. Summary
 

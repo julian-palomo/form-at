@@ -14,7 +14,8 @@ them.
 
 On the five PRs of 15 Dec 2026 that ran them (#149, #150, #151, #154, #155),
 they found something real every time: stale docs, a hook that passed on empty
-input, false positives in a guard. Each was fixed before the PR opened.
+input, false positives in a guard. Each was fixed before the PR opened; each
+PR body's "Tests" section lists what they found.
 
 ## Decision
 
@@ -26,6 +27,8 @@ input, false positives in a guard. Each was fixed before the PR opened.
   is fixed or reported; there is no third round.
 - **The summary and the PR body say** what each reviewer found and what was
   done.
+- **Later commits go through `/handoff` again**: leftover files at `/ship-pr`,
+  changes asked for at `/visual-review`, CI fixes and review fixes.
 
 ## Alternatives considered
 
