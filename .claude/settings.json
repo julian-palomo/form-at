@@ -77,6 +77,8 @@
       "Bash(pnpm lint *)",
       "Bash(pnpm tsc *)",
       "Bash(pnpm dump-diff *)",
+      "Bash(mkdir -p .plan-review)",
+      "Bash(cp * .plan-review/plan.md)",
       "Bash(bash .claude/hooks/tests/run.sh)",
       "Bash(bash .claude/skills/implement-issue/wait-for-reply.sh *)"
     ]

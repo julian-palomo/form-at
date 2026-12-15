@@ -31,4 +31,9 @@ Closes #N. Part of #M.
 
 - Device / iOS / production, and what was checked instead (e.g. screenshots at
   375px in headless Chromium).
+
+## What this practises
+
+- The concept the issue's "What this practises" names, and one sentence on how
+  it was applied here.
 ```

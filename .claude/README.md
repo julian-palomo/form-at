@@ -15,7 +15,7 @@ code.claude.com/docs.
 | Your instructions for every project | `~/.claude/CLAUDE.md` | At the start of every session, in every repo. (You don't have one.) |
 | Rules | `.claude/rules/*.md` | A rule with a `paths:` list loads the first time Claude reads or edits a matching file; without `paths:` it would load at start. All of ours have `paths:`. |
 | Skills | `.claude/skills/<name>/SKILL.md` | Only the one-line `description` at start. The full text loads when you type `/<name>`, or when Claude decides the task matches the description. |
-| Subagents | `.claude/agents/*.md` | Never on their own here. A subagent runs in its own context, on its own model, and reports back. |
+| Subagents | `.claude/agents/*.md` | Only when a skill or you start one: `/implement-issue` runs the plan reviewer on every plan; the other two run when you say yes at handoff. A subagent runs in its own context, on its own model, and reports back. |
 | Hooks | `.claude/hooks/*.sh`, wired in `settings.json` | Run by Claude Code itself on every matching tool call. Claude can't skip or argue with them. |
 | Settings | `.claude/settings.json` (committed), `.claude/settings.local.json` (yours, gitignored) | Read at start and reloaded when they change: permissions, hooks, attribution. |
 | MCP servers | `.mcp.json` (repo root) | Connected at start after you approve them once; only their tool names sit in context until a tool is used. |
@@ -35,7 +35,7 @@ code.claude.com/docs.
 | `rules/tests.md` | One vitest major, standalone vitest config, test layout | Touching tests or test configs | Automatic |
 | `rules/ci.md` | Playwright cache keys, CI jobs, deploy gating | Touching .github/workflows | Automatic |
 | `rules/comments.md` | The comment register | Touching any code file | Automatic |
-| `skills/implement-issue/` | Reads the issue and its epic, branches, posts the plan on the issue and waits for your OK (`wait-for-reply.sh`), implements, hands off, ships with `Closes #N`, applies the review | Working from a GitHub issue | `/implement-issue <N>` |
+| `skills/implement-issue/` | Reads the issue and its epic, branches, posts the plan on the issue, has the plan reviewer review it, waits for your OK when the plan is yours (`wait-for-reply.sh`), implements, hands off, ships with `Closes #N`, applies the review | Working from a GitHub issue | `/implement-issue <N>` |
 | `skills/handoff/` | Checks, docs test, branch check, stage by name, commit, change summary | End of a task | `/handoff` (or Claude, when work is done) |
 | `skills/ship-pr/` | Identity check, push, `gh pr create`, CI report, never merge | After handoff | `/ship-pr` |
 | `skills/visual-review/` | Design pass, 375px renders to `~/Downloads/<topic>/`, wait for your ok | Visual work, before ship-pr | `/visual-review` |
@@ -43,12 +43,14 @@ code.claude.com/docs.
 | `skills/add-event/` | events.ts entry, flyer, sample data | Adding or updating an event | `/add-event` |
 | `skills/d1-migration/` | Prints one-at-a-time ALTER + PRAGMA commands for you to run | Schema changes | `/d1-migration` only (Claude can't start it) |
 | `skills/new-workspace/` | README, root README, CLAUDE.md table, tooling for a new workspace or script | Adding one | `/new-workspace` |
+| `agents/plan-reviewer.md` | Reads a plan against its issue, the code and the docs it cites (it can read the web), changes and runs nothing, answers `APPROVED`, `CHANGES` or `OWNER` (Opus) | Step 4 of implement-issue, on every plan | `/implement-issue <N>` |
 | `agents/constraint-reviewer.md` | Reads the diff against §1 and the rules, reports `file:line` findings (Sonnet) | When you say yes at handoff | "run the constraint reviewer" |
 | `agents/docs-truth-checker.md` | Finds doc sentences the diff made false (Haiku, skips CLAUDE.md) | When you say yes at handoff | "run the docs truth checker" |
 | `hooks/guard-bash.sh` | Blocks stash, `add -A`, amend, rebase, force-push, push to main, merge and auto-merge (`gh pr merge`, the API), attribution (including a Claude session link), authorship changes (`--author`, `-c user.*`, `GIT_AUTHOR_*`), deleting server.ts, `d1 --file --remote`; asks before builds, e2e, wrangler writes, `git restore` | Before every Bash command | Automatic |
 | `hooks/format-on-edit.sh` | `biome check --write` on the edited file | After every edit | Automatic |
 | `hooks/check-invariants.sh` | Greps protected files for the silent-failure invariants, any file for Stripe-shaped keys, and any source file for invisible characters | After every edit | Automatic |
 | `hooks/tests/` | 128 cases for the three hooks; CI runs them too (`hooks` job) | When a hook changes | `bash .claude/hooks/tests/run.sh` |
+| `../.github/ISSUE_TEMPLATE/task.md` | The sections every issue has: Goal, Context, Workspace, Out of scope, Requirements, Done when, Plan review, What this practises | When you open an issue on GitHub | "New issue" → Task |
 | `settings.json` | Permissions (deny/ask/allow), the hooks, `attribution` set to nothing | Always | Automatic |
 | `../.mcp.json` | Cloudflare's documentation MCP server (read-only docs, no account access) | Always, once approved | `/mcp` to see it |
 | `../.worktreeinclude` | Gitignored files copied into every new worktree: `CLAUDE.local.md`, `settings.local.json`, the apps' `.env` files, `routeTree.gen.ts` | When a worktree is created | `claude --worktree <name>` |
@@ -58,10 +60,30 @@ code.claude.com/docs.
 1. **Explore.** Ask Claude to look around; it reads code and the matching rules load.
 2. **Plan.** Shift+Tab until the mode says plan; Claude proposes and edits nothing until you approve.
 3. **Code.** Approve the plan; Claude implements on a new `feat/` / `fix/` / `chore/` branch.
-   From a GitHub issue, `/implement-issue <N>` does steps 1 to 6 in one go, posting the plan on the issue and waiting for your OK there or here.
+   From a GitHub issue, `/implement-issue <N>` does steps 1 to 6 in one go, posting the plan on the issue, having it reviewed, and waiting for your OK there or here when the plan is yours (see below).
 4. **`/handoff`.** Checks, docs, commit, change summary (complex parts in English and Spanish).
 5. **`/visual-review`** for anything visible: renders land in `~/Downloads/<topic>/`; you approve or ask for changes.
 6. **`/ship-pr`.** Push, PR, CI report. You review and squash-merge.
+
+## How a plan gets its OK
+
+The session posts its plan on the issue, then starts the plan reviewer in a
+fresh context: it didn't write the plan, so it reads it without the author's
+reasons for liking it. Its answer is posted on the issue too, so the trail is
+public.
+
+- `APPROVED` starts the work, with no wait for you.
+- `CHANGES` sends the plan back: twice at most when the reviewer can approve
+  it, once when the plan is yours.
+- `OWNER` means the review found nothing left to fix and the plan waits for
+  you: the issue said `owner`, or the plan touches dependencies, `schema.sql`
+  or D1, tickets or Stripe, the service worker or offline audio, admin's
+  security, Cloudflare, CI or `.claude/`.
+
+The reviewer reads the web, so it checks the versions and documentation a plan
+cites. It can't run anything, so it lists what only a run can show under
+"Needs a run". Why it works this way:
+`docs/adr/2026-12-15-every-plan-is-reviewed.md`.
 
 ## Working in parallel
 
