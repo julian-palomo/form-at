@@ -7,11 +7,11 @@ Each item is written to be picked up cold — no conversation context required.
 ## Status at a glance
 
 - **Launch blockers:** none open
-- **Open:** 8, 12, 13, 15, 22, 23 (verification debt — a cleared 2026-08-18 except the dropped-connection case, c verified on the live site 2026-12-15, b waits on the iPhone session, issue #144), 27 (offline click-through has no e2e coverage; needs a production-build Playwright project), 30 (Instagram Story device test — Android fully verified: the full 15s story shares directly, publishes whole, A/V sync and framing intact after Instagram's re-encode; iOS waits on the same device access as 12/23b, issue #144), 31 (a re-upload at the same R2 URL never reaches a saved offline copy; fixed with versioned upload paths, CDN rules applied, Julz 003 moved; only the manual Android re-upload test remains), 32 (Firefox on Android treated as non-installable until a device shows its home-screen shortcut runs standalone), 33 (home must not scroll on an iPhone when it fits — checked in Chromium emulation only; waits on the same iPhone access as 12/23b/30, issue #144), 34 (the two `.inputValidator()`s are identity casts), 35 (three mutating admin routes have no auth-rejection test), 36 (admin's CSP has no test), 37 (four silent-failure invariants guarded only by an agent hook, not CI), 39 (the door's QR scanner has only run in jsdom: Pixel test after deploy, iPhone Safari waits on the same access as 12/23b/30/33, issue #144)
+- **Open:** 8, 12, 13, 15, 22, 23 (verification debt — a cleared 2026-08-18 except the dropped-connection case, c verified on the live site 2026-12-15, b waits on the iPhone session, issue #144), 27 (offline click-through has no e2e coverage; needs a production-build Playwright project), 30 (Instagram Story device test — Android fully verified: the full 15s story shares directly, publishes whole, A/V sync and framing intact after Instagram's re-encode; iOS waits on the same device access as 12/23b, issue #144), 31 (a re-upload at the same R2 URL never reaches a saved offline copy; fixed with versioned upload paths, CDN rules applied, Julz 003 moved; only the manual Android re-upload test remains), 32 (Firefox on Android treated as non-installable until a device shows its home-screen shortcut runs standalone), 33 (home must not scroll on an iPhone when it fits — checked in Chromium emulation only; waits on the same iPhone access as 12/23b/30, issue #144), 35 (three mutating admin routes have no auth-rejection test), 36 (admin's CSP has no test), 37 (admin's lazy imports and `verifyAccessJwt` calls guarded only by an agent hook, not CI; apps/web's half resolved 2026-12-15), 39 (the door's QR scanner: Android verified at 004, iPhone Safari waits on the same access as 12/23b/30/33, issue #144)
 - **Deferred, recorded rather than done:** 24 (DJ/event data model still static while sets are in D1), 25 (no-cross-app-imports unenforced), 26 (`PWA_PROGRESS.md` too large to be readable), 38 (ticket sales: refunds by hand in Stripe + D1)
 - **Invalid:** 1 (2026-07-22 — premise was wrong, not stale: both flagged functions are load-bearing behind a live multi-provider calendar picker; do not delete, see item for the full re-verification)
 - **Deferred:** 14 (Brandon Lee Vear `.mp3.mp3` — R2 has no rename op, cosmetic, no re-visit condition); 16 (orphan artwork prune, coupled — waits for the deferred manage-offline-sets view, real trigger is ~10-15 sets in the catalogue, not a calendar date; see item for why that arrives faster now)
-- **Resolved:** 2 (2026-07-22 — knip.json config + parallel CI job; see item for a correction to its own original plan), 3 (2026-07-23 — `__root.tsx` split into `fontCSS.ts` / `HydrateStore.tsx` / `rootHead.ts`), 4 (2026-07-23 — beacon queue + Background Sync, with a page-side fallback for Safari/Firefox), 6 (2026-06-28, `10811a4`), 7 (2026-07-02, `d2bbc36` — offline.html redesign, stamped during the 2026-07-06 docs cleanup), 9 (2026-06-29, `e2b5f57`), 10 (2026-06-29, `da90a12`), 11 (fully resolved 2026-07-01 — initial fix `718ead3` 2026-06-27, same-track branch closed 2026-07-01), 17 (2026-07-02 — gate proven intact via SW-preview experiments; observed bytes were HTTP cache / element buffer, not IDB; silent-blocked-tap toast fixed), 18 (2026-07-02 — not reproducible on current build; all three offline nav modes verified against the SW preview), 5 (absorbed into 19's verification — CORS re-checked on the custom domain 2026-07-06: preflight GET/HEAD + range, ACAO *, Content-Length exposed), 19 (2026-07-06 — audio on cdn.formatglasgow.com, host centralized in `@form-at/data/sets` since item 21's sweep, IDB force-re-download migration in reconcileFromIdb), 20 (2026-07-31 — superseded by the admin dashboard shipping and then moving to its own app, apps/admin), 21 (2026-08-04 — import sweep to `@form-at/data`, four shim files reduced to two deleted + two trimmed to their genuinely-local code), 28 (2026-09-23 — play segments capped by the track's own duration, PR #62), 29 (2026-09-09 — a third monitoring signal for a source that stays empty, PR #58)
+- **Resolved:** 2 (2026-07-22 — knip.json config + parallel CI job; see item for a correction to its own original plan), 3 (2026-07-23 — `__root.tsx` split into `fontCSS.ts` / `HydrateStore.tsx` / `rootHead.ts`), 4 (2026-07-23 — beacon queue + Background Sync, with a page-side fallback for Safari/Firefox), 6 (2026-06-28, `10811a4`), 7 (2026-07-02, `d2bbc36` — offline.html redesign, stamped during the 2026-07-06 docs cleanup), 9 (2026-06-29, `e2b5f57`), 10 (2026-06-29, `da90a12`), 11 (fully resolved 2026-07-01 — initial fix `718ead3` 2026-06-27, same-track branch closed 2026-07-01), 17 (2026-07-02 — gate proven intact via SW-preview experiments; observed bytes were HTTP cache / element buffer, not IDB; silent-blocked-tap toast fixed), 18 (2026-07-02 — not reproducible on current build; all three offline nav modes verified against the SW preview), 5 (absorbed into 19's verification — CORS re-checked on the custom domain 2026-07-06: preflight GET/HEAD + range, ACAO *, Content-Length exposed), 19 (2026-07-06 — audio on cdn.formatglasgow.com, host centralized in `@form-at/data/sets` since item 21's sweep, IDB force-re-download migration in reconcileFromIdb), 20 (2026-07-31 — superseded by the admin dashboard shipping and then moving to its own app, apps/admin), 21 (2026-08-04 — import sweep to `@form-at/data`, four shim files reduced to two deleted + two trimmed to their genuinely-local code), 28 (2026-09-23 — play segments capped by the track's own duration, PR #62), 29 (2026-09-09 — a third monitoring signal for a source that stays empty, PR #58), 34 (2026-12-15 — both set-id validators narrow `unknown` with `parseSetId`)
 
 Resolved items keep their original section in place with a `✅ Resolved` stamp at the top, so the historical context (cause + fix path) stays readable. Search for `✅ Resolved` to skip to / past them.
 
@@ -1608,7 +1608,15 @@ iPhone access as items 12, 23b and 30 (issue #144).
 
 ## 34. The two `.inputValidator()`s are identity casts, not validation
 
-**Status: open, not blocking.** `fetchSetForDetailPage`
+**✅ Resolved 2026-12-15.** Both chain `parseSetId` (`packages/data/src/r2Keys.ts`),
+which throws unless the input is a string `isValidSetId` accepts. Its cases are
+in `packages/data/tests/unit/r2Keys.test.ts`; that each function uses it is a
+source check (`createServerFn` can't run in a unit test) in
+`apps/web/tests/unit/invariants/sourceInvariants.test.ts` and
+`packages/data/tests/unit/set-stats.test.ts`. Every caller already catches, so an
+id of another shape ends on the not-found page, as an unknown id did.
+
+**Was: open, not blocking.** `fetchSetForDetailPage`
 (`apps/web/app/data/sets.ts:93`) and `fetchSetStats`
 (`packages/data/src/set-stats.ts:62`) chain an identity function as their
 validator — `.inputValidator((id: string) => id)`.
@@ -1648,18 +1656,23 @@ path needs the TanStack Start Vite plugin's virtual module).
 assert both directives on it, plus that `static.cloudflareinsights.com` stays
 absent (`apps/admin/README.md`'s CSP section).
 
-## 37. Four silent-failure invariants are guarded only by an agent hook
+## 37. Admin's silent-failure invariants are guarded only by an agent hook
 
-**Status: open, not blocking.** `.claude/hooks/check-invariants.sh` greps a
-protected file after an agent edits it. It never runs for a human edit or in CI.
-Each of these is cheap as a vitest that reads the source file:
+**Status: open, not blocking; apps/web's half resolved 2026-12-15.**
+`.claude/hooks/check-invariants.sh` greps a protected file after an agent edits
+it. It never runs for a human edit or in CI.
 
-- `apps/web/app/sw.ts` contains no `skipWaiting(`.
-- `apps/web/app/styles/global.css` keeps `@source "../../../../packages/ui/src"`.
-- The four lazy imports stay lazy: `StoryVideoFlow` and `StoryInstallGate` in
-  `StoryFlowHost.tsx`, `DjStorySheet` in `DjStoryHost.tsx`, `TrendChartInner` in
-  `TrendChart.tsx` (a source match on `lazy(() => import(`; a chunk-graph check on
-  the build would be stronger and slower).
+apps/web's invariants are now vitest source checks, each also run on a broken
+copy of its file (`apps/web/tests/unit/invariants/sourceInvariants.test.ts`): no
+`skipWaiting(` in `sw.ts`, the `@source` line in `global.css`, and the lazy
+imports of `StoryVideoFlow`, `StoryInstallGate`, `DjStorySheet`, `TicketQr` and
+`Celebration`. Their cases are gone from the hook. A chunk-graph check on the
+build would be stronger and slower than a source match.
+
+Not yet in CI, in `apps/admin`, cheap as the same kind of test:
+
+- `TrendChartInner` in `TrendChart.tsx` and `DoorScanner` in `DoorList.tsx`
+  stay lazy (the hook checks only `TrendChart`).
 - Every mutating admin route imports and calls `verifyAccessJwt` (item 35 is the
   behavioural version).
 
@@ -1696,20 +1709,18 @@ change that needs it elsewhere moves `csvCell` into a shared `utils/csv.ts`.
 
 ## 39. [VERIFICATION DEBT] The door's QR scanner has only run in jsdom
 
-**Status: open, before Sat 5 Dec.** `components/DoorScanner.tsx` and
+**Status: open for iPhone Safari only.** `components/DoorScanner.tsx` and
 `utils/useQrCamera.ts` in `apps/admin` are covered by unit tests with the
 camera stubbed, and a test draws real tokens with `uqr` and decodes them with
-jsQR. Nothing has used a real camera yet.
+jsQR.
 
-- **Pixel (Android Chrome):** against `admin.formatglasgow.com` once deployed, a
-  test-mode ticket's QR should read IN once, then ALREADY USED. The same run
-  shows whether anything at Cloudflare's edge sends a `Permissions-Policy` that
-  blocks the camera (the app sets none) and whether the CSP lets the
-  `srcObject` stream play.
+- **Android (Chrome): ✅ done 2026-12-15.** At 004 the scanner read every
+  ticket on an Android phone over the venue's wifi (the repo owner). So nothing
+  at Cloudflare's edge blocks the camera and the CSP lets the stream play there.
 - **iPhone Safari:** not tested; waits on the same iPhone access as items 12,
   23b, 30 and 33 (issue #144).
 - **Lazy import:** `DoorScanner`'s `lazy(() => import(...))` in `DoorList.tsx`
-  isn't among the imports item 37's hook checks.
+  has no check yet: item 37 lists it.
 
 ---
 
