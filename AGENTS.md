@@ -150,8 +150,10 @@ You commit, push and open the PR; the repo owner reviews and squash-merges.
 - **Never merge** (`gh pr merge`). Before building on something said to be merged,
   check `gh pr view`.
 - Commit messages: short, lowercase, imperative ("add …", "fix …").
-- `/handoff` runs the checks and writes the summary; `/ship-pr` pushes and opens
-  the PR. Visual work waits for approved renders (`/visual-review`) first.
+- `/handoff` runs the checks and the two diff reviewers, and writes the
+  summary; `/ship-pr` pushes and opens the PR. Any later commit (leftover
+  files, a CI fix, a fix after review) goes through `/handoff` again. Visual
+  work waits for approved renders (`/visual-review`) first.
 
 **Cloudflare resources** (Pages, D1, R2, Access, secrets) are provisioned by the
 repo owner. Read-only wrangler is fine; anything that writes is theirs to run.

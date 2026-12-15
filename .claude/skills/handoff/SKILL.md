@@ -1,6 +1,6 @@
 ---
 name: handoff
-description: Close out a finished unit of work in form-at — run the checks, apply the "leave the docs true" test, stage by name, commit, and write the change summary. Use when an implementation is done, before /ship-pr.
+description: Close out a finished unit of work in form-at — run the checks, apply the "leave the docs true" test, stage by name, commit, run the two diff reviewers, and write the change summary. Use when an implementation is done, before /ship-pr.
 ---
 
 # Handoff
@@ -64,19 +64,36 @@ git commit -m "<short lowercase imperative subject>"
 No `Co-Authored-By`, no "Generated with", no attribution of any kind. Several
 commits are fine when the work splits into reviewable steps.
 
-## 5. Offer the reviewers
+## 5. Run the reviewers
 
-Offer, don't start, the two read-only subagents. They read `.diff-dump/`, so run
-`pnpm dump-diff` first if the tree changed:
+Every handoff runs the two read-only subagents, on a fresh dump that includes
+the commit. Start both at once: they are independent. Never skip them because
+their answer can be guessed.
+
+```bash
+pnpm dump-diff
+```
 
 - `constraint-reviewer` — checks the diff against AGENTS.md §1 and `.claude/rules/`.
 - `docs-truth-checker` — finds doc sentences the diff made false.
 
+Check each finding against the code. A real one is fixed, step 1's checks run
+again on what changed, and the fix gets its own commit. A finding that isn't
+real is dismissed with one line saying why. After fix commits, `pnpm dump-diff`
+and both reviewers run once more, so the fixes are reviewed too; what that
+second round finds is fixed or reported in the summary, with no third round.
+If a reviewer fails to answer, the summary says so: a run with no answer is
+not a review (`docs/adr/2026-12-15-every-diff-is-reviewed.md`).
+
+A commit made after this handoff (leftover task files at `/ship-pr`, changes
+asked for at `/visual-review`, a CI fix, a fix after the PR's review) goes
+through `/handoff` again, so it is reviewed too.
+
 ## 6. Summary
 
 End with the change summary from [summary-template.md](summary-template.md):
-file-by-file changes, checks run and not run, what wasn't verified, the complex
-parts in English then Spanish, the merge danger, what the work practises, and
-what's needed from the repo owner. Then
-`/ship-pr`, unless this is visual work still waiting for approved renders
-(`/visual-review`).
+file-by-file changes, checks run and not run, what each diff reviewer found and
+what was done, what wasn't verified, the complex parts in English then Spanish,
+the merge danger, what the work practises, and what's needed from the repo
+owner. Then `/ship-pr` (or `git push` when the PR is already open), unless this
+is visual work still waiting for approved renders (`/visual-review`).

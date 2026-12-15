@@ -1,6 +1,6 @@
 ---
 name: constraint-reviewer
-description: Read-only review of the form-at branch diff against AGENTS.md's hard constraints and the .claude/rules/ files. Run only when the user explicitly asks (the handoff skill offers it). Expects `pnpm dump-diff` to have written .diff-dump/.
+description: Read-only review of the form-at branch diff against AGENTS.md's hard constraints and the .claude/rules/ files. Run by the handoff skill on every handoff, and on request. Expects `pnpm dump-diff` to have written .diff-dump/.
 tools: Read, Grep, Glob
 model: sonnet
 color: red

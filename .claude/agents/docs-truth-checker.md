@@ -1,6 +1,6 @@
 ---
 name: docs-truth-checker
-description: Read-only check of which form-at doc sentences the branch diff made false or incomplete. Run only when the user explicitly asks (the handoff skill offers it). Expects `pnpm dump-diff` to have written .diff-dump/.
+description: Read-only check of which form-at doc sentences the branch diff made false or incomplete. Run by the handoff skill on every handoff, and on request. Expects `pnpm dump-diff` to have written .diff-dump/.
 tools: Read, Grep, Glob
 model: haiku
 omitClaudeMd: true
