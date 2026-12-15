@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   readAudioDuration,
   readFinePeaksFile,
+  readMp3Encoding,
   validateArtworkFile,
   validatePeaksFile,
 } from "~/utils/validateUpload";
@@ -193,5 +194,55 @@ describe("readAudioDuration", () => {
     capture.get().dispatchEvent(new Event("error"));
 
     await expect(promise).rejects.toThrow("AUDIO_BLOCKED_BY_CSP");
+  });
+});
+
+describe("readMp3Encoding", () => {
+  // MPEG-1 Layer III, 320kbps, 48kHz: a 960-byte frame. LAME writes its
+  // Info/Xing tag at byte 36 of the first frame.
+  const HEADER_320_48 = [0xff, 0xfb, 0xe4, 0x64];
+  const FRAME_BYTES = 960;
+
+  function firstFrame(tag?: string): Uint8Array {
+    const frame = new Uint8Array(FRAME_BYTES);
+    frame.set(HEADER_320_48, 0);
+    if (tag)
+      frame.set(
+        Array.from(tag, (c) => c.charCodeAt(0)),
+        36,
+      );
+    return frame;
+  }
+
+  // An ID3v2 header declaring `size` bytes of tag body (syncsafe).
+  function id3(size: number): Uint8Array {
+    const tag = new Uint8Array(10 + size);
+    tag.set([0x49, 0x44, 0x33, 4, 0, 0], 0);
+    tag.set([(size >> 21) & 0x7f, (size >> 14) & 0x7f, (size >> 7) & 0x7f, size & 0x7f], 6);
+    return tag;
+  }
+
+  const mp3 = (...parts: Uint8Array[]) => new File(parts, "set.mp3", { type: "audio/mpeg" });
+
+  it("reads LAME's Info tag as cbr", async () => {
+    expect(await readMp3Encoding(mp3(firstFrame("Info"), firstFrame()))).toBe("cbr");
+  });
+
+  it("reads a Xing or VBRI tag as vbr", async () => {
+    expect(await readMp3Encoding(mp3(firstFrame("Xing"), firstFrame()))).toBe("vbr");
+    expect(await readMp3Encoding(mp3(firstFrame("VBRI"), firstFrame()))).toBe("vbr");
+  });
+
+  it("reads a file with no tag as unknown", async () => {
+    expect(await readMp3Encoding(mp3(firstFrame(), firstFrame()))).toBe("unknown");
+  });
+
+  it("finds the first frame after an ID3 tag", async () => {
+    expect(await readMp3Encoding(mp3(id3(3000), firstFrame("Info"), firstFrame()))).toBe("cbr");
+  });
+
+  it("says not-mp3 when no frame starts where the audio should", async () => {
+    const notAudio = new File(["not an mp3 at all"], "set.mp3", { type: "audio/mpeg" });
+    expect(await readMp3Encoding(notAudio)).toBe("not-mp3");
   });
 });

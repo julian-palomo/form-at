@@ -1,16 +1,18 @@
+import {
+  type Mp3Layout,
+  detectEncoding,
+  id3TagEnd,
+  parseFrameHeader,
+  readMp3Layout,
+} from "@form-at/data/mp3Header";
 import { describe, expect, it, vi } from "vitest";
 import {
   Mp3ExcerptError,
-  type Mp3Layout,
   type RangeFetch,
-  detectEncoding,
   excerptByteRange,
   fetchExcerpt,
   findFrameSync,
-  id3TagEnd,
-  parseFrameHeader,
   rangeFetcher,
-  readMp3Layout,
 } from "~/utils/storyVideo/mp3Excerpt";
 
 // MPEG-1 Layer III, 320kbps, 48kHz, no padding — every catalogue set's frame

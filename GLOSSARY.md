@@ -65,6 +65,12 @@ _Avoid_: waveform data, amplitudes.
 `sets/{id}/{version}/`, never overwritten.\
 _Avoid_: revision, build.
 
+**CBR**: Constant bitrate: an MP3 whose frames all have the same length,
+marked by LAME's `Info` tag. A Story finds its slice of a set by byte
+offset, so it can only be made from a CBR set; `master-set process` writes
+CBR, and the upload form warns about any other file.\
+_Avoid_: fixed bitrate, constant rate.
+
 ## Sharing
 
 **Story**: The Instagram Story video the app makes from a slice of a set
