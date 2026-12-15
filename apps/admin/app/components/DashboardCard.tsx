@@ -7,7 +7,7 @@ interface DashboardCardProps {
 }
 
 // Sharp edges, not `rounded-card` — this is structural chrome (a metric
-// group container), not a tappable content surface, per CLAUDE.md's
+// group container), not a tappable content surface, per AGENTS.md's
 // rounded-corner rule.
 export function DashboardCard({ className, children }: DashboardCardProps) {
   return (

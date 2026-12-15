@@ -12,7 +12,7 @@ import type { PushPayload } from "@form-at/data/webPush";
 // `timestamp` are all absent from BOTH lib.dom.d.ts and lib.webworker.d.ts
 // (absent from the installed typescript package, though MDN documents all four
 // as real, shipped options). Extended locally rather
-// than reaching for `any`, per CLAUDE.md's "unknown + narrowing, no any"
+// than reaching for `any`, per AGENTS.md's "unknown + narrowing, no any"
 // rule — structural typing means this widened object still satisfies
 // `showNotification`'s narrower `NotificationOptions` parameter with no cast.
 export type PushNotificationOptions = NotificationOptions & {

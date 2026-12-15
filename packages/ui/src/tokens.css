@@ -15,7 +15,7 @@
   --animate-pulse-glow: pulse-glow 2s ease-in-out infinite;
   --animate-border-pulse: border-pulse 2s ease-in-out infinite;
   /* Single radius token for tappable content surfaces. Subtle by design —
-     anything bigger reads generic-modern. See CLAUDE.md "Edges" rule. */
+     anything bigger reads generic-modern. See AGENTS.md "Edges" rule. */
   --radius-card: 4px;
 }
 
