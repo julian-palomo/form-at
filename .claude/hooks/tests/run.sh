@@ -2,6 +2,8 @@
 # Runs the hook test tables: guard-bash.cases against guard-bash.sh, plus
 # fixtures for check-invariants.sh and format-on-edit.sh. Prints one line per
 # failure and a summary; exits 1 if anything failed.
+# Needs jq: the harness builds each hook's input with it, whichever parser
+# the hook itself uses.
 # Usage: bash .claude/hooks/tests/run.sh
 
 set -u

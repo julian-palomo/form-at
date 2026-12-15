@@ -52,7 +52,7 @@ code.claude.com/docs.
 | `hooks/check-invariants.sh` | Greps protected files for the silent-failure invariants, any file for Stripe-shaped keys, and any source file for invisible characters | After every edit | Automatic |
 | `hooks/tests/` | 227 checks for the three hooks: the guard-bash table with jq and again with node, fixtures for the edit hooks, and the fail-closed cases (no parser, input that isn't JSON); CI runs them too (`hooks` job), and so does `pnpm verify` | When a hook changes | `bash .claude/hooks/tests/run.sh` |
 | `../.github/ISSUE_TEMPLATE/task.md` | The sections every issue has: Goal, Context, Workspace, Out of scope, Requirements, Done when, Plan review, What this practises | When you open an issue on GitHub | "New issue" → Task |
-| `settings.json` | Permissions (deny/ask/allow, including no reading `.env`, `.env.local`, `.env.*.local`, `.dev.vars*` in any folder), the hooks, `attribution` set to nothing | Always | Automatic |
+| `settings.json` | Permissions (deny/ask/allow, including no reading `.env`, `.env.local`, `.env.*.local`, `.dev.vars*` in any folder with the file tools; a Bash `cat` isn't covered), the hooks, `attribution` set to nothing | Always | Automatic |
 | `../.mcp.json` | Cloudflare's documentation MCP server (read-only docs, no account access) | Always, once approved | `/mcp` to see it |
 | `../.worktreeinclude` | Gitignored files copied into every new worktree: `CLAUDE.local.md`, `settings.local.json`, the apps' `.env` files, `routeTree.gen.ts` | When a worktree is created | `claude --worktree <name>` |
 

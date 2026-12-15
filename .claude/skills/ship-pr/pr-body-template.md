@@ -25,7 +25,7 @@ Closes #N. Part of #M.
 ## Tests
 
 - New or changed tests, what each asserts.
-- `pnpm check`, `pnpm test` pass. (Plus anything else run.)
+- `pnpm verify` passes (Biome, tsc, knip, unit tests, hook tests). (Plus anything else run.)
 
 ## Not verified
 

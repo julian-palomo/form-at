@@ -10,7 +10,8 @@
 #
 # This is a guard against mistakes, not a security boundary: a command built
 # to dodge these patterns will. Test it with .claude/hooks/tests/run.sh.
-# macOS: BSD sed/grep, no `timeout`; jq is /usr/bin/jq.
+# macOS: BSD sed/grep, no `timeout`. The input is read through lib.sh (jq,
+# or node when jq is missing).
 
 set -u
 . "$(dirname "$0")/lib.sh"
