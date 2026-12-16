@@ -1,5 +1,7 @@
 # Motion durations come from budgets, live in tokens, and nothing loops forever
 
+Partly superseded by `2026-12-16-motion-feedback.md`: a tapped page change now has a 90 ms leave and a block rise in place of the plain 220 ms fade.
+
 - **Status:** Accepted
 - **Date:** 2026-12-16
 
