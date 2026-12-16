@@ -129,7 +129,7 @@ export function OverviewPage({ overview }: { overview: Overview | null }) {
             sample data
           </span>
         )}
-        <div className="flex items-center gap-3 sm:ml-auto">
+        <div className="flex w-full items-center justify-between gap-3 sm:ml-auto sm:w-auto">
           <p className="text-xs text-grey/70">
             last 4 weeks against the 4 before · {fmtDay(period.startDay)} to {fmtDay(period.endDay)}
           </p>

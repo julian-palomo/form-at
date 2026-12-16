@@ -17,7 +17,7 @@ export function GranularitySwitch({
     <div
       role="group"
       aria-label="bars per"
-      className="inline-flex overflow-hidden rounded-card border border-grey/20"
+      className="inline-flex shrink-0 overflow-hidden rounded-card border border-grey/20"
     >
       {OPTIONS.map((option) => (
         <button

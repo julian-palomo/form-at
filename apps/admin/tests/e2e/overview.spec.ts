@@ -53,6 +53,10 @@ test.describe("admin overview", () => {
       const sideways = () =>
         page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(await sideways()).toBeLessThanOrEqual(0);
+      const switchBox = await page.getByRole("group", { name: "bars per" }).boundingBox();
+      if (!switchBox) throw new Error("weeks/days switch not rendered");
+      expect(switchBox.x).toBeGreaterThanOrEqual(0);
+      expect(switchBox.x + switchBox.width).toBeLessThanOrEqual(width);
       await page.getByRole("button", { name: "days", exact: true }).click();
       expect(await sideways()).toBeLessThanOrEqual(0);
     });
