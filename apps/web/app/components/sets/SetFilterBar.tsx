@@ -1,6 +1,6 @@
 import type { DJ } from "@form-at/data/djs";
 import type { Event } from "@form-at/data/events";
-import { Button, Label, cn } from "@form-at/ui";
+import { Button, Label, cn, usePress } from "@form-at/ui";
 import { motion } from "@form-at/ui/tokens";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Image } from "~/components/Image";
@@ -53,6 +53,7 @@ export function SetFilterBar({
   onClear,
 }: Props) {
   const stuck = useStuck();
+  const savedPress = usePress<HTMLButtonElement>(0.96);
   const flip = (which: FilterPanel) => onPanel(panel === which ? null : which);
   const countLabel =
     matchCount === null ? "" : `${matchCount} ${matchCount === 1 ? "set" : "sets"}`;
@@ -60,7 +61,9 @@ export function SetFilterBar({
   return (
     <>
       <div ref={stuck.sentinel} aria-hidden="true" />
+      {/* data-pinned: PageLeave leaves it out of the leaving page's copy. */}
       <div
+        data-pinned
         className={cn(
           "sticky top-[env(safe-area-inset-top)] -mx-6 px-6 md:mx-0 md:px-0 pt-3 pb-2 mb-6 bg-black",
           Z.pinnedFilters,
@@ -138,7 +141,13 @@ export function SetFilterBar({
             </Button>
           )}
           {saved === false && (
-            <button type="button" className={toggle} onClick={() => onSaved(true)}>
+            <button
+              type="button"
+              ref={savedPress.ref}
+              {...savedPress.props}
+              className={toggle}
+              onClick={() => onSaved(true)}
+            >
               saved
             </button>
           )}
@@ -207,8 +216,16 @@ function PanelToggle({
   open,
   onClick,
 }: { label: string; open: boolean; onClick: () => void }) {
+  const press = usePress<HTMLButtonElement>(0.96);
   return (
-    <button type="button" className={toggle} aria-expanded={open} onClick={onClick}>
+    <button
+      type="button"
+      ref={press.ref}
+      {...press.props}
+      className={toggle}
+      aria-expanded={open}
+      onClick={onClick}
+    >
       {label}{" "}
       <span className="text-gold" aria-hidden="true">
         {open ? "▴" : "▾"}
@@ -266,9 +283,12 @@ function ChoiceGroup({ label, children }: { label: string; children: ReactNode }
 
 function DjChoice({ dj, onChoose }: { dj: DJ; onChoose: (id: string) => void }) {
   const isResident = dj.type === "resident";
+  const press = usePress<HTMLButtonElement>(0.96);
   return (
     <button
       type="button"
+      ref={press.ref}
+      {...press.props}
       aria-label={dj.name}
       onClick={() => onChoose(dj.id)}
       className="flex flex-col items-center gap-2 w-16 cursor-pointer group"
@@ -291,9 +311,12 @@ function DjChoice({ dj, onChoose }: { dj: DJ; onChoose: (id: string) => void }) 
 }
 
 function NightChoice({ night, onChoose }: { night: Event; onChoose: (id: string) => void }) {
+  const press = usePress<HTMLButtonElement>(0.96);
   return (
     <button
       type="button"
+      ref={press.ref}
+      {...press.props}
       aria-label={night.title}
       onClick={() => onChoose(night.id)}
       className="flex flex-col items-center gap-2 w-16 cursor-pointer group"

@@ -26,9 +26,11 @@ type Props = {
   set: MusicSet;
   index: number;
   underNight?: boolean;
+  /** Card's `entry`: false for a card a search or filter brings in. */
+  entry?: boolean;
 };
 
-export function SetCard({ set, index, underNight = false }: Props) {
+export function SetCard({ set, index, underNight = false, entry = true }: Props) {
   const navigate = useNavigate();
   const playTrack = useStore((s) => s.playTrack);
   const nowPlaying = useStore((s) => s.nowPlaying);
@@ -63,6 +65,7 @@ export function SetCard({ set, index, underNight = false }: Props) {
         </div>
       }
       animationDelay={index}
+      entry={entry}
     >
       {underNight ? (
         <div className="flex flex-col gap-1">

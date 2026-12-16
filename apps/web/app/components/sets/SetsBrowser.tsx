@@ -34,6 +34,12 @@ export function SetsBrowser({ sets }: { sets: MusicSet[] }) {
   const [savedOn, setSavedOn] = useState(false);
   const [panel, setPanel] = useState<FilterPanel | null>(null);
   const [showOlder, setShowOlder] = useState(false);
+  // Cards rise in only with the page: once it has arrived, the cards a
+  // search, a filter or a clear brings in just appear.
+  const [arrived, setArrived] = useState(false);
+  useEffect(() => {
+    setArrived(true);
+  }, []);
 
   // Saved sets exist only in the installed app: a browser tab never reads the
   // offline library, so it is never offered the filter.
@@ -97,7 +103,7 @@ export function SetsBrowser({ sets }: { sets: MusicSet[] }) {
             <ul className="space-y-px">
               {night.sets.map((set, index) => (
                 <li key={set.id}>
-                  <SetCard set={set} index={index} underNight />
+                  <SetCard set={set} index={index} underNight entry={!arrived} />
                 </li>
               ))}
             </ul>
@@ -117,7 +123,7 @@ export function SetsBrowser({ sets }: { sets: MusicSet[] }) {
         <ul className="space-y-px">
           {matching.map((set, index) => (
             <li key={set.id}>
-              <SetCard set={set} index={index} />
+              <SetCard set={set} index={index} entry={!arrived} />
             </li>
           ))}
         </ul>

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { cn } from "../cn";
 import { motion } from "../tokens";
 import { usePress } from "../usePress/usePress";
@@ -27,6 +27,10 @@ interface CardProps {
   className?: string;
   /** Index for staggered animation */
   animationDelay?: number;
+  /** Whether the card rises in when it mounts. Read once, at mount: a list
+   *  that changes under a search passes false for the cards it brings in,
+   *  and the cards already there keep the entry they started with. */
+  entry?: boolean;
   /** Dynamic children for flexible content */
   children?: ReactNode;
   /** Visual treatment — see CardVariant for the catalog. Defaults to `default`. */
@@ -50,6 +54,7 @@ export function Card({
   onClick,
   className,
   animationDelay = 0,
+  entry = true,
   children,
   variant = "default",
   hideImageOnMobile = false,
@@ -59,9 +64,15 @@ export function Card({
   // classes behind motion-safe, so with reduced motion no animation is
   // attached at all; only the delay is inline.
   const entryDelay = `${Math.min(animationDelay * motion.cardStaggerMs, motion.cardStaggerMaxMs)}ms`;
-  const entryClass =
-    variant === "cta" ? "motion-safe:animate-card-in-pulse" : "motion-safe:animate-card-in";
-  const animationStyle = { animationDelay: variant === "cta" ? `${entryDelay}, 0s` : entryDelay };
+  const [playsEntry] = useState(entry);
+  const entryClass = !playsEntry
+    ? null
+    : variant === "cta"
+      ? "motion-safe:animate-card-in-pulse"
+      : "motion-safe:animate-card-in";
+  const animationStyle = !playsEntry
+    ? undefined
+    : { animationDelay: variant === "cta" ? `${entryDelay}, 0s` : entryDelay };
   const press = usePress<HTMLElement>(0.985);
 
   const containerClass = cn(

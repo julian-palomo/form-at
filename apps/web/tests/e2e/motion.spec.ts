@@ -362,3 +362,55 @@ test.describe("wordmark entrance", () => {
     expect(await started()).not.toContain("wordmark-on");
   });
 });
+
+test.describe("the sets page's pinned filters", () => {
+  const search = (page: Page) => page.getByRole("searchbox", { name: /search sets/i });
+  // Scrolls on until the field sits at the top: the list may still be
+  // rendering, and a single scroll could stop short of a page that grows.
+  const scrollUntilPinned = (page: Page) =>
+    expect
+      .poll(async () => {
+        await page.evaluate(() => window.scrollBy(0, 400));
+        return (await search(page).boundingBox())?.y ?? -1;
+      })
+      .toBeLessThan(80);
+
+  test("still pin after the page has risen in", async ({ page, isMobile }) => {
+    await gotoAndHydrate(page, "/");
+    await tapOrClick(navLink(page, "sets"), isMobile);
+    await expect(search(page)).toBeVisible();
+    await expect.poll(() => page.locator("[data-rise]").count()).toBe(0);
+    await scrollUntilPinned(page);
+    await expect(search(page)).toBeInViewport();
+  });
+
+  test("leave no second bar on screen while the old page fades", async ({ page, isMobile }) => {
+    await gotoAndHydrate(page, "/sets");
+    await scrollUntilPinned(page);
+    // Count the search fields on screen every frame while the copy is up.
+    await page.evaluate(() => {
+      const w = window as unknown as { __mostBars: Promise<number> };
+      w.__mostBars = new Promise((resolve) => {
+        let most = 0;
+        let copySeen = false;
+        const frame = () => {
+          const copy = document.querySelector("body > [inert]");
+          if (copy) copySeen = true;
+          const onScreen = [...document.querySelectorAll('input[type="search"]')].filter((el) => {
+            const box = el.getBoundingClientRect();
+            return box.bottom > 0 && box.top < window.innerHeight && box.width > 0;
+          }).length;
+          most = Math.max(most, onScreen);
+          if (copySeen && !copy) resolve(most);
+          else requestAnimationFrame(frame);
+        };
+        requestAnimationFrame(frame);
+      });
+    });
+    await tapOrClick(page.locator("ul li [role='button']").first(), isMobile, { x: 12, y: 12 });
+    const most = await page.evaluate(
+      () => (window as unknown as { __mostBars: Promise<number> }).__mostBars,
+    );
+    expect(most).toBeLessThanOrEqual(1);
+  });
+});

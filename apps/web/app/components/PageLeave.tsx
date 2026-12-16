@@ -36,6 +36,9 @@ export function PageLeave() {
         const copy = document.createElement("div");
         copy.className = main.className;
         for (const child of [...main.cloneNode(true).childNodes]) copy.appendChild(child);
+        // A block pinned to the screen (the sets page's filters) stays out
+        // of the copy: the page's own is still on screen, and two would show.
+        for (const pinned of copy.querySelectorAll("[data-pinned]")) pinned.remove();
         for (const el of copy.querySelectorAll("*")) {
           for (const name of STRIPPED) el.removeAttribute(name);
         }

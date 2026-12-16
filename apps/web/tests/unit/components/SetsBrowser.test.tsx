@@ -248,3 +248,63 @@ describe("SetsBrowser saved filter", () => {
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
   });
 });
+
+describe("SetsBrowser's motion", () => {
+  const entry = "motion-safe:animate-card-in";
+  // A card's surface: the Card inside each list item.
+  const surfaces = () => screen.getAllByRole("listitem").map((li) => li.firstElementChild);
+
+  it("draws the cards it arrives with with their entry", () => {
+    render(<SetsBrowser sets={sets} />);
+    expect(surfaces().every((card) => card?.classList.contains(entry))).toBe(true);
+  });
+
+  it("draws the cards a search brings in without the entry", async () => {
+    const user = userEvent.setup();
+    render(<SetsBrowser sets={sets} />);
+    await user.type(screen.getByRole("searchbox", { name: /search sets/i }), "brandon");
+    const [card] = surfaces();
+    expect(card).not.toHaveClass(entry);
+  });
+
+  it("presses the djs, events and saved toggles", async () => {
+    gate.current = inApp;
+    const user = userEvent.setup();
+    render(<SetsBrowser sets={sets} />);
+    for (const name of ["djs", "events", "saved"]) {
+      const toggle = screen.getByRole("button", { name });
+      await user.pointer({ keys: "[MouseLeft>]", target: toggle });
+      expect(toggle).toHaveAttribute("data-pressed");
+      await user.pointer({ keys: "[/MouseLeft]", target: toggle });
+      expect(toggle).not.toHaveAttribute("data-pressed");
+    }
+  });
+
+  it("ends a DJ photo's press when the finger drags the row sideways", async () => {
+    const user = userEvent.setup();
+    render(<SetsBrowser sets={sets} />);
+    await user.click(screen.getByRole("button", { name: "djs" }));
+    const chip = screen.getByRole("button", { name: "hubey" });
+    await user.pointer({
+      keys: "[MouseLeft>]",
+      target: chip,
+      coords: { clientX: 20, clientY: 10 },
+    });
+    expect(chip).toHaveAttribute("data-pressed");
+    await user.pointer({ target: chip, coords: { clientX: 50, clientY: 10 } });
+    expect(chip).not.toHaveAttribute("data-pressed");
+  });
+
+  it("presses a night's flyer", async () => {
+    const user = userEvent.setup();
+    render(<SetsBrowser sets={sets} />);
+    await user.click(screen.getByRole("button", { name: "events" }));
+    const row = screen.getByRole("group", { name: /filter by event/i });
+    const [flyer] = within(row).getAllByRole("button");
+    if (!flyer) throw new Error("no flyer");
+    await user.pointer({ keys: "[MouseLeft>]", target: flyer });
+    expect(flyer).toHaveAttribute("data-pressed");
+    await user.pointer({ keys: "[/MouseLeft]", target: flyer });
+    expect(flyer).not.toHaveAttribute("data-pressed");
+  });
+});
