@@ -9,8 +9,8 @@ wide a query is — so a live read of last month is an extrapolation with whole
 days missing, and no query can recover the original. Copying each day out while
 it's still exact is the only way to keep an accurate long-run record.
 
-Its output is read by the admin dashboard's `visits_history` card
-(`apps/admin/app/data/rum-history.ts`). Nothing else consumes it.
+Its output is read by the admin's Overview and by the `visits_history` card
+on its People page (`apps/admin/app/data/rum-history.ts`). Nothing else consumes it.
 
 ## Why a standalone Worker and not part of `apps/admin`
 

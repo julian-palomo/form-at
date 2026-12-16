@@ -67,7 +67,7 @@ const LABELLED_KINDS: readonly Milestone["kind"][] = ["event", "launch"];
 const STRIPES_GOLD =
   "bg-[repeating-linear-gradient(45deg,var(--color-gold)_0_3px,transparent_3px_6px)]";
 const STRIPES_GAP =
-  "bg-[repeating-linear-gradient(45deg,rgb(203_203_203/0.18)_0_3px,transparent_3px_6px)]";
+  "bg-[repeating-linear-gradient(45deg,color-mix(in_srgb,var(--color-grey)_18%,transparent)_0_3px,transparent_3px_6px)]";
 
 interface PeriodBarsProps {
   /** Names the chart: "Hours listened each week". */
@@ -177,7 +177,7 @@ export function PeriodBars({
         </div>
         {markers.map((marker) => (
           <div
-            key={`${marker.milestone.date}-${marker.milestone.kind}`}
+            key={`${marker.milestone.date}-${marker.milestone.kind}-${marker.milestone.label}`}
             aria-hidden="true"
             className="pointer-events-none absolute inset-y-0 border-l border-dashed border-white/60"
             style={{ left: `${((marker.bucket + marker.fraction) / bars.length) * 100}%` }}

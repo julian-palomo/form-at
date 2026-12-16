@@ -18,8 +18,8 @@ export interface Milestone {
 export const STATIC_MILESTONES: readonly Milestone[] = [
   // The day the Android launch deployed.
   { date: "2026-10-02", kind: "launch", label: "instagram story launched on android" },
-  // A set started by a tap used to lose its listen when it was left by
-  // tapping another set; from this day every listen is stored.
+  // The first day every listen is stored, a set left by tapping another set
+  // included. Earlier days hold fewer listens than there were.
   { date: "2026-12-16", kind: "launch", label: "listens counted better from here" },
   // Every event in the calendar, past and upcoming, so adding one there is
   // enough to mark it here.

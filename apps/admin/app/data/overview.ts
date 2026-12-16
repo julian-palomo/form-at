@@ -225,7 +225,9 @@ export async function readPushDevices(db: D1Database, now: Date): Promise<PushDe
     )
     .bind(now.getTime() - PUSH_COMPARE_DAYS * DAY_MS)
     .first<{ today: number; earlier: number }>();
-  return { today: row?.today ?? 0, earlier: row?.earlier ?? 0 };
+  // A COUNT always answers one row; none means the read failed, not zero devices.
+  if (!row) throw new Error("push_subscriptions count returned no row");
+  return { today: row.today, earlier: row.earlier };
 }
 
 /** How a night went at the door, as counts: no name or email is selected. */
@@ -243,10 +245,12 @@ export async function readLastNight(db: D1Database, eventId: string): Promise<La
       .first<{ paid: number; checked_in: number }>(),
     readDoorSummary(db, eventId),
   ]);
+  // A COUNT always answers one row; none means the read failed, not zero tickets.
+  if (!tickets) throw new Error("tickets count returned no row");
   return {
     eventId,
-    paid: tickets?.paid ?? 0,
-    checkedIn: tickets?.checked_in ?? 0,
+    paid: tickets.paid,
+    checkedIn: tickets.checked_in,
     door: door ? { cash: door.cash, card: door.card } : null,
   };
 }
@@ -284,7 +288,10 @@ export async function readOverview(db: D1Database, now: Date): Promise<Overview>
       orNull(() => readLastNight(db, DOOR_EVENT_ID)),
       orNull(() => fetchMilestones(db, MILESTONE_WINDOW_DAYS)),
     ]);
-  const mostSaved = setActions?.mostSavedSetId ? getSet(setActions.mostSavedSetId) : undefined;
+  // The catalogue here is the build's copy, so a set uploaded since is not in
+  // it: that set is named by its id, never reported as "no set was saved".
+  const mostSavedId = setActions?.mostSavedSetId ?? null;
+  const mostSaved = mostSavedId ? getSet(mostSavedId) : undefined;
   return {
     period: { startDay: period.startDay, endDay: period.endDay, days: period.days },
     appOpens,
@@ -294,7 +301,7 @@ export async function readOverview(db: D1Database, now: Date): Promise<Overview>
     topSets,
     homeTaps,
     setActions,
-    mostSavedSet: mostSaved ? `${mostSaved.artist} · ${mostSaved.title}` : null,
+    mostSavedSet: mostSaved ? `${mostSaved.artist} · ${mostSaved.title}` : mostSavedId,
     lastNight: lastNight && {
       ...lastNight,
       title: getEvent(lastNight.eventId)?.title ?? lastNight.eventId,

@@ -232,6 +232,11 @@ describe("readOverview", () => {
     expect(overview.isSampleData).toBe(false);
   });
 
+  it("names the most saved set by its id when the catalogue doesn't hold it", async () => {
+    const { db } = fakeD1([["event_type = 'save_click'", [{ set_id: "set-new", n: 4 }]]]);
+    expect((await readOverview(db, NOW)).mostSavedSet).toBe("set-new");
+  });
+
   it("gives the period it read", async () => {
     const { db } = fakeD1([]);
     const overview = await readOverview(db, NOW);

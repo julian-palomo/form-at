@@ -1,7 +1,7 @@
 import { type SetStats, fetchSetStats } from "@form-at/data/set-stats";
 import { PageTitle } from "@form-at/ui";
-// The earlier dashboard's three tabs (usage, growth, sets), kept as they
-// were under People until that section is redesigned. Read-only aggregates;
+// The People section: three tabs (usage, growth, sets) of trend charts and
+// funnels. Read-only aggregates;
 // why there is no in-app authentication here: routes/dashboard.tsx's header.
 import { createFileRoute, defer } from "@tanstack/react-router";
 import { useEffect, useState } from "react";

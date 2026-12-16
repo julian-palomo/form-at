@@ -1,18 +1,14 @@
 import { expect, test } from "@playwright/test";
 import { gotoAndHydrate } from "./_helpers";
 
-// Internal, Cloudflare Access-gated page — see the top-of-file comment in
-// routes/people.tsx for why there's no in-app auth to test around.
+// Internal, Cloudflare Access-gated page: see the top-of-file comment in
+// routes/dashboard.tsx for why there's no in-app auth to test around.
 //
-// Since the sample-data fallback landed (admin-stats.ts's
-// pickStatsForMissingDb), the dev server this suite runs against no longer
-// hits the `!stats` branch at all: with no D1 binding AND no Cloudflare env
-// (plain `vite dev`, which is what Playwright's webServer boots), the loader
-// now returns SAMPLE_ADMIN_DASHBOARD_STATS instead of `null`. That's WHY
-// this suite can finally exercise tabs, the grid, and charts — the earlier
-// comment here (removed) explained the opposite: that tabs were
-// UNREACHABLE from e2e because the dev server could only ever hit the
-// no-data fallback. That reasoning no longer holds.
+// The dev server this suite runs against has no D1 binding and no Cloudflare
+// env (plain `vite dev`, which is what Playwright's webServer boots), so the
+// loader returns SAMPLE_ADMIN_DASHBOARD_STATS (admin-stats.ts's
+// pickStatsForMissingDb), never `null`: the tabs, the grid and the charts
+// all render here.
 test.describe("admin people page", () => {
   test("renders the page title and the sample-data marker", async ({ page }) => {
     await gotoAndHydrate(page, "/people");
