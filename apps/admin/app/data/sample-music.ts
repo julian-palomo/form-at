@@ -78,6 +78,12 @@ export function sampleMusic(now: Date): Music {
       { setId: "s2", name: "t.i.l. · Form:at 002", listens: 7, points: null },
       { setId: "s3", name: "Unreal · Form:at 003", listens: 3, points: null },
     ],
+    // Both add up to the 83 listens of the eight weeks above.
+    listeningTimes: {
+      byWeekday: [7, 6, 8, 9, 13, 18, 22],
+      byHour: [6, 4, 2, 1, 0, 0, 0, 1, 2, 3, 3, 2, 3, 3, 2, 3, 4, 5, 6, 7, 8, 9, 6, 3],
+      listens: 83,
+    },
     milestones: [...STATIC_MILESTONES],
     isSampleData: true,
   };

@@ -9,6 +9,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { assertAdminRole } from "~/utils/accessRole";
 import { UNKNOWN_COUNTRY, countryName } from "~/utils/countryName";
 import { durationToSeconds } from "~/utils/duration";
+import { type ListeningTimes, toListeningTimes } from "~/utils/listeningTimes";
 import type { Milestone } from "~/utils/milestones";
 import { type Period, overviewPeriod } from "~/utils/period";
 import { DISTINCT_PLAYS, fetchMilestones } from "./admin-stats";
@@ -52,6 +53,8 @@ export type Music = {
   setRows: SetRow[] | null;
   countries: CountryShare[] | null;
   curves: SetCurve[] | null;
+  /** When listens of the whole period start, in Glasgow time. */
+  listeningTimes: ListeningTimes | null;
   milestones: Milestone[];
   isSampleData: boolean;
 };
@@ -215,18 +218,43 @@ async function readLeavingCurves(db: D1Database, beforeMs: number): Promise<SetC
   }));
 }
 
+/**
+ * Listens that started in the period, counted by the whole hour (hours since
+ * the epoch) of their earliest segment. The inner query reads every listen:
+ * one that started before the period and has a segment inside it must stay
+ * out, which a filter on the segments could not do.
+ */
+export async function readListeningTimes(
+  db: D1Database,
+  period: Period,
+): Promise<{ hour: number; n: number }[]> {
+  const result = await db
+    .prepare(
+      `SELECT first / 3600000 AS hour, COUNT(*) AS n
+       FROM (SELECT MIN(started_at) AS first FROM plays GROUP BY ${LISTEN_KEY})
+       WHERE first >= ? AND first < ?
+       GROUP BY hour
+       ORDER BY hour`,
+    )
+    .bind(period.startMs, period.endMs)
+    .all<{ hour: number; n: number }>();
+  return result.results;
+}
+
 export async function readMusic(db: D1Database, now: Date): Promise<Music> {
   const period = overviewPeriod(now);
-  const [listening, savedShare, setRows, countries, curves, milestones] = await Promise.all([
-    orNull(() => readDailyListening(db, period)),
-    orNull(() => readSavedShare(db, period)),
-    orNull(() => readSetRows(db, period)),
-    orNull(() => readCountries(db, period)),
-    // Ends are stored only for recent listens, so the curve reads up to now
-    // and not the period, which stops at the last whole week.
-    orNull(() => readLeavingCurves(db, now.getTime())),
-    orNull(() => fetchMilestones(db, MILESTONE_WINDOW_DAYS)),
-  ]);
+  const [listening, savedShare, setRows, countries, curves, listeningTimes, milestones] =
+    await Promise.all([
+      orNull(() => readDailyListening(db, period)),
+      orNull(() => readSavedShare(db, period)),
+      orNull(() => readSetRows(db, period)),
+      orNull(() => readCountries(db, period)),
+      // Ends are stored only for recent listens, so the curve reads up to now
+      // and not the period, which stops at the last whole week.
+      orNull(() => readLeavingCurves(db, now.getTime())),
+      orNull(async () => toListeningTimes(await readListeningTimes(db, period))),
+      orNull(() => fetchMilestones(db, MILESTONE_WINDOW_DAYS)),
+    ]);
   return {
     period: { startDay: period.startDay, endDay: period.endDay, days: period.days },
     listening,
@@ -234,6 +262,7 @@ export async function readMusic(db: D1Database, now: Date): Promise<Music> {
     setRows,
     countries,
     curves,
+    listeningTimes,
     milestones: milestones ?? [],
     isSampleData: false,
   };
