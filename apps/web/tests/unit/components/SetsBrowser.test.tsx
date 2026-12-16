@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SetsBrowser } from "~/components/sets/SetsBrowser";
 import type { SaveGate } from "~/hooks/useSaveGate";
 import { useStore } from "~/store";
+import { NO_SETS_VIEW } from "~/store/uiSlice";
 
 // The sets page below its three figures: the search field, the filters and
 // the list. The DJs and nights are real ones from the catalogue's data, since
@@ -57,6 +58,7 @@ function cardCount(): number {
 beforeEach(() => {
   gate.current = inTab;
   useStore.setState({ nowPlaying: null, isPlaying: false, offlineSets: {} });
+  useStore.getState().setSetsView(NO_SETS_VIEW);
 });
 
 afterEach(() => {
@@ -165,7 +167,7 @@ describe("SetsBrowser filters", () => {
 
     expect(screen.queryByRole("group", { name: /filter by dj/i })).not.toBeInTheDocument();
     const chosen = screen.getByRole("button", { name: /remove filter: hubey/i });
-    expect(chosen).toHaveTextContent("[ hubey × ]");
+    expect(chosen).toHaveTextContent(/^\[ hubey \]$/);
     expect(cardCount()).toBe(3);
     expect(headings()).toEqual([]);
 
@@ -186,7 +188,7 @@ describe("SetsBrowser filters", () => {
     ).toEqual(["003", "SS26", "002", "001"]);
     await user.click(within(row).getByRole("button", { name: "Form:at 002" }));
     expect(screen.getByRole("button", { name: /remove filter: 002/i })).toHaveTextContent(
-      "[ 002 × ]",
+      /^\[ 002 \]$/,
     );
     expect(cardCount()).toBe(2);
 
@@ -241,7 +243,7 @@ describe("SetsBrowser saved filter", () => {
     expect(cardCount()).toBe(1);
     expect(screen.getByRole("status")).toHaveTextContent("1 set");
     const on = screen.getByRole("button", { name: /remove filter: saved/i });
-    expect(on).toHaveTextContent("[ saved × ]");
+    expect(on).toHaveTextContent(/^\[ saved \]$/);
 
     await user.click(on);
     expect(screen.getByRole("button", { name: "saved" })).toBeInTheDocument();
@@ -306,5 +308,188 @@ describe("SetsBrowser's motion", () => {
     expect(flyer).toHaveAttribute("data-pressed");
     await user.pointer({ keys: "[/MouseLeft]", target: flyer });
     expect(flyer).not.toHaveAttribute("data-pressed");
+  });
+});
+
+// jsdom has no `navigator.storage`: each test gives it the estimate it needs,
+// or none.
+function stubStorage(storage: { estimate?: () => Promise<StorageEstimate> } | undefined) {
+  Object.defineProperty(navigator, "storage", { configurable: true, value: storage });
+}
+
+const MB = 1_000_000;
+const threeSaved = {
+  "unreal-003": { status: "saved", bytesTotal: 182 * MB, savedAt: 1 },
+  "hubey-ss": { status: "saved", bytesTotal: 134 * MB, savedAt: 2 },
+  "hubey-001": { status: "saved", bytesTotal: 108 * MB, savedAt: 3 },
+} as const;
+
+async function renderWithSavedChosen() {
+  gate.current = inApp;
+  const user = userEvent.setup();
+  render(<SetsBrowser sets={sets} />);
+  await user.click(screen.getByRole("button", { name: "saved" }));
+  return user;
+}
+
+describe("SetsBrowser space used", () => {
+  afterEach(() => stubStorage(undefined));
+
+  it("shows the sum of the saved sets' bytes, and what the browser says is left", async () => {
+    stubStorage({ estimate: async () => ({ quota: 64_000 * MB, usage: 700 * MB }) });
+    useStore.setState({ offlineSets: threeSaved });
+    await renderWithSavedChosen();
+
+    expect(screen.getByText("424MB on this phone")).toBeInTheDocument();
+    expect(await screen.findByText("about 63.3GB free for more")).toBeInTheDocument();
+    expect(screen.getByTestId("space-bar")).toBeInTheDocument();
+  });
+
+  it("shows no bar and no free line when the estimate fails", async () => {
+    stubStorage({ estimate: () => Promise.reject(new Error("blocked")) });
+    useStore.setState({ offlineSets: threeSaved });
+    await renderWithSavedChosen();
+
+    expect(await screen.findByText("424MB on this phone")).toBeInTheDocument();
+    expect(screen.queryByText(/free for more/)).not.toBeInTheDocument();
+    expect(screen.queryByTestId("space-bar")).not.toBeInTheDocument();
+  });
+
+  it("shows no bar and no free line in a browser without an estimate", async () => {
+    stubStorage({});
+    useStore.setState({ offlineSets: threeSaved });
+    await renderWithSavedChosen();
+
+    expect(screen.getByText("424MB on this phone")).toBeInTheDocument();
+    expect(screen.queryByText(/free for more/)).not.toBeInTheDocument();
+    expect(screen.queryByTestId("space-bar")).not.toBeInTheDocument();
+  });
+
+  it("is not shown until saved is chosen", () => {
+    gate.current = inApp;
+    useStore.setState({ offlineSets: threeSaved });
+    render(<SetsBrowser sets={sets} />);
+    expect(screen.queryByText(/on this phone/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "[ remove all ]" })).not.toBeInTheDocument();
+  });
+
+  it("still describes everything saved when a search narrows the list to nothing", async () => {
+    useStore.setState({ offlineSets: threeSaved });
+    const user = await renderWithSavedChosen();
+    await user.type(screen.getByRole("searchbox"), "brandon");
+
+    expect(screen.getByText("424MB on this phone")).toBeInTheDocument();
+    expect(screen.getByText("no sets match")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "[ remove all ]" })).toBeInTheDocument();
+  });
+});
+
+describe("SetsBrowser remove all", () => {
+  it("asks first, naming how many sets and how much space", async () => {
+    useStore.setState({ offlineSets: threeSaved });
+    const user = await renderWithSavedChosen();
+    await user.click(screen.getByRole("button", { name: "[ remove all ]" }));
+
+    const question = screen.getByRole("dialog", { name: /remove all saved sets/i });
+    expect(question).toHaveTextContent("3 sets");
+    expect(question).toHaveTextContent("424MB");
+  });
+
+  it("removes every saved set on remove_all", async () => {
+    const removeAllSavedSets = vi.fn().mockResolvedValue(undefined);
+    useStore.setState({ offlineSets: threeSaved, removeAllSavedSets });
+    const user = await renderWithSavedChosen();
+    await user.click(screen.getByRole("button", { name: "[ remove all ]" }));
+    await user.click(screen.getByRole("button", { name: "[ remove_all ]" }));
+
+    expect(removeAllSavedSets).toHaveBeenCalledWith(["unreal-003", "hubey-ss", "hubey-001"]);
+  });
+
+  it("removes nothing on keep", async () => {
+    const removeAllSavedSets = vi.fn().mockResolvedValue(undefined);
+    useStore.setState({ offlineSets: threeSaved, removeAllSavedSets });
+    const user = await renderWithSavedChosen();
+    await user.click(screen.getByRole("button", { name: "[ remove all ]" }));
+    await user.click(screen.getByRole("button", { name: "[ keep ]" }));
+
+    expect(removeAllSavedSets).not.toHaveBeenCalled();
+    expect(cardCount()).toBe(3);
+  });
+});
+
+describe("SetsBrowser with saved chosen and nothing saved", () => {
+  it("says nothing is saved and how to save, not that no sets match", async () => {
+    useStore.setState({ offlineSets: {} });
+    await renderWithSavedChosen();
+
+    expect(screen.getByText("nothing saved yet")).toBeInTheDocument();
+    expect(screen.queryByText("no sets match")).not.toBeInTheDocument();
+    expect(screen.queryByText(/on this phone/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "[ remove all ]" })).not.toBeInTheDocument();
+  });
+});
+
+describe("SetsBrowser cards with saved chosen", () => {
+  it("show each set's size and take the list and the figure down when one is removed", async () => {
+    // The real action needs the catalogue's addresses; this stands in for it.
+    const removeOfflineSet = vi.fn(async (setId: string) => {
+      useStore.setState((s) => ({
+        offlineSets: { ...s.offlineSets, [setId]: { status: "not-saved" } },
+      }));
+    });
+    useStore.setState({ offlineSets: threeSaved, removeOfflineSet });
+    const user = await renderWithSavedChosen();
+    expect(screen.getAllByText(/· 182MB/).length).toBeGreaterThan(0);
+
+    await user.click(screen.getByRole("button", { name: /saved offline.*Unreal/i }));
+    await user.click(screen.getByRole("button", { name: "[ remove_from_library ]" }));
+
+    expect(cardCount()).toBe(2);
+    expect(screen.getByText("242MB on this phone")).toBeInTheDocument();
+  });
+
+  it("says so when removing all fails", async () => {
+    const removeAllSavedSets = vi.fn().mockRejectedValue(new Error("idb"));
+    useStore.setState({ offlineSets: threeSaved, removeAllSavedSets, toast: null });
+    const user = await renderWithSavedChosen();
+    await user.click(screen.getByRole("button", { name: "[ remove all ]" }));
+    await user.click(screen.getByRole("button", { name: "[ remove_all ]" }));
+
+    await vi.waitFor(() => expect(useStore.getState().toast).toMatch(/could not remove/));
+  });
+});
+
+describe("SetsBrowser remembers what was chosen", () => {
+  it("keeps the search, the filters and the older nights after leaving the page and coming back", async () => {
+    gate.current = inApp;
+    useStore.setState({ offlineSets: threeSaved });
+    const user = userEvent.setup();
+    const first = render(<SetsBrowser sets={sets} />);
+    await user.click(screen.getByRole("button", { name: /older nights/ }));
+    await user.type(screen.getByRole("searchbox"), "hub");
+    await user.click(screen.getByRole("button", { name: "events" }));
+    await user.click(screen.getByRole("button", { name: "Form:at 001" }));
+    await user.click(screen.getByRole("button", { name: "saved" }));
+    expect(cardCount()).toBe(1);
+    first.unmount();
+
+    render(<SetsBrowser sets={sets} />);
+    expect(screen.getByRole("searchbox")).toHaveValue("hub");
+    expect(screen.getByRole("button", { name: /remove filter: 001/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /remove filter: saved/i })).toBeInTheDocument();
+    expect(cardCount()).toBe(1);
+
+    await user.click(screen.getByRole("button", { name: "[ clear ]" }));
+    expect(headings()).toHaveLength(4);
+  });
+
+  it("comes back with every panel folded", async () => {
+    const user = userEvent.setup();
+    const first = render(<SetsBrowser sets={sets} />);
+    await user.click(screen.getByRole("button", { name: "djs" }));
+    first.unmount();
+
+    render(<SetsBrowser sets={sets} />);
+    expect(screen.queryByRole("group", { name: /filter by dj/i })).not.toBeInTheDocument();
   });
 });

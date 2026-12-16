@@ -10,10 +10,10 @@ Each item is written to be picked up cold — no conversation context required.
 - **Open:** 8, 12, 13, 15, 22, 23 (verification debt — a cleared 2026-08-18 except the dropped-connection case, c verified on the live site 2026-12-15, b waits on the iPhone session, issue #144), 27 (offline click-through has no e2e coverage; needs a production-build Playwright project), 30 (Instagram Story device test — Android fully verified: the full 15s story shares directly, publishes whole, A/V sync and framing intact after Instagram's re-encode; iOS waits on the same device access as 12/23b, issue #144), 31 (a re-upload at the same R2 URL never reaches a saved offline copy; fixed with versioned upload paths, CDN rules applied, Julz 003 moved; only the manual Android re-upload test remains), 32 (Firefox on Android treated as non-installable until a device shows its home-screen shortcut runs standalone), 33 (home must not scroll on an iPhone when it fits — checked in Chromium emulation only; waits on the same iPhone access as 12/23b/30, issue #144), 35 (three mutating admin routes have no auth-rejection test), 36 (admin's CSP has no test), 37 (admin's lazy imports and `verifyAccessJwt` calls guarded only by an agent hook, not CI; apps/web's half resolved 2026-12-15), 39 (the door's QR scanner: Android verified at 004, iPhone Safari waits on the same access as 12/23b/30/33, issue #144), 40 (the door-only role has never met a real Access identity: two manual checks after deploy), 41 (data caveat: `plays` rows from before the tap-path fix under-record tap-started sets; fixed going forward), 42 (the sets page's pinned filters have been seen in Chromium only: Safari, the installed app on an iPhone and the on-screen keyboard wait on a device), 43 (data caveat: `events.place` is NULL on every share and save tap stored before the column existed)
 - **Deferred, recorded rather than done:** 24 (DJ/event data model still static while sets are in D1), 25 (no-cross-app-imports unenforced), 26 (`PWA_PROGRESS.md` too large to be readable), 38 (ticket sales: refunds by hand in Stripe + D1)
 - **Invalid:** 1
-- **Deferred:** 14 (Brandon Lee Vear `.mp3.mp3` — R2 has no rename op, cosmetic, no re-visit condition); 16 (orphan artwork prune, coupled — waits for the deferred manage-offline-sets view, issue #192, real trigger is ~10-15 sets in the catalogue, not a calendar date; see item for why that arrives faster now)
-- **Resolved:** 2, 3, 4, 5, 6, 7, 9, 10, 11, 17, 18, 19, 20, 21, 28, 29, 34
+- **Deferred:** 14 (Brandon Lee Vear `.mp3.mp3` — R2 has no rename op, cosmetic, no re-visit condition)
+- **Resolved:** 2, 3, 4, 5, 6, 7, 9, 10, 11, 16, 17, 18, 19, 20, 21, 28, 29, 34
 
-Open and deferred items keep their full write-up below. A resolved or invalid item is one line in *Resolved and invalid*, at the end, with its date and commit or PR; its full write-up stays in git: `git show 3975060:docs/TECH_DEBT.md`. Items 28 and 29 keep theirs, with a `✅ Resolved` stamp, because comments in the code point at their detail; other code comments that name a resolved item land on its one-liner, with the detail in git.
+Open and deferred items keep their full write-up below. A resolved or invalid item is one line in *Resolved and invalid*, at the end, with its date and commit or PR; its full write-up stays in git: `git show 3975060:docs/TECH_DEBT.md`. Items 16, 28 and 29 keep theirs, with a `✅ Resolved` stamp, because comments in the code point at their detail; other code comments that name a resolved item land on its one-liner, with the detail in git.
 
 ---
 
@@ -64,7 +64,7 @@ There's a fourth case the current code handles silently with auto-purge: **IDB e
 
 **When to revisit:** if the catalogue ever gains an "archived" status (set hidden from listings but technically still in the catalogue, distinct from admin-deleted), the auto-purge rule needs revising to NOT purge archived sets. At that point, either:
 - Filter `getSet()`/`getCatalogueSet()` to exclude archived from listings but include from reconciliation lookups, OR
-- Surface orphans in a "Manage offline sets" view (Phase 4 polish, item 16 below) instead of auto-purging, giving the user a "this set is no longer in the catalogue — remove from library?" prompt.
+- Surface orphans in the sets page's saved list (issue #192, which shipped without orphan handling) instead of auto-purging, giving the user a "this set is no longer in the catalogue — remove from library?" prompt.
 
 Current behaviour is intentional and load-bearing; this entry exists so a future "archived sets" feature (or the already-shipped admin delete) doesn't accidentally get treated as a bug.
 
@@ -131,6 +131,15 @@ Not blocking anything currently. Filed for visibility.
 ---
 
 ## 16. Orphan artwork in `artwork-v1` after offline-set removal
+
+**✅ Resolved 2026-12-16 as a decision: the artwork stays.** The saved sets'
+view shipped inside the sets page (issue #192) without a prune, by the owner's
+choice. `artwork-v1` has one writer, the `/images/*` route in `sw.ts`, so a
+removed set's variants are the same entries the sets list shows offline after
+an ordinary visit: deleting them would free under 1MB per set and could blank
+that artwork offline until the next online visit. The write-up below stays
+because `warmSetVisuals` points at it; its "When to revisit" is superseded by
+this paragraph.
 
 Chunk 1.5 follow-up (2026-06-28) ships `warmArtwork` inside `startDownload`: after the audio IDB commit + `saved` state transition, the four `<Image>` variants for `set.artwork` (`640.avif`, `1080.avif`, `640.webp`, `1080.webp`) are fetched fire-and-forget so the artwork-v1 SWR route populates them. Result: a saved set renders complete offline on both `/sets/$setId` and the FullPlayer, even if the user never visited those pages online first.
 
@@ -1185,6 +1194,7 @@ One line each. The full write-up of every item below is in
 - **9. Waveform flick on load** — 2026-06-29, `e2b5f57`.
 - **10. Waveform gold progress doesn't advance** — 2026-06-29, `da90a12`.
 - **11. Audio retry storm on offline playback of unsaved sets** — 2026-07-01 (first fix `718ead3`, 2026-06-27).
+- **16. Orphan artwork in `artwork-v1` after offline-set removal** — 2026-12-16, issue #192: kept on purpose; the item keeps its write-up above.
 - **17. Web offline plays a downloaded set from IDB** — 2026-07-02: the gate holds (checked against the SW preview; the bytes seen were HTTP cache and the element's buffer, not IDB); the silent blocked tap now shows a toast.
 - **18. Web offline can't navigate to `/sets`** — 2026-07-02: not reproducible; all three offline navigation modes checked against the SW preview.
 - **19. Move audio off the R2 public dev URL onto a custom domain** — 2026-07-06: audio on `cdn.formatglasgow.com`, host in `@form-at/data/sets`, saved copies re-downloaded once by `reconcileFromIdb`.

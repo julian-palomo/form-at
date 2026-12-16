@@ -10,10 +10,10 @@ type Props = {
   bytesTotal: number;
 };
 
-// Per-set manage modal opened from `[ saved · NNMB ]` taps. Minimal: confirms
-// the set is saved, shows the real on-device size, offers `remove from
-// library` as the inverse action. The "see all my saved sets" library view
-// is a separate surface; this modal is just the per-set affordance.
+// Per-set manage modal, opened from the set page's `[ saved · NNMB ]` and, in
+// the sets page's saved list, from a card's saved mark. Minimal: confirms the
+// set is saved, shows the real on-device size, offers `remove from library`
+// as the inverse action.
 export function SavedManageModal({ open, onClose, onRemove, setTitle, bytesTotal }: Props) {
   const handleRemove = () => {
     onRemove();

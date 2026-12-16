@@ -4,6 +4,7 @@ import type { MusicSet } from "@form-at/data/sets";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { SaveGateModal } from "~/components/SaveGateModal";
+import { SavedManageModal } from "~/components/SavedManageModal";
 import { useOfflineStateFor, useTriggerDownload } from "~/hooks/useOfflineDownload";
 import { useSaveGate } from "~/hooks/useSaveGate";
 import { useStore } from "~/store";
@@ -19,17 +20,23 @@ import { useStore } from "~/store";
 //
 // Behaviour rule: actionable states act on the card, needs-context states
 // navigate to detail, where the full state-machine surface (cancel modal, quota
-// modal, manage modal) already lives.
+// modal, manage modal) already lives. The one exception is a saved set's mark
+// with `manageInPlace`, which opens the manage modal on the card.
 //
 // `e.stopPropagation()` on every tap handler — the parent <Card> has its
 // own onClick that navigates to detail; the icon's actions must not also
 // trigger that.
-type Props = { set: MusicSet };
+type Props = {
+  set: MusicSet;
+  /** A saved set's mark opens the remove question here, instead of going to
+   *  the set page. For a list whose purpose is managing saved sets. */
+  manageInPlace?: boolean;
+};
 
 const buttonBase =
   "flex items-center justify-center shrink-0 w-10 h-10 sm:w-14 sm:h-14 transition-all duration-300 cursor-pointer hover:scale-110";
 
-export function SaveForOfflineIconButton({ set }: Props) {
+export function SaveForOfflineIconButton({ set, manageInPlace = false }: Props) {
   // One state renders at a time, so one press serves every branch below.
   const press = usePress<HTMLButtonElement>(0.96);
   const navigate = useNavigate();
@@ -38,7 +45,11 @@ export function SaveForOfflineIconButton({ set }: Props) {
   const activeDownloadId = useStore((s) => s.activeDownloadId);
   const triggerDownload = useTriggerDownload(set.id, "card");
 
+  const removeOfflineSet = useStore((s) => s.removeOfflineSet);
+  const setToast = useStore((s) => s.setToast);
+
   const [gateOpen, setGateOpen] = useState(false);
+  const [manageOpen, setManageOpen] = useState(false);
 
   // Pre-hydration: hide rather than flash an icon that will disappear.
   if (gate.allow === false && gate.reason === "pending") return null;
@@ -127,22 +138,53 @@ export function SaveForOfflineIconButton({ set }: Props) {
       );
     }
 
-    case "saved":
+    case "saved": {
+      if (!manageInPlace) {
+        return (
+          <button
+            ref={press.ref}
+            {...press.props}
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              goToDetail();
+            }}
+            aria-label={`Saved offline — open details for "${set.artist} — ${set.title}"`}
+            className={cn(buttonBase, "text-gold hover:text-white")}
+          >
+            <SavedIcon className="w-5 h-5" />
+          </button>
+        );
+      }
       return (
-        <button
-          ref={press.ref}
-          {...press.props}
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            goToDetail();
-          }}
-          aria-label={`Saved offline — open details for "${set.artist} — ${set.title}"`}
-          className={cn(buttonBase, "text-gold hover:text-white")}
-        >
-          <SavedIcon className="w-5 h-5" />
-        </button>
+        <>
+          <button
+            ref={press.ref}
+            {...press.props}
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setManageOpen(true);
+            }}
+            aria-label={`Saved offline — manage "${set.artist} — ${set.title}"`}
+            className={cn(buttonBase, "text-gold hover:text-white")}
+          >
+            <SavedIcon className="w-5 h-5" />
+          </button>
+          <SavedManageModal
+            open={manageOpen}
+            onClose={() => setManageOpen(false)}
+            onRemove={() => {
+              removeOfflineSet(set.id).catch(() => {
+                setToast("could not remove — try again");
+              });
+            }}
+            setTitle={set.artist}
+            bytesTotal={offlineState.bytesTotal}
+          />
+        </>
       );
+    }
 
     case "failed":
       if (offlineState.reason === "quota") {

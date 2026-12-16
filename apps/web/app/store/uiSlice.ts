@@ -13,7 +13,30 @@ export type BeforeInstallPromptEvent = Event & {
   userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
 };
 
+/** What the sets page has chosen: the search text, the filters, and whether
+ *  the older nights are listed. */
+export type SetsView = {
+  text: string;
+  djId: string | null;
+  eventId: string | null;
+  savedOn: boolean;
+  showOlder: boolean;
+};
+
+export const NO_SETS_VIEW: SetsView = {
+  text: "",
+  djId: null,
+  eventId: null,
+  savedOn: false,
+  showOlder: false,
+};
+
 export type UiSlice = {
+  /** Kept here so the sets page finds its search and filters as they were
+   *  after a visit to another page. Never persisted: a fresh start of the
+   *  app lists everything. */
+  setsView: SetsView;
+  setSetsView: (change: Partial<SetsView>) => void;
   toast: string | null;
   setToast: (msg: string | null) => void;
   /** What the open share modal shares (a set, a DJ, an event). `null` means
@@ -102,6 +125,8 @@ export type UiSlice = {
 };
 
 export const createUiSlice: StateCreator<UiSlice, [], [], UiSlice> = (set) => ({
+  setsView: NO_SETS_VIEW,
+  setSetsView: (change) => set((s) => ({ setsView: { ...s.setsView, ...change } })),
   toast: null,
   setToast: (msg) => set({ toast: msg }),
   shareTarget: null,

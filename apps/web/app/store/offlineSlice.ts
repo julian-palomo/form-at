@@ -39,6 +39,7 @@ export type OfflineSlice = {
   startDownload: (setId: string) => Promise<void>;
   cancelDownload: (setId: string) => void;
   removeOfflineSet: (setId: string) => Promise<void>;
+  removeAllSavedSets: (setIds: string[]) => Promise<void>;
   reconcileFromIdb: () => Promise<void>;
   setOfflineState: (setId: string, state: OfflineSetState) => void;
 };
@@ -385,6 +386,31 @@ export const createOfflineSlice: StateCreator<
     set((s) => ({
       offlineSets: { ...s.offlineSets, [setId]: { status: "not-saved" } },
     }));
+  },
+
+  // Removes the named sets that are saved and that the catalogue knows, with
+  // one delete for all their stored addresses. An id that is not saved (a
+  // download in progress) or that the catalogue cannot resolve is left as it
+  // is: without the catalogue's addresses its bytes could not be deleted, and
+  // marking it not saved would strand them.
+  removeAllSavedSets: async (setIds) => {
+    const removed: string[] = [];
+    const urls: string[] = [];
+    for (const setId of setIds) {
+      if (get().offlineSets[setId]?.status !== "saved") continue;
+      const musicSet = getCatalogueSet(get().catalogueSets, setId);
+      if (!musicSet) continue;
+      removed.push(setId);
+      urls.push(musicSet.src);
+      if (musicSet.peaks) urls.push(musicSet.peaks);
+    }
+    if (removed.length === 0) return;
+    await deleteOfflineSetEntries(urls);
+    set((s) => {
+      const offlineSets = { ...s.offlineSets };
+      for (const setId of removed) offlineSets[setId] = { status: "not-saved" };
+      return { offlineSets };
+    });
   },
 
   reconcileFromIdb: async () => {

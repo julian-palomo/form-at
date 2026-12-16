@@ -7,7 +7,7 @@ import { SaveForOfflineIconButton } from "~/components/SaveForOfflineIconButton"
 import { ShareIconButton } from "~/components/ShareIconButton";
 import { CirclePlayButton } from "~/components/player";
 import { useStore } from "~/store";
-import { fmtSetLength } from "~/utils/fmt";
+import { fmtBytes, fmtSetLength } from "~/utils/fmt";
 
 // Unified set-list card, rendered by BOTH `/sets/index.tsx` and
 // `/djs/$djId.tsx`'s "played by this DJ" list. Both surfaces render this exact
@@ -28,9 +28,20 @@ type Props = {
   underNight?: boolean;
   /** Card's `entry`: false for a card a search or filter brings in. */
   entry?: boolean;
+  /** The date line ends with the set's stored size while it is saved. */
+  showSavedSize?: boolean;
+  /** Passed to the save control: a saved set is managed from the card. */
+  manageInPlace?: boolean;
 };
 
-export function SetCard({ set, index, underNight = false, entry = true }: Props) {
+export function SetCard({
+  set,
+  index,
+  underNight = false,
+  showSavedSize = false,
+  manageInPlace = false,
+  entry = true,
+}: Props) {
   const navigate = useNavigate();
   const playTrack = useStore((s) => s.playTrack);
   const nowPlaying = useStore((s) => s.nowPlaying);
@@ -41,6 +52,11 @@ export function SetCard({ set, index, underNight = false, entry = true }: Props)
   // with no eventId, in which case the segment below drops cleanly.
   const city = getCityForSet(set);
   const length = fmtSetLength(set.duration);
+  const offlineState = useStore((s) => s.offlineSets[set.id]);
+  const savedSize =
+    showSavedSize && offlineState?.status === "saved" ? fmtBytes(offlineState.bytesTotal) : null;
+  const dateLine = [set.date, savedSize].filter(Boolean).join(" · ");
+  const dateCityLine = [set.date, city, savedSize].filter(Boolean).join(" · ");
 
   return (
     <Card
@@ -53,7 +69,7 @@ export function SetCard({ set, index, underNight = false, entry = true }: Props)
       onClick={() => navigate({ to: "/sets/$setId", params: { setId: set.id } })}
       action={
         <div className="flex items-center gap-1">
-          <SaveForOfflineIconButton set={set} />
+          <SaveForOfflineIconButton set={set} manageInPlace={manageInPlace} />
           <ShareIconButton set={set} />
           <CirclePlayButton
             isThisPlaying={isThisPlaying}
@@ -82,16 +98,12 @@ export function SetCard({ set, index, underNight = false, entry = true }: Props)
           <p className="text-xs tracking-tight truncate sm:hidden">
             @<span className="pl-1">{set.title}</span>
           </p>
-          <p className="text-xs text-grey truncate sm:hidden"> {set.date}</p>
+          <p className="text-xs text-grey truncate sm:hidden">{dateLine}</p>
 
           <p className="hidden sm:block sm:text-base tracking-tight truncate">
             {set.artist} @ {set.title}
           </p>
-          <p className="hidden sm:block sm:text-sm text-grey truncate">
-            {set.date}
-            {set.date && city && " · "}
-            {city}
-          </p>
+          <p className="hidden sm:block sm:text-sm text-grey truncate">{dateCityLine}</p>
         </div>
       )}
     </Card>
