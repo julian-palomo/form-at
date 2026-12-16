@@ -66,6 +66,28 @@ describe("SetCard — body content", () => {
   });
 });
 
+describe("SetCard under its night's heading", () => {
+  it("shows the DJ and the set's length, and repeats neither the night nor the date", () => {
+    render(<SetCard set={{ ...fixture, duration: "1:31:07" }} index={0} underNight />);
+    expect(screen.getAllByText(/test_artist/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("1h 31m").length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Test Set/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/2026-01-01/)).not.toBeInTheDocument();
+  });
+
+  it("draws no length line when the set has no duration", () => {
+    render(<SetCard set={fixture} index={0} underNight />);
+    expect(screen.queryByText(/\dm\b/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Test Set/)).not.toBeInTheDocument();
+  });
+
+  it("keeps the night and the date when it is not under a heading", () => {
+    render(<SetCard set={{ ...fixture, duration: "1:31:07" }} index={0} />);
+    expect(screen.getAllByText(/Test Set/).length).toBeGreaterThan(0);
+    expect(screen.queryByText("1h 31m")).not.toBeInTheDocument();
+  });
+});
+
 describe("SetCard — navigation and playback wiring", () => {
   it("clicking the card body navigates to the set detail page", async () => {
     render(<SetCard set={fixture} index={0} />);
