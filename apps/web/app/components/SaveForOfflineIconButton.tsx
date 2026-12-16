@@ -20,7 +20,8 @@ import { useStore } from "~/store";
 //
 // Behaviour rule: actionable states act on the card, needs-context states
 // navigate to detail, where the full state-machine surface (cancel modal, quota
-// modal, manage modal) already lives.
+// modal, manage modal) already lives. The one exception is a saved set's mark
+// with `manageInPlace`, which opens the manage modal on the card.
 //
 // `e.stopPropagation()` on every tap handler — the parent <Card> has its
 // own onClick that navigates to detail; the icon's actions must not also

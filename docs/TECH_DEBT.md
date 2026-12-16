@@ -64,7 +64,7 @@ There's a fourth case the current code handles silently with auto-purge: **IDB e
 
 **When to revisit:** if the catalogue ever gains an "archived" status (set hidden from listings but technically still in the catalogue, distinct from admin-deleted), the auto-purge rule needs revising to NOT purge archived sets. At that point, either:
 - Filter `getSet()`/`getCatalogueSet()` to exclude archived from listings but include from reconciliation lookups, OR
-- Surface orphans in a "Manage offline sets" view (Phase 4 polish, item 16 below) instead of auto-purging, giving the user a "this set is no longer in the catalogue — remove from library?" prompt.
+- Surface orphans in the sets page's saved list (issue #192, which shipped without orphan handling) instead of auto-purging, giving the user a "this set is no longer in the catalogue — remove from library?" prompt.
 
 Current behaviour is intentional and load-bearing; this entry exists so a future "archived sets" feature (or the already-shipped admin delete) doesn't accidentally get treated as a bug.
 
@@ -1194,6 +1194,7 @@ One line each. The full write-up of every item below is in
 - **9. Waveform flick on load** — 2026-06-29, `e2b5f57`.
 - **10. Waveform gold progress doesn't advance** — 2026-06-29, `da90a12`.
 - **11. Audio retry storm on offline playback of unsaved sets** — 2026-07-01 (first fix `718ead3`, 2026-06-27).
+- **16. Orphan artwork in `artwork-v1` after offline-set removal** — 2026-12-16, issue #192: kept on purpose; the item keeps its write-up above.
 - **17. Web offline plays a downloaded set from IDB** — 2026-07-02: the gate holds (checked against the SW preview; the bytes seen were HTTP cache and the element's buffer, not IDB); the silent blocked tap now shows a toast.
 - **18. Web offline can't navigate to `/sets`** — 2026-07-02: not reproducible; all three offline navigation modes checked against the SW preview.
 - **19. Move audio off the R2 public dev URL onto a custom domain** — 2026-07-06: audio on `cdn.formatglasgow.com`, host in `@form-at/data/sets`, saved copies re-downloaded once by `reconcileFromIdb`.
