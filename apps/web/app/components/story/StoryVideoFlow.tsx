@@ -730,9 +730,11 @@ export default function StoryVideoFlow({ set, onClose }: Props) {
             </Button>
           </div>
 
+          {/* Twice the gap of the rows above: this button starts the recording,
+              and a thumb aiming at the preview button must not land on it. */}
           <Button
             variant="primary"
-            className="mt-5"
+            className="mt-10"
             disabled={!windowDecoded || !assets}
             onClick={createStory}
           >

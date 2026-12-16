@@ -30,6 +30,13 @@ export function routeIndex(pathname: string): number {
   return ROUTES.findIndex((r) => (r === "/" ? pathname === "/" : pathname.startsWith(r)));
 }
 
+// True when a drag starts inside something that scrolls sideways by itself
+// and has marked itself `data-no-tab-swipe`. That drag scrolls the row; it
+// must not move the page or change tab.
+export function startsWhereTabsDontSwipe(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest("[data-no-tab-swipe]") !== null;
+}
+
 export function SwipeNavigator() {
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -51,8 +58,12 @@ export function SwipeNavigator() {
   const idx = routeIndex(pathname);
 
   const bind = useDrag(
-    ({ movement: [mx], last, velocity: [vx] }) => {
-      if (busy.current) return;
+    ({ movement: [mx], first, last, canceled, cancel, event, velocity: [vx] }) => {
+      if (busy.current || canceled) return;
+      if (first && startsWhereTabsDontSwipe(event.target)) {
+        cancel();
+        return;
+      }
 
       if (!last) {
         const atStart = idx === 0 && mx > 0;
@@ -159,8 +170,16 @@ export function SwipeNavigator() {
         // it) resolves to real space. Without this, no ancestor in the chain
         // has viewport height and short-content pages (NotFoundPage,
         // offline.html) can't vertically center.
-        className="flex-1 flex flex-col"
-        style={{ touchAction: "pan-y", overflowX: "hidden", position: "relative" }}
+        //
+        // The wrapper clips sideways so a page sliding in or out never widens
+        // the document. It clips with `overflow-x: clip` where the browser has
+        // it: unlike `hidden`, `clip` makes no scroll container, and a scroll
+        // container here would stop `position: sticky` inside a page (the sets
+        // page's pinned filters) from following the page's scroll. Never set
+        // it back to plain `hidden`; a browser without `clip` falls back to it
+        // and only loses the pinning.
+        className="flex-1 flex flex-col overflow-x-hidden supports-[overflow:clip]:overflow-x-clip"
+        style={{ touchAction: "pan-y", position: "relative" }}
       >
         <div
           // `flex-1 flex flex-col` propagates the viewport-remaining space
