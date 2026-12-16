@@ -147,7 +147,7 @@ function PushOptInCtaButton({ className, onOpen }: { className?: string; onOpen:
   const isFirstLoad = useFirstLoad();
 
   return (
-    <div className={isFirstLoad ? "animate-slow-fade-in" : "animate-fade-in"}>
+    <div className={isFirstLoad ? "animate-first-visit-in" : "animate-fade-in"}>
       <Button variant="secondary" onClick={onOpen} className={cn(className)}>
         notify_me
       </Button>

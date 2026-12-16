@@ -2,6 +2,7 @@ import { composeStories } from "@storybook/react-vite";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { Card } from "./Card";
 import * as stories from "./Card.stories";
 
 const {
@@ -87,5 +88,17 @@ describe("Card", () => {
     expect(NestedActionKeyboardActivation.args.onClick).toHaveBeenCalledTimes(1);
     await userEvent.keyboard(" ");
     expect(NestedActionKeyboardActivation.args.onClick).toHaveBeenCalledTimes(2);
+  });
+
+  it("staggers entries 40ms apart, capped so the last one starts within 300ms", () => {
+    const { container } = render(
+      <>
+        <Card primary="a" animationDelay={0} />
+        <Card primary="b" animationDelay={2} />
+        <Card primary="c" animationDelay={30} />
+      </>,
+    );
+    const delays = [...container.children].map((el) => (el as HTMLElement).style.animationDelay);
+    expect(delays).toEqual(["0ms", "80ms", "300ms"]);
   });
 });

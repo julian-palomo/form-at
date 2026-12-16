@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { colors } from "./tokens";
+import { colors, motion } from "./tokens";
 
 function parseThemeColors(css: string): Record<string, string> {
   const out: Record<string, string> = {};
@@ -20,5 +20,42 @@ describe("design tokens stay in sync", () => {
       Object.entries(colors).map(([k, v]) => [k, v.toLowerCase()]),
     );
     expect(cssColors).toEqual(jsColors);
+  });
+});
+
+// "fade-in 220ms ease-out" or "border-pulse 2000ms ease-in-out 2": the
+// duration in ms, and the iteration count when there is one.
+function parseAnimateToken(css: string, name: string): { ms: number; iterations?: string } {
+  const m = css.match(
+    new RegExp(`--animate-${name}:\\s*[\\w-]+\\s+(\\d+)ms[^;]*?(\\s(\\d+|infinite))?;`),
+  );
+  if (!m?.[1]) throw new Error(`--animate-${name} not found in tokens.css`);
+  return { ms: Number(m[1]), iterations: m[3] };
+}
+
+describe("motion tokens stay in sync", () => {
+  const css = readFileSync(join(import.meta.dirname, "tokens.css"), "utf-8");
+
+  it.each([
+    ["fade-in", motion.pageChangeMs],
+    ["first-visit-in", motion.firstVisitMs],
+    ["modal-in", motion.modalInMs],
+    ["card-in", motion.cardInMs],
+    ["border-pulse", motion.borderPulseCycleMs],
+    ["blink", motion.blinkCycleMs],
+  ])("--animate-%s lasts the same as tokens.ts", (name, ms) => {
+    expect(parseAnimateToken(css, name).ms).toBe(ms);
+  });
+
+  it("the border pulse runs a fixed number of cycles, never forever", () => {
+    expect(parseAnimateToken(css, "border-pulse").iterations).toBe(
+      String(motion.borderPulseCycles),
+    );
+    expect(motion.borderPulseCycles * motion.borderPulseCycleMs).toBeLessThanOrEqual(5000);
+  });
+
+  it("the blink runs a fixed number of cycles, never forever", () => {
+    expect(parseAnimateToken(css, "blink").iterations).toBe(String(motion.blinkCycles));
+    expect(motion.blinkCycles * motion.blinkCycleMs).toBeLessThanOrEqual(5000);
   });
 });

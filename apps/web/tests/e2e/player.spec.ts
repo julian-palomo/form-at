@@ -31,10 +31,9 @@ test.describe("player", () => {
   // Regression lock: tapping open_set_details from the FullPlayer overlay can
   // have its navigation UNDONE (the overlay's
   // history-marker cleanup raced TanStack's microtask-deferred pushState and
-  // fired history.back()) and the resulting <500ms double navigation
-  // stranded useRouteTransition at opacity-0 — black content at /sets under
-  // visible chrome. PASS = we land on the detail page and the content
-  // actually reaches full opacity.
+  // fired history.back()), and a double navigation must never leave the
+  // page's content at opacity 0 under visible chrome. PASS = we land on the
+  // detail page and the content actually reaches full opacity.
   test("full player open_set_details lands on the detail page with visible content", async ({
     page,
     isMobile,

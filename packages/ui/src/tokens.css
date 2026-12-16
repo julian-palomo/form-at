@@ -8,12 +8,20 @@
   --color-grey: #cbcbcb;
   --font-mono: "Space Mono", ui-monospace, monospace;
   --font-display: "Bedstead Condensed", "Bedstead", sans-serif;
-  --animate-blink: blink 1s step-start infinite;
-  --animate-slow-fade-in: fade-in 5s ease-out;
-  --animate-fade-in: fade-in 0.6s ease-out;
+  /* Motion durations: keep in step with `motion` in tokens.ts
+     (tokens.test.ts checks them). */
+  --animate-fade-in: fade-in 220ms ease-out;
+  --animate-first-visit-in: fade-in 600ms ease-out;
+  --animate-modal-in: fade-in 250ms ease-out;
+  --animate-card-in: card-in 250ms ease-out both;
   --animate-fade-in-up: fadeInUp 300ms ease-out;
   --animate-pulse-glow: pulse-glow 2s ease-in-out infinite;
-  --animate-border-pulse: border-pulse 2s ease-in-out infinite;
+  /* Two cycles, then it stops: a pulse that ran on would need a way to
+     pause it (WCAG 2.2.2). */
+  --animate-border-pulse: border-pulse 2000ms ease-in-out 2;
+  /* Four blinks, then the colon stays in its own colour, for the same
+     reason. */
+  --animate-blink: blink 1000ms step-start 4;
   /* Single radius token for tappable content surfaces. Subtle by design —
      anything bigger reads generic-modern. See AGENTS.md "Edges" rule. */
   --radius-card: 4px;
@@ -58,6 +66,17 @@
   50% {
     border-color: #43437a;
     box-shadow: inset 0 0 16px rgba(197, 133, 56, 0.1);
+  }
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
@@ -131,9 +150,8 @@
 
 /* ── Animation utilities ──────────────────────────────────────────────────── */
 
-@utility animate-fade-in {
-  animation: fade-in 0.6s ease-out;
-}
+/* animate-fade-in, animate-first-visit-in, animate-modal-in, animate-card-in
+   and animate-border-pulse come from their --animate-* tokens in @theme. */
 
 @keyframes fade-out {
   from {
@@ -150,14 +168,6 @@
 
 @utility animate-pulse-glow {
   animation: pulse-glow 2s ease-in-out infinite;
-}
-
-@utility animate-border-pulse {
-  animation: border-pulse 2s ease-in-out infinite;
-}
-
-@utility transition-opacity-smooth {
-  transition: opacity 500ms ease-in-out;
 }
 
 /* Respect the OS "Reduce Motion" preference. We collapse every animation /

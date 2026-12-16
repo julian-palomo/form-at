@@ -1,3 +1,4 @@
+import { motion } from "@form-at/ui/tokens";
 import { useEffect, useState } from "react";
 import { NavLinks } from "~/components/NavLinks";
 import { LAYOUT } from "~/styles/layout";
@@ -22,7 +23,7 @@ export function BottomNav() {
       style={{
         height: `calc(${LAYOUT.navHeightMobile}px + env(safe-area-inset-bottom))`,
         opacity: visible ? 1 : 0,
-        transition: "opacity 0.8s ease-out",
+        transition: `opacity ${motion.navInMs}ms ease-out`,
       }}
       suppressHydrationWarning
     >

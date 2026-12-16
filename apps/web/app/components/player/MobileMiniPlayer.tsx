@@ -86,7 +86,7 @@ export function MobileMiniPlayer({
 
   const isMarqueeing = marqueeEnd < 0;
 
-  // Stagger our slide-up after the BottomNav's 0.8s fade-in so the two
+  // Stagger our slide-up after the BottomNav's fade-in so the two
   // motions don't clash on a first load with a rehydrated track. Shared with
   // SwipeNavigator's dot-position transition via `useNavReady` so the dots
   // and the player move in the same staged beat instead of independently.

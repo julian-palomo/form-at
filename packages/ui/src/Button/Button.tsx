@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from "react";
+import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { BracketLabel } from "../BracketLabel/BracketLabel";
 import { cn } from "../cn";
 
@@ -32,10 +32,8 @@ const variantClass: Record<Variant, string> = {
   secondary: "text-sm text-grey hover:text-white transition-colors tracking-widest cursor-pointer",
   fail: "text-sm text-red-400 hover:text-red-300 transition-colors tracking-widest cursor-pointer",
   primary:
-    "flex items-center justify-center gap-4 border-2 border-gold px-6 py-4 text-sm text-grey shadow-[0_0_15px_rgba(197,133,56,0.2)] hover:shadow-[0_0_25px_rgba(197,133,56,0.4)] hover:cursor-pointer transition-all group",
+    "flex items-center justify-center gap-4 border-2 border-gold px-6 py-4 text-sm text-grey shadow-[0_0_15px_rgba(197,133,56,0.2)] hover:shadow-[0_0_25px_rgba(197,133,56,0.4)] hover:cursor-pointer transition-all group animate-border-pulse",
 };
-
-const primaryStyle: CSSProperties = { animation: "border-pulse 2s infinite" };
 
 type Props = {
   variant: Variant;
@@ -72,7 +70,6 @@ export function Button({
       disabled={disabled}
       aria-label={ariaLabel}
       className={cn(variantClass[variant], className)}
-      style={variant === "primary" ? primaryStyle : undefined}
     >
       {content}
     </button>

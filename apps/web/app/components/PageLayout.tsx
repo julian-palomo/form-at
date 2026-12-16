@@ -1,6 +1,5 @@
 import { cn } from "@form-at/ui";
 import type { ReactNode } from "react";
-import { useRouteTransition } from "~/hooks/useRouteTransition";
 
 interface PageLayoutProps {
   children: ReactNode;
@@ -11,8 +10,6 @@ interface PageLayoutProps {
 }
 
 export function PageLayout({ children, fitBottom = false }: PageLayoutProps) {
-  const isVisible = useRouteTransition();
-
   return (
     <main
       className={cn(
@@ -32,9 +29,12 @@ export function PageLayout({ children, fitBottom = false }: PageLayoutProps) {
         // `min-h-dvh flex flex-col`, see __root.tsx): this <main> claims the
         // viewport-minus-header slice handed down, so inner `flex-1`s resolve
         // to real space instead of a no-op.
-        "flex-1 flex flex-col px-6 md:px-0 font-mono max-w-2xl mx-auto w-full transition-opacity-smooth animate-fade-in",
+        //
+        // Each route mounts its own PageLayout, so `animate-fade-in` is the
+        // page change: the new page fades in over the swipe's time from the
+        // moment of the tap, with no fade-out of the old one first.
+        "flex-1 flex flex-col px-6 md:px-0 font-mono max-w-2xl mx-auto w-full animate-fade-in",
         fitBottom ? "pb-(--fit-pb) sm:pb-40" : "pb-40",
-        !isVisible && "opacity-0",
       )}
       suppressHydrationWarning
     >

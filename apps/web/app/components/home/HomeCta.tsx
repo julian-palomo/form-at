@@ -8,7 +8,8 @@ import type { CSSProperties, ReactNode } from "react";
 // behaviour: preload, open in a new tab, the address on hover.
 //
 // The pulse starts after `pulseDelay`, the page's fade-in, so the label is
-// read before the border starts breathing. `pulse={false}` is for a control
+// read before the border starts breathing. The pulse runs its two cycles
+// (--animate-border-pulse) and stops. `pulse={false}` is for a control
 // that isn't asking for anything, such as the way to a ticket already bought.
 
 const ctaClass =
@@ -36,10 +37,8 @@ export function HomeCta({
   to,
   params,
 }: HomeCtaProps) {
-  const ctaStyle: CSSProperties = {
-    ...style,
-    animation: pulse ? `border-pulse 2s ease-in-out ${pulseDelay} infinite` : undefined,
-  };
+  const ctaStyle: CSSProperties = { ...style, animationDelay: pulse ? pulseDelay : undefined };
+  const pulseClass = pulse && "animate-border-pulse";
   const content = (
     <>
       <span className="text-gold">›</span>
@@ -54,7 +53,7 @@ export function HomeCta({
         params={params}
         preload="intent"
         onClick={onClick}
-        className={cn(ctaClass, className)}
+        className={cn(ctaClass, pulseClass, className)}
         style={ctaStyle}
         suppressHydrationWarning
       >
@@ -66,7 +65,7 @@ export function HomeCta({
     <button
       type="button"
       onClick={onClick}
-      className={cn(ctaClass, className)}
+      className={cn(ctaClass, pulseClass, className)}
       style={ctaStyle}
       suppressHydrationWarning
     >

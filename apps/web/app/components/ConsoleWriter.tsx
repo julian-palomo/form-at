@@ -1,6 +1,8 @@
 import { Body } from "@form-at/ui";
 import Typewriter from "typewriter-effect";
 
+const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
+
 type ConsoleWriterProps = {
   children: string;
   /** Type the text out character-by-character. When false, render statically. */
@@ -36,11 +38,18 @@ export const ConsoleWriter = ({
         // Reserve the final text box up-front with an invisible spacer rendering
         // the full text. The typewriter overlays into the same space, so the
         // page doesn't reflow line-by-line as characters are typed (CLS = 0).
+        //
+        // With reduced motion the spacer shows and the typewriter doesn't:
+        // the whole text from the server's HTML, nothing typed. The global
+        // reduced-motion rule in tokens.css can't reach typing done in
+        // JavaScript. Screen readers get the sr-only copy in both modes,
+        // since `invisible` already hides the spacer from them.
         <div className={`relative flex-1 ${textClass}`}>
-          <span className="invisible" aria-hidden="true">
+          <span className="sr-only">{children}</span>
+          <span className="invisible motion-reduce:visible" aria-hidden="true">
             {children}
           </span>
-          <div className="absolute inset-0">
+          <div className="absolute inset-0 motion-reduce:hidden" aria-hidden="true">
             <Typewriter
               options={{
                 delay: speed,
@@ -49,6 +58,7 @@ export const ConsoleWriter = ({
                 loop: false,
               }}
               onInit={(typewriter) => {
+                if (window.matchMedia(REDUCED_MOTION).matches) return;
                 typewriter.typeString(children).start();
               }}
             />

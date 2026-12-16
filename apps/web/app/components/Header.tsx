@@ -1,3 +1,4 @@
+import { motion } from "@form-at/ui/tokens";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { NavLinks } from "~/components/NavLinks";
@@ -35,7 +36,7 @@ export function Header() {
   return (
     <header
       className="flex items-center justify-center px-6 md:px-0 pt-[max(var(--fit-header-pt),calc(env(safe-area-inset-top)_+_8px))] mb-(--fit-header-mb) sm:pt-10 sm:mb-12 sm:justify-between max-w-2xl mx-auto w-full"
-      style={{ opacity: visible ? 1 : 0, transition: "opacity 5s ease-out" }}
+      style={{ opacity: visible ? 1 : 0, transition: `opacity ${motion.firstVisitMs}ms ease-out` }}
       suppressHydrationWarning
     >
       <Link
