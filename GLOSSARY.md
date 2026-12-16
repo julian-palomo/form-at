@@ -87,7 +87,8 @@ _Avoid_: PWA (as the name of one side), mobile, native.
 
 **Listen**: One go at a set by one device, from pressing play until it
 stops or moves to another set, however many times it was paused in between
-(one `session_id` in `plays`). Time listened is counted apart, in seconds.\
+(one `session_id` in `plays`; a row from before that column existed counts
+as its own listen). Time listened is counted apart, in seconds.\
 _Avoid_: play (for the count), stream.
 
 **Visit**: One arrival at the site from outside it, counted by Cloudflare Web

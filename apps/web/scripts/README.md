@@ -50,7 +50,7 @@ git commit -m "refresh sets snapshot"
 
 Skipping this doesn't break production (apps/web's own build regenerates
 fresh before every deploy) — it breaks `pnpm dev`, every CI `static`/`unit`/
-`e2e` job, and `admin-stats.ts`'s per-set labels on the dashboard, all of
+`e2e` job, and `admin-stats.ts`'s per-set labels on the admin's People and Overview pages, all of
 which only ever see the committed copy. A CI check in `ci.yml` fails the
 build when the committed snapshot has drifted from live D1, so forgetting
 this step is loud, not silent.
