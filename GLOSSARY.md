@@ -183,6 +183,21 @@ order or a check-in. Each sale keeps the **door price** it was made at; the
 night's door price is set on the page (`door_settings`).\
 _Avoid_: walk-in ticket, cash ticket.
 
+**Buyer**: One email among a night's paid orders, compared without case or
+outer spaces. Two orders with one email are one buyer. It is a count, never a
+list, and it says who paid, not who came.\
+_Avoid_: customer, attendee, user.
+
+**Repeat buyer**: A buyer of a night who also has a paid order for an earlier
+night.\
+_Avoid_: returning customer, regular, loyal.
+
+**Came in**: What a person did who was let in at a night: a ticket of a paid
+order checked in, or a door sale. The admin counts them per half hour at the
+time of the scan or the tap. The Nights page asks "When did people arrive?",
+and no name in the code uses that verb's noun, which is taken by **Arrival**.\
+_Avoid_: arrival, entry, attendance, footfall.
+
 ## Admin
 
 **Admin**: The internal dashboard at `admin.formatglasgow.com`, behind
@@ -191,7 +206,7 @@ _Avoid_: backoffice, CMS.
 
 **Section**: One part of the admin, reached from its nav: **Overview** (how
 things are going, at `/dashboard`), **Music** (the sets, `/sets`), **Nights**
-(ticket sales, `/tickets`), **People** (whether the app is installed, push is turned on and the
+(one night at a time: how it sold, who came in, the money and its orders, `/tickets`), **People** (whether the app is installed, push is turned on and the
 app is opened again, with the earlier usage, growth and sets charts folded
 below, `/people`), **Push** (`/notifications`), **Links** and **Door**. The names are the nav's; the addresses keep their earlier words.\
 _Avoid_: tab, page (for a section), dashboard (for Overview).

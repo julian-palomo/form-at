@@ -1,3 +1,5 @@
+import { cn } from "@form-at/ui";
+
 type Row = {
   label: string;
   /** Null for a row that was not read: it gets no bar, only its `shown` words. */
@@ -11,10 +13,13 @@ type Row = {
 export function RankBars({
   rows,
   label,
+  hasWideValues = false,
 }: {
   rows: Row[];
   /** Names the list for a screen reader. */
   label?: string;
+  /** Room for a value of two parts, "103 · £1,236". */
+  hasWideValues?: boolean;
 }) {
   const largest = Math.max(...rows.map((row) => row.value ?? 0), 0);
   return (
@@ -24,7 +29,12 @@ export function RankBars({
         return (
           <li
             key={row.label}
-            className="grid grid-cols-[minmax(0,9rem)_1fr_3.5rem] items-center gap-2.5 text-sm"
+            className={cn(
+              "grid items-center gap-2.5 text-sm",
+              hasWideValues
+                ? "grid-cols-[minmax(0,9rem)_1fr_6.5rem]"
+                : "grid-cols-[minmax(0,9rem)_1fr_3.5rem]",
+            )}
           >
             {/* A long name wraps inside its column and never widens the page. */}
             <span className="text-white [overflow-wrap:anywhere]">{row.label}</span>

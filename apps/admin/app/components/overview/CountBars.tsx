@@ -14,22 +14,24 @@ interface CountBarsProps {
   /** Names the chart for assistive tech. */
   label: string;
   bars: CountBar[];
+  /** What one bar counts, for one and for many: `["listen", "listens"]`. */
+  unit: readonly [string, string];
+  /** A dashed line at the bar with that index, with its label. */
+  marks?: readonly { index: number; label: string }[];
 }
 
-const describe = (bar: CountBar) =>
-  `${bar.name}: ${bar.value} ${plural(bar.value, "listen", "listens")}`;
-
-// A row of bars of listens, read the same way as the page's other charts:
-// a bar says its number on hover or focus. The axis tops out at the largest
-// count rounded up to an even number, so its half-way label is whole.
-export function CountBars({ label, bars }: CountBarsProps) {
+// A row of bars of whole counts, read the same way as the pages' other
+// charts: a bar says its number on hover or focus. The axis tops out at the
+// largest count rounded up to an even number, so its half-way label is whole.
+export function CountBars({ label, bars, unit, marks = [] }: CountBarsProps) {
   const [active, setActive] = useState<number | null>(null);
+  const describe = (bar: CountBar) => `${bar.name}: ${bar.value} ${plural(bar.value, ...unit)}`;
   const top = Math.max(2, Math.ceil(Math.max(0, ...bars.map((bar) => bar.value)) / 2) * 2);
   const activeBar = active === null ? undefined : bars[active];
   return (
     // biome-ignore lint/a11y/useSemanticElements: a fieldset is for form controls; this groups a chart's bars
     <div role="group" aria-label={label} className="min-w-0">
-      <div className="relative mt-3 ml-8 h-28">
+      <div className={cn("relative ml-8 h-28", marks.length > 0 ? "mt-7" : "mt-3")}>
         {[top, top / 2, 0].map((mark) => (
           <div
             key={mark}
@@ -44,7 +46,8 @@ export function CountBars({ label, bars }: CountBarsProps) {
         <div className="absolute inset-0 flex items-end gap-px sm:gap-1">
           {bars.map((bar, index) => (
             <button
-              key={bar.name}
+              // biome-ignore lint/suspicious/noArrayIndexKey: the bars of one chart never reorder, and two can share a name
+              key={index}
               type="button"
               aria-label={describe(bar)}
               onMouseEnter={() => setActive(index)}
@@ -63,10 +66,29 @@ export function CountBars({ label, bars }: CountBarsProps) {
             </button>
           ))}
         </div>
+        {marks.map((mark) => (
+          <div
+            key={`${mark.index}-${mark.label}`}
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 border-l border-dashed border-white/60"
+            style={{ left: `${((mark.index + 0.5) / bars.length) * 100}%` }}
+          >
+            <span
+              className={cn(
+                "absolute -top-4 whitespace-nowrap text-[10px] text-grey/70",
+                // A label in the right half reads leftwards, so it stays inside the chart.
+                mark.index >= bars.length / 2 ? "right-1" : "left-1",
+              )}
+            >
+              {mark.label}
+            </span>
+          </div>
+        ))}
       </div>
       <div aria-hidden="true" className="mt-1 ml-8 flex font-mono text-[10px] text-grey/50">
-        {bars.map((bar) => (
-          <span key={bar.name} className="min-w-0 flex-1 whitespace-nowrap text-center">
+        {bars.map((bar, index) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: the bars of one chart never reorder, and two can share a name
+          <span key={index} className="min-w-0 flex-1 whitespace-nowrap text-center">
             {bar.axis}
           </span>
         ))}
