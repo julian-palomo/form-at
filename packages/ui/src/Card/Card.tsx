@@ -1,5 +1,11 @@
 import type { ReactNode } from "react";
 import { cn } from "../cn";
+import { motion } from "../tokens";
+
+// The --animate-card-in and --animate-border-pulse tokens, spelled out:
+// an inline style can't count on Tailwind emitting their variables.
+const cardIn = `card-in ${motion.cardInMs}ms ease-out both`;
+const borderPulse = `border-pulse ${motion.borderPulseCycleMs}ms ease-in-out ${motion.borderPulseCycles}`;
 
 /** Picks the card's visual treatment:
  *  - `default` — neutral grey border, hover shifts to purple. Use for list items.
@@ -64,22 +70,15 @@ export function Card({
     onClick && "cursor-pointer",
     className,
   );
-  // The CTA variant layers a continuous border-pulse on top of the one-shot
-  // entry animation. Inline `animation` shorthand beats Tailwind classes here,
-  // so we have to compose both animations into the same property — using
-  // animate-border-pulse as a class gets clobbered by the entry animation.
+  // Entries start cardStaggerMs apart, capped so the last card of a long list
+  // starts within cardStaggerMaxMs. The CTA variant adds the border pulse to
+  // the entry: one inline `animation` composes both, since a class would be
+  // overridden by the inline entry animation.
+  const entryDelay = `${Math.min(animationDelay * motion.cardStaggerMs, motion.cardStaggerMaxMs)}ms`;
   const animationStyle =
     variant === "cta"
-      ? {
-          animation: "fadeInUp 0.5s ease-out forwards, border-pulse 2s ease-in-out infinite",
-          animationDelay: `${animationDelay * 75}ms, 0s`,
-          opacity: 0,
-        }
-      : {
-          animation: "fadeInUp 0.5s ease-out forwards",
-          animationDelay: `${animationDelay * 75}ms`,
-          opacity: 0,
-        };
+      ? { animation: `${cardIn}, ${borderPulse}`, animationDelay: `${entryDelay}, 0s` }
+      : { animation: cardIn, animationDelay: entryDelay };
 
   const content = (
     <>

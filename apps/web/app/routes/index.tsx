@@ -1,4 +1,5 @@
 import { cn } from "@form-at/ui";
+import { motion } from "@form-at/ui/tokens";
 import { createFileRoute } from "@tanstack/react-router";
 import { type CSSProperties, useEffect, useState } from "react";
 import { ConsoleWriter } from "~/components/ConsoleWriter";
@@ -51,15 +52,15 @@ function HomeBody({ night }: { night: Exclude<HomeNight, { state: "pending" }> }
   // Opacity-transition fade-in to avoid the appear → disappear → fade flash
   // the previous keyframe-on-mount approach caused (full diagnosis in
   // BottomNav.tsx). Unlike the chrome components, Home *does* remount on
-  // navigation back to /, so we still honour the first-load gating:
-  // 5s on the user's very first visit, 0.6s on subsequent returns. The
-  // state lives here, not in Home, so a body that mounts late (after the
-  // sale's answer) still starts at opacity 0 and fades.
+  // navigation back to /, so we still honour the first-load gating: the
+  // first visit's fade on the user's very first visit, a page change's on a
+  // return. The state lives here, not in Home, so a body that mounts late
+  // (after the sale's answer) still starts at opacity 0 and fades.
   const [visible, setVisible] = useState(false);
   useEffect(() => {
     setVisible(true);
   }, []);
-  const fadeDuration = isFirstLoad ? "5s" : "0.6s";
+  const fadeDuration = `${isFirstLoad ? motion.firstVisitMs : motion.pageChangeMs}ms`;
   const fade: CSSProperties = {
     opacity: visible ? 1 : 0,
     transition: `opacity ${fadeDuration} ease-out`,

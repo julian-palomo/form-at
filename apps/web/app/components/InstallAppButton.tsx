@@ -83,7 +83,7 @@ function InstallAppButtonView({ promptReady, onTap }: { promptReady: boolean; on
   }, [promptReady, trackEvent]);
 
   return (
-    <div className={isFirstLoad ? "animate-slow-fade-in" : "animate-fade-in"}>
+    <div className={isFirstLoad ? "animate-first-visit-in" : "animate-fade-in"}>
       <Button variant="secondary" onClick={onTap}>
         <InstallMobileIcon className="inline-block align-[-0.15em]" /> install_the_app
       </Button>

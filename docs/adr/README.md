@@ -37,3 +37,4 @@ dated entries stay as they are. New decisions go here.
 | 2026-12-15 | [The door-only role is everyone who isn't on the admin list](2026-12-15-door-only-role-by-admin-allowlist.md) |
 | 2026-12-15 | [Every diff is reviewed before its PR opens](2026-12-15-every-diff-is-reviewed.md) |
 | 2026-12-16 | [Admin has its own look](2026-12-16-admin-has-its-own-look.md) |
+| 2026-12-16 | [Motion durations come from budgets, live in tokens, and nothing loops forever](2026-12-16-motion-budgets.md) |

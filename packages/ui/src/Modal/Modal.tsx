@@ -88,7 +88,7 @@ export function Modal({ open, onClose, title, ariaLabel, children }: Props) {
 
   const animationClass = isClosing
     ? "animate-fade-out backdrop:animate-fade-out"
-    : "animate-fade-in";
+    : "animate-modal-in";
 
   return (
     <dialog

@@ -1,3 +1,4 @@
+import { motion } from "@form-at/ui/tokens";
 import { Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useDrag } from "@use-gesture/react";
 import { useEffect, useRef, useState } from "react";
@@ -12,7 +13,7 @@ import { rubberBand } from "~/utils/rubberBand";
 const ROUTES = ["/", "/events", "/sets", "/djs", "/tickets"] as const;
 const SWIPE_PX = 80;
 const SWIPE_VX = 0.5;
-const DURATION = 220;
+const DURATION = motion.pageChangeMs;
 // w-1 (4px) + gap-1.5 (6px) = 10px per dot step
 const DOT_STEP = 10;
 // Edge-of-list rubber-band asymptote, as a fraction of viewport width. At 0.4
@@ -185,7 +186,7 @@ export function SwipeNavigator() {
           style={{
             bottom: dotsBottom,
             opacity: visible ? 1 : 0,
-            transition: "bottom 300ms ease-in-out, opacity 0.8s ease-out",
+            transition: `bottom 300ms ease-in-out, opacity ${motion.navInMs}ms ease-out`,
           }}
           suppressHydrationWarning
         >
