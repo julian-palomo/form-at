@@ -38,11 +38,11 @@ function download(blob: Blob, name: string) {
 export function LinkBuilder() {
   const all = destinations();
   const [path, setPath] = useState("/");
-  const [tag, setTag] = useState<HandTagName>(HAND_TAGS[0].tag);
+  const [tag, setTag] = useState<HandTagName>("ig-bio");
   const [copied, setCopied] = useState(false);
 
   const link = taggedLink(path, tag);
-  const place = HAND_TAGS.find((t) => t.tag === tag) ?? HAND_TAGS[0];
+  const place = HAND_TAGS.find((t) => t.tag === tag);
   const { size, path: qr } = qrPath(link);
   const fileName = `format-qr-${tag}`;
   const groups = [...new Set(all.map((d) => d.group))];
@@ -126,7 +126,7 @@ export function LinkBuilder() {
               </option>
             ))}
           </select>
-          <p className="mt-2 text-xs text-grey">{place.where}</p>
+          <p className="mt-2 text-xs text-grey">{place?.where}</p>
         </div>
       </div>
 
