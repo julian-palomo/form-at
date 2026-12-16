@@ -10,6 +10,7 @@ const links = [
   { to: "/sets", label: "sets" },
   { to: "/door", label: "door" },
   { to: "/tickets", label: "tickets" },
+  { to: "/links", label: "links" },
 ] as const;
 
 export function AdminNav() {
