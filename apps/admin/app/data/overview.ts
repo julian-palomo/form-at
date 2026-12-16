@@ -11,6 +11,12 @@ import { createServerFn } from "@tanstack/react-start";
 import { assertAdminRole } from "~/utils/accessRole";
 import type { Milestone } from "~/utils/milestones";
 import { type Period, fillDays, overviewPeriod } from "~/utils/period";
+import {
+  type SourceCount,
+  type SourcesKind,
+  sourcesWindow,
+  toSourceList,
+} from "~/utils/visitSources";
 import { DISTINCT_PLAYS, fetchMilestones } from "./admin-stats";
 import { DOOR_EVENT_ID } from "./door";
 import { readDoorSummary } from "./door-sales";
@@ -45,6 +51,14 @@ export type LastNight = {
   door: { cash: number; card: number } | null;
 };
 
+export type VisitSources = {
+  /** Where arrivals came from, most first. */
+  sources: SourceCount[];
+  kind: SourcesKind;
+  /** The day of the first stored arrival; null while nothing is stored. */
+  sinceDay: string | null;
+};
+
 export type Overview = {
   period: Pick<Period, "startDay" | "endDay" | "days">;
   /** Opens of the installed app on each day of the period. */
@@ -52,6 +66,7 @@ export type Overview = {
   listening: Listening | null;
   /** Visits on each day of the period; a day the archive didn't cover is null. */
   visits: (number | null)[] | null;
+  visitSources: VisitSources | null;
   push: PushDevices | null;
   topSets: TopSet[] | null;
   homeTaps: LabelledCount[] | null;
@@ -265,6 +280,38 @@ export function visitsForPeriod(history: RumHistory, period: Period): (number | 
   return period.days.map((day) => byDay.get(day) ?? null);
 }
 
+/**
+ * Where arrivals came from, over the window `sourcesWindow` gives for when
+ * counting started. `created_at` is the hour an arrival was stored, so the
+ * bounds compare whole hours.
+ */
+export async function readVisitSources(
+  db: D1Database,
+  period: Period,
+  now: Date,
+): Promise<VisitSources> {
+  const first = await db
+    .prepare("SELECT MIN(created_at) AS first FROM visit_sources")
+    .first<{ first: number | null }>();
+  // An aggregate always answers one row, with NULL for an empty table; no
+  // row means the read failed, not that nothing arrived.
+  if (!first) throw new Error("visit_sources first arrival returned no row");
+  const window = sourcesWindow(period, first.first, now.getTime());
+  const rows = await db
+    .prepare(
+      `SELECT ref, referrer_host, COUNT(*) AS n FROM visit_sources
+       WHERE created_at >= ? AND created_at < ?
+       GROUP BY ref, referrer_host`,
+    )
+    .bind(window.fromMs, window.toMs)
+    .all<{ ref: string | null; referrer_host: string | null; n: number }>();
+  return {
+    sources: toSourceList(rows.results),
+    kind: window.kind,
+    sinceDay: first.first === null ? null : new Date(first.first).toISOString().slice(0, 10),
+  };
+}
+
 export async function orNull<T>(read: () => Promise<T>): Promise<T | null> {
   try {
     return await read();
@@ -276,18 +323,29 @@ export async function orNull<T>(read: () => Promise<T>): Promise<T | null> {
 
 export async function readOverview(db: D1Database, now: Date): Promise<Overview> {
   const period = overviewPeriod(now);
-  const [appOpens, listening, visits, push, topSets, homeTaps, setActions, lastNight, milestones] =
-    await Promise.all([
-      orNull(() => readDailyAppOpens(db, period)),
-      orNull(() => readDailyListening(db, period)),
-      orNull(async () => visitsForPeriod(await readRumHistory(db, now), period)),
-      orNull(() => readPushDevices(db, now)),
-      orNull(() => readTopSets(db, period)),
-      orNull(() => readHomeTaps(db, period)),
-      orNull(() => readSetActions(db, period)),
-      orNull(() => readLastNight(db, DOOR_EVENT_ID)),
-      orNull(() => fetchMilestones(db, MILESTONE_WINDOW_DAYS)),
-    ]);
+  const [
+    appOpens,
+    listening,
+    visits,
+    visitSources,
+    push,
+    topSets,
+    homeTaps,
+    setActions,
+    lastNight,
+    milestones,
+  ] = await Promise.all([
+    orNull(() => readDailyAppOpens(db, period)),
+    orNull(() => readDailyListening(db, period)),
+    orNull(async () => visitsForPeriod(await readRumHistory(db, now), period)),
+    orNull(() => readVisitSources(db, period, now)),
+    orNull(() => readPushDevices(db, now)),
+    orNull(() => readTopSets(db, period)),
+    orNull(() => readHomeTaps(db, period)),
+    orNull(() => readSetActions(db, period)),
+    orNull(() => readLastNight(db, DOOR_EVENT_ID)),
+    orNull(() => fetchMilestones(db, MILESTONE_WINDOW_DAYS)),
+  ]);
   // The catalogue here is the build's copy, so a set uploaded since is not in
   // it: that set is named by its id, never reported as "no set was saved".
   const mostSavedId = setActions?.mostSavedSetId ?? null;
@@ -297,6 +355,7 @@ export async function readOverview(db: D1Database, now: Date): Promise<Overview>
     appOpens,
     listening,
     visits,
+    visitSources,
     push,
     topSets,
     homeTaps,
