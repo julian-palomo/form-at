@@ -29,8 +29,8 @@ function fmtWhen(ms: number): string {
 }
 
 // Shown below the list so a duplicate/accidental repeat delete is visible
-// BEFORE it happens, mirroring RecentPushSends' exact reasoning for the
-// notifications page. Also what makes the admin_deleted_sets audit log visible
+// BEFORE it happens, as the Push page lists recent pushes above its form.
+// Also what makes the admin_deleted_sets audit log visible
 // day-to-day, rather than a write-only table needing `wrangler` to inspect.
 //
 // Each entry gets a `[ restore ]` action. Entries drop off this list once

@@ -28,7 +28,7 @@ describe("tagPushUrl", () => {
     expect(tagPushUrl("//evil.test/x")).toBe("//evil.test/x");
   });
 
-  it("leaves no address as no address", () => {
-    expect(tagPushUrl(undefined)).toBeUndefined();
+  it("gives a push with no address the site's home, tagged", () => {
+    expect(tagPushUrl(undefined)).toBe("/?ref=push");
   });
 });

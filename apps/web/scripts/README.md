@@ -68,7 +68,8 @@ The admin dashboard's `/api/send-push` is the usual way to announce a new set
 or event now. `send-push.ts` stays as the manual override for sending from a
 terminal without going through the admin UI — same `packages/data`
 (`webPush.ts`) signing path, so the push itself is the same. The link
-differs: the admin route adds `ref=push` to a URL that leads to the site
+differs: the admin route adds `ref=push` to a URL that leads to the site,
+and gives a push with no URL the home page tagged `ref=push`
 (`apps/admin/app/utils/pushUrl.ts`); this script sends `--url` exactly as
 given.
 

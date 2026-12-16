@@ -101,7 +101,7 @@ export type SetsPageData = {
   recentDeletions: RecentDeletedSet[];
 };
 
-// Mirrors fetchNotificationsPageData's exact pattern — a createServerFn
+// Mirrors fetchPushPage's pattern — a createServerFn
 // (not a raw db call in the route's own loader) so it inherits the same
 // request-scoped context.cloudflare.env server.ts sets up.
 export const fetchSetsPageData = createServerFn({ method: "GET" }).handler(
