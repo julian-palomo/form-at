@@ -72,7 +72,12 @@ each CSS one paired in `tokens.css`:
   a second `<main>`, `aria-hidden` and `inert`, and carries no `id`,
   `data-testid` or `for`, so no locator or label finds two matches. A block
   pinned to the screen marks itself `data-pinned` (the sets page's filters)
-  and is left out of the copy, so two never show.
+  and is hidden in the copy (`visibility: hidden`, so nothing below it moves
+  up), so two never show. No CSS animation runs inside the copy
+  (`data-page-leave` in `global.css`), so its cards fade with it instead of
+  replaying their entry.
+- A block with an inline animation of its own (`HomeCta`'s pulse) doesn't
+  rise: the rise would replace it.
 - A list that changes under a search or a filter brings its cards in without
   the entry: `Card`'s `entry` is read once, at mount, so the sets page's
   cards rise in only with the page.
