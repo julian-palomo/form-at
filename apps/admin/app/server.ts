@@ -1,4 +1,6 @@
 import { createStartHandler, defaultStreamHandler } from "@tanstack/react-start/server";
+import { identifyAccessRequest } from "~/utils/accessIdentity";
+import { doorGate, roleForRequest } from "~/utils/accessRole";
 import { isAllowedHost } from "~/utils/hostGuard";
 
 const handler = createStartHandler({ handler: defaultStreamHandler });
@@ -75,6 +77,11 @@ type AdminEnv = {
    *  @form-at/data/webAnalytics, shared with apps/web which renders it into
    *  every page. */
   CF_ACCOUNT_ID?: string;
+  /** The collective's emails, separated by commas: a Pages secret on
+   *  form-at-admin, never committed, because this repo is public. Anyone
+   *  Access lets in who isn't on it reaches the door only; see
+   *  utils/accessRole.ts. Missing or empty, everyone is door-only. */
+  ADMIN_EMAILS?: string;
 };
 
 export default {
@@ -103,8 +110,17 @@ export default {
     // fixture data — see sample-stats.ts for why this distinction matters.
     const hasCloudflareEnv = env !== undefined;
 
+    // The role of whoever Access let in, worked out once per request and only
+    // under a real Cloudflare runtime: local dev and the e2e server have no
+    // Access token to read and stay without a role. On the public host a
+    // token that is missing or doesn't verify makes the request door-only.
+    const identity = env !== undefined ? await identifyAccessRequest(request, env) : null;
+    const role = roleForRequest(identity, env, hostname);
+    const refused = doorGate(role, pathname, request.url);
+    if (refused) return refused;
+
     // biome-ignore lint/suspicious/noExplicitAny: CF env is not in BaseContext type
-    const context = { cloudflare: { env: safeEnv, hasCloudflareEnv } } as any;
+    const context = { cloudflare: { env: safeEnv, hasCloudflareEnv, role } } as any;
     const response = await handler(request, { context });
 
     if (response.headers.get("content-type")?.includes("text/html")) {

@@ -21,7 +21,12 @@ const NOW = 1_800_000_000_000;
 const DOOR_EMAIL = "door@example.com";
 
 let db: TestD1;
-let env: { DB: D1Database; CF_ACCESS_TEAM_DOMAIN: string; CF_ACCESS_AUD: string };
+let env: {
+  DB: D1Database;
+  CF_ACCESS_TEAM_DOMAIN: string;
+  CF_ACCESS_AUD: string;
+  ADMIN_EMAILS: string;
+};
 
 /** One paid Form:at 004 order of `quantity` tickets, through the real queries. */
 async function paidTickets(orderId: string, quantity: number): Promise<string[]> {
@@ -72,6 +77,7 @@ beforeEach(() => {
     DB: db,
     CF_ACCESS_TEAM_DOMAIN: "https://team.cloudflareaccess.com",
     CF_ACCESS_AUD: "test-aud",
+    ADMIN_EMAILS: "other-door@example.com",
   };
   vi.mocked(verifyAccessJwt).mockReset();
   vi.mocked(verifyAccessJwt).mockResolvedValue({ email: DOOR_EMAIL });
@@ -122,6 +128,24 @@ describe("POST /api/tickets/check-in", () => {
       quantity: 1,
     });
     expect(checkedInRow(ticketId)).toEqual({ checked_in_at: NOW, checked_in_by: DOOR_EMAIL });
+  });
+
+  it("doesn't tell a door-only person who checked the ticket in", async () => {
+    const ticketId = await paidTicket("o1");
+    await handleCheckIn(checkInRequest({ ticketId }), env, NOW);
+    vi.mocked(verifyAccessJwt).mockResolvedValue({ email: "friend@example.com" });
+
+    const response = await handleCheckIn(checkInRequest({ ticketId }), env, NOW + 5 * 60_000);
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({
+      status: "already_used",
+      checkedInAt: NOW,
+      checkedInBy: null,
+      name: "Buyer o1",
+      seq: 0,
+      quantity: 1,
+    });
   });
 
   it("answers a second check-in with 409, the first time and who", async () => {

@@ -8,6 +8,7 @@ import { fetchUploadedSets } from "@form-at/data/sets";
 // (create/edit/delete) live in routes/api/sets.ts, which verifies the Access
 // identity itself; this file is read-only.
 import { createServerFn } from "@tanstack/react-start";
+import { assertAdminRole } from "~/utils/accessRole";
 
 export type SetWithPlayCount = MusicSet & { playCount: number };
 
@@ -105,6 +106,7 @@ export type SetsPageData = {
 // request-scoped context.cloudflare.env server.ts sets up.
 export const fetchSetsPageData = createServerFn({ method: "GET" }).handler(
   async ({ context }): Promise<SetsPageData> => {
+    assertAdminRole(context);
     const cf = (context as unknown as Record<string, unknown>).cloudflare as
       | { env: { DB: D1Database } }
       | undefined;

@@ -35,6 +35,7 @@ does the same with made-up buyers and door sales from `app/data/door.ts`, and
 | `app/routes/api/` | the seven mutating endpoints — upload, presign, restore, send-push, `tickets/check-in` (by `ticketId` from a tap, or by the signed `token` from a scan, whose signature is checked before any D1 access), `tickets/door-sales` (`+1` and `−1`), `tickets/door-price` — and `tickets/door-csv` |
 | `app/data/` | aggregate D1 queries, Cloudflare Analytics reads, the RUM archive reader |
 | `app/utils/hostGuard.ts` | the `*.pages.dev` guard — see below |
+| `app/utils/accessRole.ts` | who is an admin and who is door-only, and what a door-only person may reach — see below |
 | `app/utils/verifyAccessJwt.ts` | server-side Access identity verification |
 
 ## Two security controls that look redundant and are not
@@ -53,6 +54,47 @@ identity server-side. All seven do. There is deliberately no dev-mode bypass, an
 only the read-only aggregate queries may skip it. The door list's loader, its
 CSV and the sales list's loader aren't aggregates (every buyer's name and
 email), so they verify it too, through `utils/accessIdentity.ts`.
+
+## Admins and door-only people
+
+Access lets a person in; `ADMIN_EMAILS` says whether they are one of the
+collective. It is a Pages secret on `form-at-admin` (this repo is public), a
+comma-separated list of emails:
+
+```bash
+npx wrangler pages secret put ADMIN_EMAILS --project-name form-at-admin
+```
+
+Anyone Access lets in who isn't on it is **door-only**. Missing or empty,
+everyone is, the owner included: set it before deploying.
+
+A door-only person reaches `/door` and nothing else:
+
+- `app/server.ts` works out the role once per request (after the host guard)
+  and answers them a plain 404 on any path outside `/door`,
+  `/api/tickets/check-in`, `/api/tickets/door-sales` and the server
+  functions; `/` sends them to `/door`. A request to the real host whose
+  Access token is missing or doesn't verify is treated as door-only.
+- A server function's URL doesn't say which one it is, so each one that isn't
+  the door's starts with `assertAdminRole(context)`.
+  `tests/unit/utils/serverFnGuard.test.ts` fails when a new one doesn't.
+- Each endpoint only the collective uses (upload, presign, restore,
+  send-push, the door price, the CSV) answers a door-only identity 404
+  itself. The same test counts identity checks against admin checks in each
+  file of `app/routes/api/`; it can't see a handler that checks neither.
+- Their door list arrives with every email removed (`data/door.ts`'s
+  `withoutEmails`). Typing a whole email in the search asks the server
+  (`searchDoorEmails`), which answers with row keys, so the row shows by
+  name. A piece of an email finds nothing.
+- No CSV, no `change` on the door price, no "by <email>" on an already-used
+  ticket, and a nav with `door` alone.
+
+To let someone work the door: add their email to the Access policy (one-time
+PIN). To make someone an admin: that, and add them to `ADMIN_EMAILS`.
+The reasoning is in `docs/adr/2026-12-15-door-only-role-by-admin-allowlist.md`.
+
+Under `pnpm dev` there is no Cloudflare env and no Access token, so there is
+no role and every page behaves as for an admin, with sample data.
 
 ## The CSP: one thing blocked on purpose, two allowed for the upload form
 

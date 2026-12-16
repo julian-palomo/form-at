@@ -18,8 +18,8 @@ vi.mock("@tanstack/react-router", () => ({
 // Below `sm` a link with `hidden` isn't shown: the phone nav holds only the
 // sections used from a phone.
 describe("AdminNav", () => {
-  it("links to every section, links included", () => {
-    render(<AdminNav />);
+  it("links an admin to every section, links included", () => {
+    render(<AdminNav viewerRole="admin" />);
     expect(screen.getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual([
       "/dashboard",
       "/notifications",
@@ -31,7 +31,7 @@ describe("AdminNav", () => {
   });
 
   it("shows door and links on a phone, and hides the rest there", () => {
-    render(<AdminNav />);
+    render(<AdminNav viewerRole="admin" />);
     const hiddenOnPhone = screen
       .getAllByRole("link")
       .filter((a) => a.className.split(" ").includes("hidden"))
@@ -39,8 +39,13 @@ describe("AdminNav", () => {
     expect(hiddenOnPhone).toEqual(["/dashboard", "/notifications", "/sets", "/tickets"]);
   });
 
+  it("shows a door-only person the door alone, with no link to links", () => {
+    render(<AdminNav viewerRole="door" />);
+    expect(screen.getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/door"]);
+  });
+
   it("marks the section being viewed", () => {
-    render(<AdminNav />);
+    render(<AdminNav viewerRole="admin" />);
     expect(screen.getByRole("link", { name: /links/ }).className).toContain("text-white");
   });
 });

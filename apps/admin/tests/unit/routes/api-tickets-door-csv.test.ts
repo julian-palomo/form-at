@@ -95,7 +95,12 @@ describe("buildDoorCsv", () => {
 
 describe("GET /api/tickets/door-csv", () => {
   let db: TestD1;
-  let env: { DB: D1Database; CF_ACCESS_TEAM_DOMAIN: string; CF_ACCESS_AUD: string };
+  let env: {
+    DB: D1Database;
+    CF_ACCESS_TEAM_DOMAIN: string;
+    CF_ACCESS_AUD: string;
+    ADMIN_EMAILS: string;
+  };
 
   beforeEach(async () => {
     db = createTestD1();
@@ -103,9 +108,10 @@ describe("GET /api/tickets/door-csv", () => {
       DB: db,
       CF_ACCESS_TEAM_DOMAIN: "https://team.cloudflareaccess.com",
       CF_ACCESS_AUD: "test-aud",
+      ADMIN_EMAILS: "admin@example.com",
     };
     vi.mocked(verifyAccessJwt).mockReset();
-    vi.mocked(verifyAccessJwt).mockResolvedValue({ email: "door@example.com" });
+    vi.mocked(verifyAccessJwt).mockResolvedValue({ email: "admin@example.com" });
 
     await reserveSeat(db, {
       tierId: "format-004-early",
@@ -160,5 +166,17 @@ describe("GET /api/tickets/door-csv", () => {
   it("returns 503 when the database isn't bound", async () => {
     const response = await handleDoorCsv(csvRequest(), { ...env, DB: undefined });
     expect(response.status).toBe(503);
+  });
+
+  it("answers a plain 404 to a door-only identity", async () => {
+    vi.mocked(verifyAccessJwt).mockResolvedValue({ email: "friend@example.com" });
+    const response = await handleDoorCsv(csvRequest(), env);
+    expect(response.status).toBe(404);
+    expect(await response.text()).toBe("");
+  });
+
+  it("treats everyone as door-only when the admin list is missing", async () => {
+    const response = await handleDoorCsv(csvRequest(), { ...env, ADMIN_EMAILS: "" });
+    expect(response.status).toBe(404);
   });
 });

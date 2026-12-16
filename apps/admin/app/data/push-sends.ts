@@ -9,6 +9,7 @@
 // applied by hand against the remote database, never by running schema.sql as
 // a file — it holds non-idempotent ALTERs that fail on a second run.
 import { createServerFn } from "@tanstack/react-start";
+import { assertAdminRole } from "~/utils/accessRole";
 import { fetchPushSubscriberStats } from "./admin-stats";
 
 export type RecentPushSend = {
@@ -103,6 +104,7 @@ export type NotificationsPageData = {
 // routes/api/send-push.ts.
 export const fetchNotificationsPageData = createServerFn({ method: "GET" }).handler(
   async ({ context }): Promise<NotificationsPageData> => {
+    assertAdminRole(context);
     const cf = (context as unknown as Record<string, unknown>).cloudflare as
       | { env: { DB: D1Database } }
       | undefined;

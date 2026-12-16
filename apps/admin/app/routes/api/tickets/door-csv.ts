@@ -3,6 +3,7 @@ import type { PaidOrder } from "@form-at/data/tickets";
 import { createFileRoute } from "@tanstack/react-router";
 import { DOOR_EVENT_ID, readDoorOrders } from "~/data/door";
 import type { AccessEnv } from "~/utils/accessIdentity";
+import type { RoleEnv } from "~/utils/accessRole";
 
 // The door list as a CSV, for printing or for a phone with no signal. The
 // path has no `.csv` extension on purpose: server.ts hands any path ending in
@@ -13,7 +14,7 @@ import type { AccessEnv } from "~/utils/accessIdentity";
 // the list as a fallback scanner.
 const HEADER = "name,email,tier,ticket,barcode,status,checked_in_at";
 
-type DoorCsvEnv = AccessEnv & { DB?: D1Database; TICKET_SIGNING_SECRET?: string };
+type DoorCsvEnv = AccessEnv & RoleEnv & { DB?: D1Database; TICKET_SIGNING_SECRET?: string };
 
 /**
  * Each row's signed token, or "" for all of them when the secret is missing or
@@ -65,6 +66,9 @@ export async function handleDoorCsv(
 ): Promise<Response> {
   const read = await readDoorOrders(request, env);
   if (!read.ok) return new Response(null, { status: read.reason === "unauthorized" ? 401 : 503 });
+  // Every buyer's email is in the file: a door-only person gets the same
+  // plain 404 server.ts answers on this path.
+  if (read.role !== "admin") return new Response(null, { status: 404 });
   return new Response(await buildDoorCsv(read.orders, env?.TICKET_SIGNING_SECRET), {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
