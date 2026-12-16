@@ -35,11 +35,11 @@ It ships **raw `.tsx`/`.css` with no build step**, consumed straight through the
 
 **`packages/data`** holds what both apps genuinely share: the sets catalogue and its types (`sets.ts`), the DJ and event rosters (`djs.ts`, `events.ts` — plain hand-maintained arrays, not D1-backed; see [`docs/TECH_DEBT.md`](docs/TECH_DEBT.md) item 24), the per-set analytics query (`set-stats.ts`), Web Push sending (`webPush.ts`), and the ticket-sales queries, signed ticket token and Stripe calls (`tickets.ts`, `ticketToken.ts`, `stripe.ts`; see [`docs/adr/`](docs/adr/)). A set's `djId`/`eventId` are foreign keys into the DJ/event arrays' ids, picked from a dropdown in the admin upload/edit forms rather than inferred from free text. Queries used by only one app deliberately stay in that app — the admin dashboard's aggregate queries live in `apps/admin/app/data/admin-stats.ts` and have never had a second consumer, so they were never promoted. Ticket queries are the exception: every query on the ticket tables lives in `tickets.ts`, including admin-only ones such as the door list and the sales list, so the rules that stop overselling sit in one file.
 
-**What the dashboard shows:** first-party product metrics from D1 — installs, plays, offline saves, push subscribers, per-set breakdowns — plus two live reads of Cloudflare's own analytics through the GraphQL Analytics API (`apps/admin/app/data/cf-analytics.ts`), shown side by side because the gap between them is the point.
+**What the admin shows:** its Overview (`/dashboard`) answers five questions from D1: visits from the archived Cloudflare Web Analytics beacon, the rest from our own records (app opens, time listened, push devices, taps, the last night), each with a sentence, a chart and a note on how to read it. Its People page (`/people`) holds the per-metric charts — installs, plays, offline saves, push subscribers, per-set breakdowns — plus two live reads of Cloudflare's own analytics through the GraphQL Analytics API (`apps/admin/app/data/cf-analytics.ts`), shown side by side because the gap between them is the point.
 
 `edge_traffic` counts HTTP requests at Cloudflare's edge, bots included. `visits` comes from the Web Analytics beacon and counts real browsers, with bot-flagged rows removed by us — Cloudflare's RUM records bots too, confirmed in our own data. A visit there is a page load arriving from a different site or a direct link, so internal navigation doesn't add one, and it counts neither sessions nor people: Web Analytics stores no identifier, so it can't count distinct humans at all.
 
-Both numbers are correct and they will disagree substantially. The cards say why rather than leaving it to be discovered. A third card, `visits_history`, reads the D1 archive instead of Cloudflare — deliberately separate rather than one series stitched from both, because the two have different provenance and a single number spanning them would hide exactly the kind of seam this dashboard has repeatedly got wrong.
+Both numbers are correct and they will disagree substantially. The cards say why rather than leaving it to be discovered. A third card on that page, `visits_history`, reads the D1 archive instead of Cloudflare — deliberately separate rather than one series stitched from both, because the two have different provenance and a single number spanning them would hide exactly the kind of seam this dashboard has repeatedly got wrong.
 
 The beacon is injected by the app itself in `apps/web/app/utils/rootHead.ts` rather than relying on Cloudflare's automatic edge injection, which worked and then stopped with no deploy to explain it.
 
@@ -64,7 +64,7 @@ The Workers target isn't free. `apps/web/app/server.ts` is a custom server entry
 | **D1** (SQLite) | play analytics, the sets catalogue, ticket orders and door sales |
 | **R2** | audio files — free egress, which matters when a single play is 100–220MB |
 | **Access** | edge auth for the admin subdomain, so there's no auth code to write |
-| **GraphQL Analytics API** | zone edge traffic + Web Analytics (RUM) visits, read live into the admin dashboard |
+| **GraphQL Analytics API** | zone edge traffic + Web Analytics (RUM) visits, read live into the admin's People page |
 
 R2 is fronted by a custom domain, `cdn.formatglasgow.com`, rather than an R2 public bucket URL — no rate limit and Cloudflare edge caching. Every reference to that host goes through `AUDIO_HOST`/`AUDIO_ORIGIN` in `packages/data/src/sets.ts` so it's one edit if it ever moves.
 
@@ -263,7 +263,7 @@ pnpm dev          # web on :5173, admin on :5174
 | `pnpm build` / `pnpm build:web` / `pnpm build:admin` | production build |
 | `pnpm start` / `pnpm start:web` / `pnpm start:admin` | serve the production build — web `:4173`, admin `:4174` |
 | `pnpm test` | unit tests, all workspaces (~1,220 across web, admin, ui, data, rum-archiver) |
-| `pnpm test:e2e` | Playwright (~115 runs: 68 web across 4 projects, 48 admin across 2); first run needs `pnpm exec playwright install` |
+| `pnpm test:e2e` | Playwright (~130 runs: 68 web across 4 projects, 60 admin across 2); first run needs `pnpm exec playwright install` |
 | `pnpm check` | Biome lint + format, then `turbo tsc` |
 | `pnpm knip` | unused code and dependency scan |
 | `pnpm verify` | everything CI checks short of the build and e2e: Biome (no fixes), `turbo tsc`, knip, unit tests, the Claude Code hook tests. Needs the generated `routeTree.gen.ts` files (`pnpm dev` once) |

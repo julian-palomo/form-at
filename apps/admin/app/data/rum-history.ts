@@ -264,43 +264,48 @@ export const fetchRumHistory = createServerFn({ method: "GET" }).handler(
     if (!db) return cf?.hasCloudflareEnv ? null : SAMPLE_RUM_HISTORY;
 
     try {
-      const since = new Date();
-      since.setUTCDate(since.getUTCDate() - (RUM_HISTORY_MAX_DAYS - 1));
-      const [rows, captures] = await Promise.all([
-        db
-          .prepare(
-            `SELECT day, is_bot, visits, page_loads FROM rum_daily
-             WHERE day >= ? ORDER BY day ASC`,
-          )
-          .bind(since.toISOString().slice(0, 10))
-          .all<ArchiveRow>(),
-        // Every run, not just those inside the window: a run just before it
-        // still proves its trailing days were observed. Failed runs are fetched
-        // too — they aren't coverage, but they're how the card tells a dead
-        // cron from a cron whose reads are all failing.
-        db
-          .prepare("SELECT captured_at, since, until, ok, rows_written FROM rum_capture_runs")
-          .all<{
-            captured_at: number;
-            since: string;
-            until: string;
-            ok: number;
-            rows_written: number;
-          }>(),
-      ]);
-      return buildHistory(
-        rows.results,
-        captures.results.map((r) => ({
-          capturedAt: r.captured_at,
-          since: r.since,
-          until: r.until,
-          ok: r.ok === 1,
-          rowsWritten: r.rows_written,
-        })),
-        new Date(),
-      );
+      return await readRumHistory(db, new Date());
     } catch {
       return null;
     }
   },
 );
+
+/** The archive's days and capture runs, as `buildHistory` reads them. */
+export async function readRumHistory(db: D1Database, now: Date): Promise<RumHistory> {
+  const since = new Date(now);
+  since.setUTCDate(since.getUTCDate() - (RUM_HISTORY_MAX_DAYS - 1));
+  const [rows, captures] = await Promise.all([
+    db
+      .prepare(
+        `SELECT day, is_bot, visits, page_loads FROM rum_daily
+             WHERE day >= ? ORDER BY day ASC`,
+      )
+      .bind(since.toISOString().slice(0, 10))
+      .all<ArchiveRow>(),
+    // Every run, not just those inside the window: a run just before it
+    // still proves its trailing days were observed. Failed runs are fetched
+    // too — they aren't coverage, but they're how the card tells a dead
+    // cron from a cron whose reads are all failing.
+    db
+      .prepare("SELECT captured_at, since, until, ok, rows_written FROM rum_capture_runs")
+      .all<{
+        captured_at: number;
+        since: string;
+        until: string;
+        ok: number;
+        rows_written: number;
+      }>(),
+  ]);
+  return buildHistory(
+    rows.results,
+    captures.results.map((r) => ({
+      capturedAt: r.captured_at,
+      since: r.since,
+      until: r.until,
+      ok: r.ok === 1,
+      rowsWritten: r.rows_written,
+    })),
+    now,
+  );
+}

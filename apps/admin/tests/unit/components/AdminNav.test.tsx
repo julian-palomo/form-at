@@ -14,12 +14,13 @@ vi.mock("@tanstack/react-router", () => ({
 const hrefs = () => screen.getAllByRole("link").map((a) => a.getAttribute("href"));
 
 describe("AdminNav", () => {
-  it("links an admin to the six sections, the door last", () => {
+  it("links an admin to the seven sections, the door last", () => {
     render(<AdminNav viewerRole="admin" />);
     expect(hrefs()).toEqual([
       "/dashboard",
       "/sets",
       "/tickets",
+      "/people",
       "/notifications",
       "/links",
       "/door",
@@ -32,6 +33,7 @@ describe("AdminNav", () => {
       "Overview",
       "Music",
       "Nights",
+      "People",
       "Push",
       "Links",
       "Door",
