@@ -263,7 +263,7 @@ pnpm dev          # web on :5173, admin on :5174
 | `pnpm build` / `pnpm build:web` / `pnpm build:admin` | production build |
 | `pnpm start` / `pnpm start:web` / `pnpm start:admin` | serve the production build — web `:4173`, admin `:4174` |
 | `pnpm test` | unit tests, all workspaces (~1,220 across web, admin, ui, data, rum-archiver) |
-| `pnpm test:e2e` | Playwright (~100 runs: 68 web across 4 projects, 34 admin across 2); first run needs `pnpm exec playwright install` |
+| `pnpm test:e2e` | Playwright (~115 runs: 68 web across 4 projects, 48 admin across 2); first run needs `pnpm exec playwright install` |
 | `pnpm check` | Biome lint + format, then `turbo tsc` |
 | `pnpm knip` | unused code and dependency scan |
 | `pnpm verify` | everything CI checks short of the build and e2e: Biome (no fixes), `turbo tsc`, knip, unit tests, the Claude Code hook tests. Needs the generated `routeTree.gen.ts` files (`pnpm dev` once) |

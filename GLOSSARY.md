@@ -148,5 +148,5 @@ things are going, at `/dashboard`), **Music** (the sets, `/sets`), **Nights**
 _Avoid_: tab, page (for a section), dashboard (for Overview).
 
 **Shell**: The frame around every admin page: a sidebar on a desktop; on a
-phone a top bar and a bottom bar whose **More** opens the sections that
-don't fit in it.
+phone a top bar and, for an admin, a bottom bar whose **More** opens the
+sections that don't fit in it. A door-only person gets the top bar alone.

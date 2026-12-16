@@ -17,7 +17,7 @@ rounded panels.
 ## Decision
 
 In `apps/admin`, sentences and nav labels may use `font-sans` with numbers in
-`font-mono`, and panels and the marked nav item may use `rounded-card` (4px).
+`font-mono`, and panels and nav items may use `rounded-card` (4px).
 Colours and tokens stay the shared ones; the freeform radius scale stays
 banned. The owner chose this over keeping the terminal look on 2026-12-16.
 
