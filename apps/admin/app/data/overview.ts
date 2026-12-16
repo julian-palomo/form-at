@@ -21,7 +21,7 @@ const DAY_MS = 86_400_000;
 /** How far back the push tile compares against. */
 const PUSH_COMPARE_DAYS = 28;
 /** Milestones are read over a window wide enough for the period plus the current week. */
-const MILESTONE_WINDOW_DAYS = 70;
+export const MILESTONE_WINDOW_DAYS = 70;
 
 export type Listening = {
   /** Seconds listened on each day of the period. */
@@ -265,7 +265,7 @@ export function visitsForPeriod(history: RumHistory, period: Period): (number | 
   return period.days.map((day) => byDay.get(day) ?? null);
 }
 
-async function orNull<T>(read: () => Promise<T>): Promise<T | null> {
+export async function orNull<T>(read: () => Promise<T>): Promise<T | null> {
   try {
     return await read();
   } catch {

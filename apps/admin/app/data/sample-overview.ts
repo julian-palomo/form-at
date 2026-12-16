@@ -10,7 +10,7 @@ import type { Overview } from "./overview";
 const DAY_SHARE = [0.08, 0.07, 0.09, 0.12, 0.2, 0.26, 0.18];
 
 /** Spreads eight weekly totals over 56 days; each week still adds up to its total. */
-function spread(weekly: number[]): number[] {
+export function spread(weekly: number[]): number[] {
   return weekly.flatMap((total) => {
     const days = DAY_SHARE.map((share) => Math.floor(total * share));
     const rest = total - days.reduce((sum, value) => sum + value, 0);

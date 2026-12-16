@@ -1,0 +1,181 @@
+import { useState } from "react";
+import { SetsList } from "~/components/SetsList";
+import { UploadSetForm } from "~/components/UploadSetForm";
+import { type Granularity, GranularitySwitch } from "~/components/overview/GranularitySwitch";
+import { PeriodBars } from "~/components/overview/PeriodBars";
+import { Caption, QuestionBlock, Unavailable } from "~/components/overview/QuestionBlock";
+import { RankBars } from "~/components/overview/RankBars";
+import { LEAVING_CURVE_MIN_LISTENS, type Music, type SetCurve } from "~/data/music";
+import type { RecentDeletedSet, SetWithPlayCount } from "~/data/sets-admin";
+import {
+  MUSIC_HOW_TO_READ,
+  countriesSentence,
+  howMuchSentence,
+  setsSentence,
+} from "~/utils/musicSentences";
+import { fmtDay, fmtHours } from "~/utils/overviewSentences";
+import { halves } from "~/utils/period";
+import { LeavingCurve } from "./LeavingCurve";
+import { SetRows } from "./SetRows";
+
+const hasPoints = (curve: SetCurve): curve is SetCurve & { points: number[] } =>
+  curve.points !== null;
+
+function LeavingCurves({ curves }: { curves: SetCurve[] | null }) {
+  if (!curves) return <Unavailable>The leaving curves couldn't be read just now.</Unavailable>;
+  const drawn = curves.filter(hasPoints);
+  const waiting = curves.filter((curve) => !hasPoints(curve) && curve.listens > 0);
+  return (
+    <>
+      {drawn.length === 0 && (
+        <Unavailable>
+          Counting since 15 Dec. A set's chart appears here once {LEAVING_CURVE_MIN_LISTENS} of its
+          listens are counted.
+        </Unavailable>
+      )}
+      {drawn.length > 0 && (
+        <div className="mt-4 grid gap-6 md:grid-cols-2">
+          {drawn.map((curve) => (
+            <LeavingCurve key={curve.setId} curve={curve} />
+          ))}
+        </div>
+      )}
+      {waiting.length > 0 && (
+        <ul className="mt-4 space-y-1 text-sm text-grey/70">
+          {waiting.map((curve) => (
+            <li key={curve.setId}>
+              {curve.name}: {curve.listens} of {LEAVING_CURVE_MIN_LISTENS} listens so far
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
+
+function Questions({ music }: { music: Music }) {
+  const [granularity, setGranularity] = useState<Granularity>("weeks");
+  const { period, listening } = music;
+  const each = granularity === "weeks" ? "each week" : "each day";
+  const [, lastFour] = listening ? halves(listening.dailySeconds) : [[], []];
+  const countriesTotal = music.countries?.reduce((total, row) => total + row.seconds, 0) ?? 0;
+
+  return (
+    <>
+      <div className="flex w-full items-center justify-between gap-3">
+        <p className="text-xs text-grey/70">
+          last 4 weeks against the 4 before · {fmtDay(period.startDay)} to {fmtDay(period.endDay)}
+        </p>
+        <GranularitySwitch value={granularity} onChange={setGranularity} />
+      </div>
+
+      <QuestionBlock
+        question="How much is listened?"
+        answer={howMuchSentence(
+          listening && {
+            seconds: lastFour.reduce((total, seconds) => total + seconds, 0),
+            listens: listening.listensLast,
+            savedShare: music.savedShare,
+          },
+        )}
+        howToRead={`${MUSIC_HOW_TO_READ.howMuch} ${MUSIC_HOW_TO_READ.countedBetter}`}
+      >
+        {listening && (
+          <div className="mt-4 min-w-0">
+            <Caption>Hours listened {each}</Caption>
+            <PeriodBars
+              label={`Hours listened ${each}`}
+              daily={listening.dailySeconds.map((seconds) => seconds / 3600)}
+              days={period.days}
+              granularity={granularity}
+              describe={(hours) => fmtHours(hours * 3600)}
+              milestones={music.milestones}
+            />
+          </div>
+        )}
+      </QuestionBlock>
+
+      <QuestionBlock
+        question="Which set is liked most?"
+        answer={setsSentence(music.setRows)}
+        howToRead={MUSIC_HOW_TO_READ.sets}
+      >
+        {music.setRows && music.setRows.length > 0 && (
+          <div className="mt-4">
+            <Caption>Every set · last 4 weeks</Caption>
+            <SetRows rows={music.setRows} />
+          </div>
+        )}
+      </QuestionBlock>
+
+      <QuestionBlock
+        question="Where is it listened from?"
+        answer={countriesSentence(music.countries)}
+        howToRead={MUSIC_HOW_TO_READ.countries}
+      >
+        {music.countries && countriesTotal > 0 && (
+          <div className="mt-3 max-w-xl">
+            <Caption>Share of the time listened · last 4 weeks</Caption>
+            <RankBars
+              rows={music.countries.map((country) => ({
+                label: country.label,
+                value: country.seconds,
+                shown: `${Math.round((country.seconds / countriesTotal) * 100)}%`,
+              }))}
+            />
+          </div>
+        )}
+      </QuestionBlock>
+
+      <QuestionBlock
+        question="At which minute do people leave a set?"
+        howToRead={`${MUSIC_HOW_TO_READ.leaving} ${MUSIC_HOW_TO_READ.countedBetter}`}
+      >
+        <LeavingCurves curves={music.curves} />
+      </QuestionBlock>
+    </>
+  );
+}
+
+interface MusicPageProps {
+  /** The questions' data; null where it couldn't be read at all. */
+  music: Music | null;
+  sets: SetWithPlayCount[];
+  recentDeletions: RecentDeletedSet[];
+  onChanged: () => void;
+}
+
+// The Music section: the questions about listening, then the tools to manage
+// the sets. The list and the form never depend on the questions' data, so a
+// failed read above leaves uploading and editing as they are.
+export function MusicPage({ music, sets, recentDeletions, onChanged }: MusicPageProps) {
+  return (
+    <div className="mx-auto max-w-5xl space-y-3 p-4 sm:p-6">
+      <div className="space-y-3 font-sans">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <h1 className="text-2xl font-semibold">Music</h1>
+          {music?.isSampleData && (
+            <span className="border border-gold px-2 py-0.5 font-mono text-xs text-gold">
+              sample data
+            </span>
+          )}
+          <a href="#upload" className="ml-auto text-sm text-gold">
+            upload a set
+          </a>
+        </div>
+        {music ? (
+          <Questions music={music} />
+        ) : (
+          <Unavailable>The listening numbers couldn't be read from this environment.</Unavailable>
+        )}
+      </div>
+
+      <div className="space-y-6 pt-6">
+        <SetsList sets={sets} recentDeletions={recentDeletions} onChanged={onChanged} />
+        <section id="upload" className="scroll-mt-4">
+          <UploadSetForm onCreated={onChanged} />
+        </section>
+      </div>
+    </div>
+  );
+}

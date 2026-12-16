@@ -91,6 +91,11 @@ stops or moves to another set, however many times it was paused in between
 as its own listen). Time listened is counted apart, in seconds.\
 _Avoid_: play (for the count), stream.
 
+**Leaving curve**: For one set, the share of its listens still going at
+each tenth of the set, from where each listen ended (`plays.end_position`).
+Drawn only once the set has 20 listens with a known end.\
+_Avoid_: drop-off, retention, leaving minute.
+
 **Visit**: One arrival at the site from outside it, counted by Cloudflare Web
 Analytics with robots left out. The site identifies nobody, so the same
 person arriving twice is two visits.\
