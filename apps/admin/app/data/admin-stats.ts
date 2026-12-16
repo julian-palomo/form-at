@@ -17,7 +17,7 @@ import {
 } from "./sample-stats";
 
 // Read-only aggregate queries for the internal admin dashboard
-// (`routes/dashboard.tsx`). Same `createServerFn` + D1 pattern as
+// (`routes/people.tsx`). Same `createServerFn` + D1 pattern as
 // packages/data/src/set-stats.ts's `fetchSetStats` — one difference: each
 // query is its OWN exported, directly-callable function (not inlined in the
 // handler) so it's unit-testable with a fake D1Database.
@@ -276,7 +276,7 @@ export function computeInstallToPushConversion(
 }
 
 // Exported so the per-tab dashboard components (GrowthTab/UsageTab/SetsTab)
-// can type their `stats` prop — dashboard.tsx now splits across those files
+// can type their `stats` prop — people.tsx now splits across those files
 // instead of reading fields dynamically off `Route.useLoaderData()` in one
 // place.
 export type AdminDashboardStats = {
@@ -303,7 +303,7 @@ export type AdminDashboardStats = {
   /** True only for the hand-written fixture in sample-stats.ts, substituted
    *  when there's no real Cloudflare env at all (see fetchAdminDashboardStats
    *  below) — never true against a real D1 query result. Drives the
-   *  "sample data" marker in dashboard.tsx so nobody mistakes it for real. */
+   *  "sample data" marker in people.tsx so nobody mistakes it for real. */
   isSampleData: boolean;
 };
 
@@ -588,7 +588,7 @@ const minutesPerPlay = (seconds: number, plays: number) =>
 // Plays are distinct session_ids, never rows: a row is one listening segment
 // (see schema.sql's session_id comment). Minutes are SUM(listened_seconds),
 // which is right per row.
-const DISTINCT_PLAYS = "COUNT(DISTINCT COALESCE(session_id, 'legacy-' || id))";
+export const DISTINCT_PLAYS = "COUNT(DISTINCT COALESCE(session_id, 'legacy-' || id))";
 
 export async function fetchListeningStats(db: D1Database): Promise<ListeningStats> {
   const [totals, trend, perSetRows] = await Promise.all([
@@ -649,8 +649,11 @@ export async function fetchListeningStats(db: D1Database): Promise<ListeningStat
  * with a placeholder created_at and no artwork_original_url (upload-only), so
  * that column keeps them out.
  */
-export async function fetchMilestones(db: D1Database): Promise<Milestone[]> {
-  const since = `(strftime('%s', 'now', '-${TREND_WINDOW_DAYS} days') * 1000)`;
+export async function fetchMilestones(
+  db: D1Database,
+  windowDays: number = TREND_WINDOW_DAYS,
+): Promise<Milestone[]> {
+  const since = `(strftime('%s', 'now', '-${windowDays} days') * 1000)`;
   const [pushes, uploads] = await Promise.all([
     db
       .prepare(
@@ -881,7 +884,7 @@ export const fetchAdminDashboardStats = createServerFn({ method: "GET" }).handle
 
 // Separate from `fetchAdminDashboardStats` on purpose: this is the page's only
 // NETWORK call (Cloudflare's GraphQL API), so the route DEFERS it — see
-// dashboard.tsx's loader. Bundling it into the stats object would make the
+// people.tsx's loader. Bundling it into the stats object would make the
 // whole dashboard wait on it, up to cf-analytics.ts's 8s timeout, which is
 // exactly what deferring avoids.
 //

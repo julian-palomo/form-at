@@ -85,6 +85,16 @@ on the home screen (app). Some features are app-only; `appContext.ts` tells
 them apart.\
 _Avoid_: PWA (as the name of one side), mobile, native.
 
+**Listen**: One go at a set by one device, from pressing play until it
+stops or moves to another set, however many times it was paused in between
+(one `session_id` in `plays`). Time listened is counted apart, in seconds.\
+_Avoid_: play (for the count), stream.
+
+**Visit**: One arrival at the site from outside it, counted by Cloudflare Web
+Analytics with robots left out. The site identifies nobody, so the same
+person arriving twice is two visits.\
+_Avoid_: visitor, user, session, person (for the count).
+
 **Push**: A notification sent to a device that opted in (`notify_me`).\
 _Avoid_: alert, message.
 
@@ -143,8 +153,8 @@ _Avoid_: backoffice, CMS.
 
 **Section**: One part of the admin, reached from its nav: **Overview** (how
 things are going, at `/dashboard`), **Music** (the sets, `/sets`), **Nights**
-(ticket sales, `/tickets`), **Push** (`/notifications`), **Links** and
-**Door**. The names are the nav's; the addresses keep their earlier words.\
+(ticket sales, `/tickets`), **People** (the earlier usage, growth and sets
+charts, `/people`), **Push** (`/notifications`), **Links** and **Door**. The names are the nav's; the addresses keep their earlier words.\
 _Avoid_: tab, page (for a section), dashboard (for Overview).
 
 **Shell**: The frame around every admin page: a sidebar on a desktop; on a

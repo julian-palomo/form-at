@@ -2,11 +2,12 @@ import { describe, expect, it } from "vitest";
 import { activeSection, sectionsFor } from "~/utils/sections";
 
 describe("sectionsFor", () => {
-  it("gives an admin the six sections in the shell's order", () => {
+  it("gives an admin the seven sections in the shell's order", () => {
     expect(sectionsFor("admin").map((s) => [s.label, s.to])).toEqual([
       ["Overview", "/dashboard"],
       ["Music", "/sets"],
       ["Nights", "/tickets"],
+      ["People", "/people"],
       ["Push", "/notifications"],
       ["Links", "/links"],
       ["Door", "/door"],
@@ -18,9 +19,9 @@ describe("sectionsFor", () => {
     expect(door.map((s) => s.to)).toEqual(["/door"]);
   });
 
-  it("puts push and links behind More on a phone", () => {
+  it("puts people, push and links behind More on a phone", () => {
     const more = sectionsFor("admin").filter((s) => s.phone === "more");
-    expect(more.map((s) => s.label)).toEqual(["Push", "Links"]);
+    expect(more.map((s) => s.label)).toEqual(["People", "Push", "Links"]);
   });
 
   it("gives a door-only person the door alone", () => {

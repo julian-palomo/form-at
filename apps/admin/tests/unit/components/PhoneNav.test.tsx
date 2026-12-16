@@ -56,7 +56,7 @@ describe("PhoneNav", () => {
     expect(more().getAttribute("aria-current")).toBeNull();
   });
 
-  it("opens a sheet with push and links from More, and Escape closes it", async () => {
+  it("opens a sheet with people, push and links from More, and Escape closes it", async () => {
     const user = userEvent.setup();
     render(<PhoneNav viewerRole="admin" />);
     expect(screen.queryByRole("link", { name: "Push" })).toBeNull();
@@ -68,7 +68,7 @@ describe("PhoneNav", () => {
       within(sheet)
         .getAllByRole("link")
         .map((a) => a.getAttribute("href")),
-    ).toEqual(["/notifications", "/links"]);
+    ).toEqual(["/people", "/notifications", "/links"]);
 
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("group", { name: "more sections" })).toBeNull();

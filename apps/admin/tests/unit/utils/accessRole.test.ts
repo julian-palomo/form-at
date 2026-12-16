@@ -63,6 +63,7 @@ describe("isDoorPath", () => {
     "/sets",
     "/notifications",
     "/links",
+    "/people",
     "/api/tickets/door-csv",
     "/api/tickets/door-price",
     "/api/send-push",
@@ -123,6 +124,11 @@ describe("doorGate", () => {
     expect(doorGate("door", "/links")?.status).toBe(404);
     expect(doorGate("door", "/links", "https://admin.formatglasgow.com/links")?.status).toBe(404);
     expect(doorGate("admin", "/links")).toBeNull();
+  });
+
+  it("answers a door-only person 404 for the people page", () => {
+    expect(doorGate("door", "/people")?.status).toBe(404);
+    expect(doorGate("admin", "/people")).toBeNull();
   });
 
   it("sends a door-only person from the root to the door", () => {

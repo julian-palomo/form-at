@@ -311,7 +311,7 @@ export const SAMPLE_ADMIN_DASHBOARD_STATS: AdminDashboardStats = {
 };
 
 // SetsTab's picker buttons in sample-data mode (no D1 — local `pnpm dev`,
-// Playwright e2e). dashboard.tsx reads live sets from D1
+// Playwright e2e). people.tsx reads live sets from D1
 // (~/data/sets-admin's fetchSetsPageData) everywhere else — this is
 // deliberately NOT the build-time snapshot (@form-at/data/sets), which
 // admin never has a reason to read: it's Access-gated and never runs

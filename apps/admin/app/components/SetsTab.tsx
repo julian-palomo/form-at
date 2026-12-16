@@ -7,7 +7,7 @@ import { TrendChart } from "./TrendChart";
 
 interface SetsTabProps {
   stats: AdminDashboardStats;
-  // Picker buttons — live D1 (dashboard.tsx's fetchSetsPageData) or the
+  // Picker buttons — live D1 (people.tsx's fetchSetsPageData) or the
   // SAMPLE_SETS fixture in sample-data mode, NEVER the build-time snapshot
   // (@form-at/data/sets). Admin is Access-gated and never runs offline, so
   // there's no offline-survival reason to read a copy that can lag live D1
@@ -25,7 +25,7 @@ interface SetsTabProps {
 // and clicks.perSet below), a natural "drill into one set" tab.
 //
 // selectedSetId/selectedSetStats/selectedSetLoading are owned by
-// dashboard.tsx, NOT this component — switching to another tab and back
+// people.tsx, NOT this component — switching to another tab and back
 // must not lose the selection or re-trigger fetchSetStats, which it would if
 // this state lived here and got unmounted with the tab.
 export function SetsTab({
