@@ -26,9 +26,19 @@ describe("send-push validate", () => {
     ).toEqual({
       title: "New set",
       body: "Check it out",
-      url: "/sets/003",
+      url: "/sets/003?ref=push",
       image: "/images/sets/003.webp",
     });
+  });
+
+  // What validate returns is what gets sent and recorded, so the tag is on both.
+  it("tags a site url as coming from a push, and leaves an outside one alone", () => {
+    expect(
+      validate({ title: "t", body: "b", url: "https://formatglasgow.com/sets/003" })?.url,
+    ).toBe("https://formatglasgow.com/sets/003?ref=push");
+    expect(validate({ title: "t", body: "b", url: "https://ra.co/events/1" })?.url).toBe(
+      "https://ra.co/events/1",
+    );
   });
 
   it("accepts an https:// url/image (not just site-relative)", () => {

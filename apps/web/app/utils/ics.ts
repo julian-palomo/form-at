@@ -1,4 +1,5 @@
 import type { Event } from "@form-at/data/events";
+import { withRef } from "@form-at/data/refTags";
 import { buildAndroidIntent, isAndroid } from "~/utils/deeplink";
 import { eventDateTimes } from "~/utils/jsonld";
 
@@ -70,7 +71,7 @@ export function buildIcs(event: Event): string {
     `SUMMARY:${escapeIcs(event.title)}`,
     `LOCATION:${escapeIcs(event.venue)}`,
     `DESCRIPTION:${escapeIcs(event.audio)}`,
-    `URL:https://formatglasgow.com/events/${event.id}`,
+    `URL:${withRef(`https://formatglasgow.com/events/${event.id}`, "calendar")}`,
     "END:VEVENT",
     "END:VCALENDAR",
   ].join("\r\n");

@@ -1,3 +1,5 @@
+import { withRef } from "@form-at/data/refTags";
+
 // The one email ticket sales send: the buyer's ticket links, after payment
 // and again from "recover my tickets". One `fetch` to Resend's API
 // (https://resend.com/docs/api-reference/emails/send-email), no SDK, behind
@@ -28,6 +30,8 @@ export const TICKET_EMAIL_REPLY_TO = "format.gla@gmail.com";
 // not.
 const WORDMARK_URL = "https://formatglasgow.com/email/wordmark.png";
 const SITE_URL = "https://formatglasgow.com";
+/** The site link in the signature, tagged so a visit from the email is counted as one. */
+const SITE_LINK = withRef(`${SITE_URL}/`, "email");
 const INSTAGRAM_URL = "https://www.instagram.com/form.at_glasgow/";
 const INSTAGRAM_HANDLE = "@form.at_glasgow";
 
@@ -99,7 +103,7 @@ export function ticketEmailContent(email: TicketEmail): {
     replyLine,
     "",
     "Form:at — Glasgow",
-    SITE_URL,
+    SITE_LINK,
     `${INSTAGRAM_HANDLE} · ${INSTAGRAM_URL}`,
   ].join("\n");
 
@@ -122,7 +126,7 @@ export function ticketEmailContent(email: TicketEmail): {
     '<div style="margin-top:32px;font-size:14px;line-height:1.7">',
     `<img src="${WORDMARK_URL}" width="320" height="104" alt="Form:at" style="display:block;width:320px;height:104px;border:0;margin-bottom:12px">`,
     "<b>Form:at</b> &mdash; Glasgow<br>",
-    `<a href="${SITE_URL}" style="${signatureLink}">formatglasgow.com</a><br>`,
+    `<a href="${SITE_LINK}" style="${signatureLink}">formatglasgow.com</a><br>`,
     `<a href="${INSTAGRAM_URL}" style="${signatureLink}">${INSTAGRAM_HANDLE}</a>`,
     "</div>",
     "</div>",

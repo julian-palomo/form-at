@@ -18,7 +18,8 @@
     "./mp3Header": "./src/mp3Header.ts",
     "./tickets": "./src/tickets.ts",
     "./ticketToken": "./src/ticketToken.ts",
-    "./stripe": "./src/stripe.ts"
+    "./stripe": "./src/stripe.ts",
+    "./refTags": "./src/refTags.ts"
   },
   "scripts": {
     "lint": "biome check src",

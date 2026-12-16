@@ -51,7 +51,7 @@ precisely so ShareModal doesn't import `recorder.ts`.
 
 ## DJ Story image
 
-- **Entry:** the share modal's `instagram:` section on a DJ page (`components/ShareModal.tsx`, `[ image_story ]`, first in the modal; the DJ share target carries the DJ and their next night). It copies the page link in the tap and calls the store's `openDjStory`.
+- **Entry:** the share modal's `instagram:` section on a DJ page (`components/ShareModal.tsx`, `[ image_story ]`, first in the modal; the DJ share target carries the DJ and their next night). It copies the DJ page link, tagged `?ref=dj-story` through `shareUrl` (`utils/shareTarget.ts`), in the tap and calls the store's `openDjStory`.
 - **Host and sheet:** `apps/web/app/components/djStory/DjStoryHost.tsx` (mounted at the root, lazy-loads the sheet), `DjStorySheet.tsx` (canvas preview, treatment chips, share / download).
 - **Renderer:** `app/utils/djStory/renderDjStory.ts`:
   - Layout `DJ_STORY`: the shared wordmark, a card across the content width, then name, line and site as one block, all inside `SAFE_ZONE`.
