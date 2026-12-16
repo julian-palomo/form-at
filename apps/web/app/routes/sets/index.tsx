@@ -1,9 +1,9 @@
-import { Label, PageTitle } from "@form-at/ui";
+import { Label } from "@form-at/ui";
 
 import { Await, createFileRoute, defer } from "@tanstack/react-router";
 import { Suspense } from "react";
 import { PageLayout } from "~/components/PageLayout";
-import { SetCard } from "~/components/SetCard";
+import { SetsBrowser } from "~/components/sets/SetsBrowser";
 import { type OverallStats, fetchOverallStats } from "~/data/set-stats";
 import { fetchAllSetsForRoute } from "~/data/setsForRoute";
 import { fmtDuration } from "~/utils/fmt";
@@ -135,31 +135,10 @@ function HeroStat({ label, value }: { label: string; value: string }) {
 function Sets() {
   const { sets, overallStats } = Route.useLoaderData();
 
-  const groups = sets.reduce<Record<string, typeof sets>>((acc, set) => {
-    if (!acc[set.title]) acc[set.title] = [];
-    const group = acc[set.title];
-    if (group) group.push(set);
-    return acc;
-  }, {});
-
   return (
     <PageLayout>
       <HeroStats promise={overallStats} />
-      {Object.entries(groups).map(([title, groupSets]) => {
-        return (
-          <section key={title} className="mb-10">
-            <PageTitle>{title}</PageTitle>
-
-            <ul className="space-y-px">
-              {groupSets.map((set, index) => (
-                <li key={set.id}>
-                  <SetCard set={set} index={index} />
-                </li>
-              ))}
-            </ul>
-          </section>
-        );
-      })}
+      <SetsBrowser sets={sets} />
     </PageLayout>
   );
 }

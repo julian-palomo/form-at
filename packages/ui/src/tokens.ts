@@ -26,6 +26,8 @@ export const motion = {
   cardStaggerMs: 40,
   /** The latest any card in a list starts its entry. TS only. */
   cardStaggerMaxMs: 300,
+  /** A panel folding open or shut, such as the sets page's filter rows. TS only. */
+  panelFoldMs: 300,
   /** One cycle of the border pulse. ↔ --animate-border-pulse */
   borderPulseCycleMs: 2000,
   /** How many cycles the border pulse runs before it stops. */

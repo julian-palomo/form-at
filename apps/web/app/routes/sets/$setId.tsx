@@ -189,7 +189,7 @@ function SetDetail() {
             of its own; layout lives here at the call site. */}
         <div className="flex flex-col sm:flex-row sm:justify-center items-center gap-3 mb-6">
           <SaveForOfflineButton set={set} />
-          <ShareSetButton set={set} />
+          <ShareSetButton set={set} place="set-page" />
         </div>
 
         {/* Description — moved above meta so the "what is this set" payload

@@ -66,6 +66,28 @@ describe("SetCard — body content", () => {
   });
 });
 
+describe("SetCard under its night's heading", () => {
+  it("shows the DJ and the set's length, and repeats neither the night nor the date", () => {
+    render(<SetCard set={{ ...fixture, duration: "1:31:07" }} index={0} underNight />);
+    expect(screen.getAllByText(/test_artist/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("1h 31m").length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Test Set/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/2026-01-01/)).not.toBeInTheDocument();
+  });
+
+  it("draws no length line when the set has no duration", () => {
+    render(<SetCard set={fixture} index={0} underNight />);
+    expect(screen.queryByText(/\dm\b/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Test Set/)).not.toBeInTheDocument();
+  });
+
+  it("keeps the night and the date when it is not under a heading", () => {
+    render(<SetCard set={{ ...fixture, duration: "1:31:07" }} index={0} />);
+    expect(screen.getAllByText(/Test Set/).length).toBeGreaterThan(0);
+    expect(screen.queryByText("1h 31m")).not.toBeInTheDocument();
+  });
+});
+
 describe("SetCard — navigation and playback wiring", () => {
   it("clicking the card body navigates to the set detail page", async () => {
     render(<SetCard set={fixture} index={0} />);
@@ -98,5 +120,30 @@ describe("SetCard — navigation and playback wiring", () => {
     useStore.setState({ nowPlaying: { ...fixture, id: "other-set" }, isPlaying: true });
     render(<SetCard set={fixture} index={0} />);
     expect(screen.getByRole("button", { name: /play set/i })).toBeInTheDocument();
+  });
+});
+
+describe("SetCard: where a tap happens", () => {
+  async function placeOfTap(name: RegExp): Promise<unknown> {
+    const beaconSpy = vi.spyOn(navigator, "sendBeacon").mockReturnValue(true);
+    render(<SetCard set={fixture} index={0} />);
+    await userEvent.setup().click(screen.getByRole("button", { name }));
+    const [, blob] = beaconSpy.mock.calls[0] as [string, Blob];
+    const body: unknown = JSON.parse(await blob.text());
+    return body;
+  }
+
+  it("sends a save tap as made on a card", async () => {
+    expect(await placeOfTap(/save .* for offline listening/i)).toMatchObject({
+      event_type: "save_click",
+      place: "card",
+    });
+  });
+
+  it("sends a share tap as made on a card", async () => {
+    expect(await placeOfTap(/share/i)).toMatchObject({
+      event_type: "share_click",
+      place: "card",
+    });
   });
 });

@@ -269,7 +269,7 @@ export function FullPlayer({
           >
             <BracketLabel>open_set_details</BracketLabel>
           </Link>
-          <ShareSetButton set={nowPlaying} className="whitespace-nowrap" />
+          <ShareSetButton set={nowPlaying} place="player" className="whitespace-nowrap" />
         </div>
       </div>
     </div>

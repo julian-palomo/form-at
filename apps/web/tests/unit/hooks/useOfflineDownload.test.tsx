@@ -39,7 +39,7 @@ afterEach(() => {
 describe("useTriggerDownload", () => {
   it("calls startDownload with the setId", async () => {
     startDownloadSpy.mockResolvedValue(undefined);
-    const { result } = renderHook(() => useTriggerDownload("set-x"));
+    const { result } = renderHook(() => useTriggerDownload("set-x", "card"));
     result.current();
     expect(startDownloadSpy).toHaveBeenCalledWith("set-x");
     // Let the resolved promise settle so the .catch chain runs.
@@ -55,7 +55,7 @@ describe("useTriggerDownload", () => {
     startDownloadSpy.mockResolvedValue(undefined);
     const beaconSpy = vi.spyOn(navigator, "sendBeacon").mockReturnValue(true);
 
-    const { result } = renderHook(() => useTriggerDownload("set-x"));
+    const { result } = renderHook(() => useTriggerDownload("set-x", "card"));
     result.current();
 
     expect(beaconSpy).toHaveBeenCalledWith("/api/event", expect.anything());
@@ -66,9 +66,23 @@ describe("useTriggerDownload", () => {
     });
   });
 
+  it("sends the place the save tap happened", async () => {
+    startDownloadSpy.mockResolvedValue(undefined);
+    const beaconSpy = vi.spyOn(navigator, "sendBeacon").mockReturnValue(true);
+
+    const { result } = renderHook(() => useTriggerDownload("set-x", "set-page"));
+    result.current();
+
+    const [, blob] = beaconSpy.mock.calls[0] as [string, Blob];
+    expect(JSON.parse(await blob.text())).toMatchObject({
+      event_type: "save_click",
+      place: "set-page",
+    });
+  });
+
   it("translates ONE_DOWNLOAD_AT_A_TIME into the concurrency toast", async () => {
     startDownloadSpy.mockRejectedValue(new Error("ONE_DOWNLOAD_AT_A_TIME"));
-    const { result } = renderHook(() => useTriggerDownload("set-x"));
+    const { result } = renderHook(() => useTriggerDownload("set-x", "card"));
     result.current();
     await Promise.resolve();
     await Promise.resolve();
@@ -77,7 +91,7 @@ describe("useTriggerDownload", () => {
 
   it("translates SIZE_NOT_CONFIGURED into the data-error toast", async () => {
     startDownloadSpy.mockRejectedValue(new Error("SIZE_NOT_CONFIGURED: set-x"));
-    const { result } = renderHook(() => useTriggerDownload("set-x"));
+    const { result } = renderHook(() => useTriggerDownload("set-x", "card"));
     result.current();
     await Promise.resolve();
     await Promise.resolve();
@@ -88,7 +102,7 @@ describe("useTriggerDownload", () => {
 
   it("swallows unexpected throws silently — no toast", async () => {
     startDownloadSpy.mockRejectedValue(new Error("UNKNOWN_SET: set-x"));
-    const { result } = renderHook(() => useTriggerDownload("set-x"));
+    const { result } = renderHook(() => useTriggerDownload("set-x", "card"));
     result.current();
     await Promise.resolve();
     await Promise.resolve();

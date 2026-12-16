@@ -31,11 +31,12 @@ describe("share_click tracking", () => {
     expect(JSON.parse(await blob.text())).toMatchObject({
       event_type: "share_click",
       set_id: track.id,
+      place: "card",
     });
   });
 
-  it("ShareSetButton fires share_click on tap", async () => {
-    render(<ShareSetButton set={track} />);
+  it("ShareSetButton fires share_click on tap, with the place it is given", async () => {
+    render(<ShareSetButton set={track} place="player" />);
     const beaconSpy = navigator.sendBeacon as ReturnType<typeof vi.fn>;
 
     await userEvent.setup().click(screen.getByRole("button", { name: /share_set/i }));
@@ -45,6 +46,7 @@ describe("share_click tracking", () => {
     expect(JSON.parse(await blob.text())).toMatchObject({
       event_type: "share_click",
       set_id: track.id,
+      place: "player",
     });
   });
 });

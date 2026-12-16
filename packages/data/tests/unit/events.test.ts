@@ -1,10 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { type Event, getNextEvent, getPastEvents, getUpcomingEvents, hasEnded } from "~/events";
+import {
+  events,
+  type Event,
+  getNextEvent,
+  getPastEvents,
+  getUpcomingEvents,
+  hasEnded,
+} from "~/events";
 
 function night(id: string, date: string): Event {
   return {
     id,
     title: id,
+    shortName: id,
     date,
     venue: "Stereo, Glasgow",
     city: "Glasgow",
@@ -60,5 +68,19 @@ describe("getNextEvent", () => {
   it("picks the soonest of several, whatever their order", () => {
     expect(getNextEvent(new Date("2026-11-10T10:00:00Z"), [feb, dec])).toBe(dec);
     expect(getNextEvent(new Date("2026-12-07T10:00:00Z"), [feb, dec])).toBe(feb);
+  });
+});
+
+describe("shortName", () => {
+  it("is set on every night and never shared by two", () => {
+    const names = events.map((event) => event.shortName);
+    expect(names.every((name) => typeof name === "string" && name.length > 0)).toBe(true);
+    expect(new Set(names).size).toBe(names.length);
+  });
+
+  it("is the number for a numbered night and initials with the year otherwise", () => {
+    const byId = Object.fromEntries(events.map((event) => [event.id, event.shortName]));
+    expect(byId["format-003"]).toBe("003");
+    expect(byId["seafield-sound"]).toBe("SS26");
   });
 });

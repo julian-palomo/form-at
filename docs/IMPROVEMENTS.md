@@ -35,7 +35,8 @@ Running list of feature/functional improvements. Tick off as we ship.
 - [ ] **#7 — "Shuffle the archive" / random set**
   One button on `/sets` (and maybe `/`) that picks a random set and plays it. Fits the explore vibe.
 
-- [ ] **#11 — Search/filter input for the sets catalogue**
+- [x] **#11 — Search/filter input for the sets catalogue** *(shipped 2026-12-16, issue #141)*
+  `/sets` has a search field and filters (`djs`, `events`, and `saved` in the installed app) pinned at the top, lists the two newest nights with the older ones behind one control, and groups sets under a heading per night. A view to manage the saved sets is a separate piece, issue #192. The note below is the item as it stood before.
   Not needed yet — same revisit trigger PWA_PROGRESS.md already uses for the deferred manage-offline-sets view: earns its place once the catalogue grows past ~10-15 sets, where scanning every card becomes a chore. The catalogue has 10 sets (`packages/data/src/sets.generated.ts`) and 13 once the 004 sets are up, so the trigger has arrived: tracked in issue #141, which rethinks `/sets` as a whole.
   **Context update (2026-08-04):** this threshold used to require someone manually running a migration/seed script to add a set. Now that `apps/admin` has a self-serve upload form (PR4, 2026-07), adding a set is a few form fields and a click — the same trigger condition arrives much sooner than when this was written, on whatever cadence Julian actually uploads at rather than an engineering-effort-gated one.
 
