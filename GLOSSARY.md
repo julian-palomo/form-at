@@ -96,13 +96,19 @@ each tenth of the set, from where each listen ended (`plays.end_position`).
 Drawn only once the set has 20 listens with a known end.\
 _Avoid_: drop-off, retention, leaving minute.
 
-**Visit**: One arrival at the site from outside it, counted by Cloudflare Web
-Analytics with robots left out. The site identifies nobody, so the same
-person arriving twice is two visits.\
+**Visit**: One time someone comes to the site from outside it, counted by
+Cloudflare Web Analytics with robots left out. The site identifies nobody, so the same
+person coming twice is two visits.\
 _Avoid_: visitor, user, session, person (for the count).
 
 **Push**: A notification sent to a device that opted in (`notify_me`).\
 _Avoid_: alert, message.
+
+**Arrival**: One row of `visit_sources`: a landing on the site from outside
+it, or through a tagged link. Robots are not filtered, so arrivals are a
+guide to where people come from and never add up to the **visits**, which
+are Cloudflare's count.\
+_Avoid_: visit, hit, session (for a row of `visit_sources`).
 
 **Visit source**: Where a new arrival at the site came from, stored as one
 row of `visit_sources`: a **tag**, a **referrer host**, both or neither, and

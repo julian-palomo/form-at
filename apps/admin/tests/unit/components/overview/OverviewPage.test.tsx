@@ -110,6 +110,54 @@ describe("OverviewPage", () => {
     expect(visits.textContent).not.toContain("%");
   });
 
+  it("lists where arrivals come from, with its line and the so-far caption", () => {
+    render(<OverviewPage overview={sample()} />);
+    const list = screen.getByRole("list", { name: "where arrivals come from" });
+    const rows = within(list).getAllByRole("listitem");
+    expect(rows[0]?.textContent).toContain("Instagram bio");
+    expect(rows[0]?.textContent).toContain("14");
+    expect(screen.getByTestId("sources-line").textContent).toBe(
+      "Most arrivals come from Instagram bio, then Direct.",
+    );
+    expect(screen.getByText(/so far, since 16 Dec · not a whole week yet/)).toBeTruthy();
+  });
+
+  it("says since when, or the last 4 weeks, once whole weeks are counted", () => {
+    const base = sample();
+    if (!base.visitSources) throw new Error("sample has no visit sources");
+    const { rerender } = render(
+      <OverviewPage
+        overview={{ ...base, visitSources: { ...base.visitSources, kind: "since" } }}
+      />,
+    );
+    expect(screen.getByText(/since 16 Dec$/)).toBeTruthy();
+    rerender(
+      <OverviewPage
+        overview={{ ...base, visitSources: { ...base.visitSources, kind: "whole" } }}
+      />,
+    );
+    expect(screen.getByText("Where they come from · last 4 weeks")).toBeTruthy();
+  });
+
+  it("shows the sources as unavailable when their read failed, and keeps the visits chart", () => {
+    render(<OverviewPage overview={{ ...sample(), visitSources: null }} />);
+    expect(screen.queryByRole("list", { name: "where arrivals come from" })).toBeNull();
+    expect(screen.getByTestId("sources-line").textContent).toBe(
+      "Where arrivals come from couldn't be read just now.",
+    );
+    expect(bars("Visits each week")).toHaveLength(8);
+  });
+
+  it("says there are no arrivals yet with no list and no 0", () => {
+    render(
+      <OverviewPage
+        overview={{ ...sample(), visitSources: { sources: [], kind: "soFar", sinceDay: null } }}
+      />,
+    );
+    expect(screen.queryByRole("list", { name: "where arrivals come from" })).toBeNull();
+    expect(screen.getByTestId("sources-line").textContent).toBe("No arrivals counted yet.");
+  });
+
   it("tells a deployment with no data from an empty one", () => {
     render(<OverviewPage overview={null} />);
     expect(screen.getByText(/isn't reachable/)).toBeTruthy();

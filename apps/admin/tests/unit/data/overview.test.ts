@@ -237,6 +237,30 @@ describe("readOverview", () => {
     expect((await readOverview(db, NOW)).mostSavedSet).toBe("set-new");
   });
 
+  it("leaves the visit sources null when their read throws, and keeps the rest", async () => {
+    const { db } = fakeD1(
+      [["push_subscriptions", [{ today: 17, earlier: 12 }]]],
+      "FROM visit_sources",
+    );
+    const overview = await readOverview(db, NOW);
+    expect(overview.visitSources).toBeNull();
+    expect(overview.push).toEqual({ today: 17, earlier: 12 });
+  });
+
+  it("leaves the visit sources null when the first-arrival read answers no row", async () => {
+    const { db } = fakeD1([]);
+    expect((await readOverview(db, NOW)).visitSources).toBeNull();
+  });
+
+  it("gives an empty so-far list for an empty table, which is not a failed read", async () => {
+    const { db } = fakeD1([["MIN(created_at)", [{ first: null }]]]);
+    expect((await readOverview(db, NOW)).visitSources).toEqual({
+      sources: [],
+      kind: "soFar",
+      sinceDay: null,
+    });
+  });
+
   it("gives the period it read", async () => {
     const { db } = fakeD1([]);
     const overview = await readOverview(db, NOW);
