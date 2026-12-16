@@ -1,11 +1,7 @@
 import type { ReactNode } from "react";
 import { cn } from "../cn";
 import { motion } from "../tokens";
-
-// The --animate-card-in and --animate-border-pulse tokens, spelled out:
-// an inline style can't count on Tailwind emitting their variables.
-const cardIn = `card-in ${motion.cardInMs}ms ease-out both`;
-const borderPulse = `border-pulse ${motion.borderPulseCycleMs}ms ease-in-out ${motion.borderPulseCycles}`;
+import { usePress } from "../usePress/usePress";
 
 /** Picks the card's visual treatment:
  *  - `default` — neutral grey border, hover shifts to purple. Use for list items.
@@ -58,6 +54,16 @@ export function Card({
   variant = "default",
   hideImageOnMobile = false,
 }: CardProps) {
+  // Entries start cardStaggerMs apart, capped so the last card of a long list
+  // starts within cardStaggerMaxMs. The entry (and the CTA's pulse) are
+  // classes behind motion-safe, so with reduced motion no animation is
+  // attached at all; only the delay is inline.
+  const entryDelay = `${Math.min(animationDelay * motion.cardStaggerMs, motion.cardStaggerMaxMs)}ms`;
+  const entryClass =
+    variant === "cta" ? "motion-safe:animate-card-in-pulse" : "motion-safe:animate-card-in";
+  const animationStyle = { animationDelay: variant === "cta" ? `${entryDelay}, 0s` : entryDelay };
+  const press = usePress<HTMLElement>(0.985);
+
   const containerClass = cn(
     // Mobile drops the inter-child gap to 4px (gap-1) so the text column
     // gets back the 12px the old gap-4 was eating beside the action
@@ -67,19 +73,10 @@ export function Card({
     // visible image that needs the wider breathing room from the text.
     "flex items-center gap-1 2xs:gap-4 p-4 transition-all mb-8 rounded-card group text-left w-full",
     variantClass[variant],
+    entryClass,
     onClick && "cursor-pointer",
     className,
   );
-  // Entries start cardStaggerMs apart, capped so the last card of a long list
-  // starts within cardStaggerMaxMs. The CTA variant adds the border pulse to
-  // the entry: one inline `animation` composes both, since a class would be
-  // overridden by the inline entry animation.
-  const entryDelay = `${Math.min(animationDelay * motion.cardStaggerMs, motion.cardStaggerMaxMs)}ms`;
-  const animationStyle =
-    variant === "cta"
-      ? { animation: `${cardIn}, ${borderPulse}`, animationDelay: `${entryDelay}, 0s` }
-      : { animation: cardIn, animationDelay: entryDelay };
-
   const content = (
     <>
       {image && (
@@ -123,8 +120,13 @@ export function Card({
     };
     return (
       <div
+        ref={press.ref}
+        {...press.props}
         onClick={onClick}
-        onKeyDown={handleKeyDown}
+        onKeyDown={(e) => {
+          press.props.onKeyDown(e);
+          handleKeyDown(e);
+        }}
         role={onClick ? "button" : undefined}
         tabIndex={onClick ? 0 : undefined}
         className={containerClass}
@@ -139,7 +141,14 @@ export function Card({
   // No nested action — render as a real <button> for native a11y + keyboard.
   if (onClick) {
     return (
-      <button type="button" onClick={onClick} className={containerClass} style={animationStyle}>
+      <button
+        ref={press.ref}
+        {...press.props}
+        type="button"
+        onClick={onClick}
+        className={containerClass}
+        style={animationStyle}
+      >
         {content}
       </button>
     );
