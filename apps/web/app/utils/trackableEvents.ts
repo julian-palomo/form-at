@@ -104,7 +104,7 @@ export function isTrackableEventType(value: string): value is TrackableEventType
 // the set page, or the full player. A closed list for the same reason as the
 // event types: the endpoint rejects any other value. It says where on the
 // screen, never who, so a row stays a standalone fact.
-export const TAP_PLACES = ["card", "set-page", "player"] as const;
+const TAP_PLACES = ["card", "set-page", "player"] as const;
 
 export type TapPlace = (typeof TAP_PLACES)[number];
 

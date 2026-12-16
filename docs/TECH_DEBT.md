@@ -7,10 +7,10 @@ Each item is written to be picked up cold — no conversation context required.
 ## Status at a glance
 
 - **Launch blockers:** none open
-- **Open:** 8, 12, 13, 15, 22, 23 (verification debt — a cleared 2026-08-18 except the dropped-connection case, c verified on the live site 2026-12-15, b waits on the iPhone session, issue #144), 27 (offline click-through has no e2e coverage; needs a production-build Playwright project), 30 (Instagram Story device test — Android fully verified: the full 15s story shares directly, publishes whole, A/V sync and framing intact after Instagram's re-encode; iOS waits on the same device access as 12/23b, issue #144), 31 (a re-upload at the same R2 URL never reaches a saved offline copy; fixed with versioned upload paths, CDN rules applied, Julz 003 moved; only the manual Android re-upload test remains), 32 (Firefox on Android treated as non-installable until a device shows its home-screen shortcut runs standalone), 33 (home must not scroll on an iPhone when it fits — checked in Chromium emulation only; waits on the same iPhone access as 12/23b/30, issue #144), 35 (three mutating admin routes have no auth-rejection test), 36 (admin's CSP has no test), 37 (admin's lazy imports and `verifyAccessJwt` calls guarded only by an agent hook, not CI; apps/web's half resolved 2026-12-15), 39 (the door's QR scanner: Android verified at 004, iPhone Safari waits on the same access as 12/23b/30/33, issue #144), 40 (the door-only role has never met a real Access identity: two manual checks after deploy), 41 (data caveat: `plays` rows from before the tap-path fix under-record tap-started sets; fixed going forward)
+- **Open:** 8, 12, 13, 15, 22, 23 (verification debt — a cleared 2026-08-18 except the dropped-connection case, c verified on the live site 2026-12-15, b waits on the iPhone session, issue #144), 27 (offline click-through has no e2e coverage; needs a production-build Playwright project), 30 (Instagram Story device test — Android fully verified: the full 15s story shares directly, publishes whole, A/V sync and framing intact after Instagram's re-encode; iOS waits on the same device access as 12/23b, issue #144), 31 (a re-upload at the same R2 URL never reaches a saved offline copy; fixed with versioned upload paths, CDN rules applied, Julz 003 moved; only the manual Android re-upload test remains), 32 (Firefox on Android treated as non-installable until a device shows its home-screen shortcut runs standalone), 33 (home must not scroll on an iPhone when it fits — checked in Chromium emulation only; waits on the same iPhone access as 12/23b/30, issue #144), 35 (three mutating admin routes have no auth-rejection test), 36 (admin's CSP has no test), 37 (admin's lazy imports and `verifyAccessJwt` calls guarded only by an agent hook, not CI; apps/web's half resolved 2026-12-15), 39 (the door's QR scanner: Android verified at 004, iPhone Safari waits on the same access as 12/23b/30/33, issue #144), 40 (the door-only role has never met a real Access identity: two manual checks after deploy), 41 (data caveat: `plays` rows from before the tap-path fix under-record tap-started sets; fixed going forward), 42 (the sets page's pinned filters have been seen in Chromium only: Safari, the installed app on an iPhone and the on-screen keyboard wait on a device), 43 (data caveat: `events.place` is NULL on every share and save tap stored before the column existed)
 - **Deferred, recorded rather than done:** 24 (DJ/event data model still static while sets are in D1), 25 (no-cross-app-imports unenforced), 26 (`PWA_PROGRESS.md` too large to be readable), 38 (ticket sales: refunds by hand in Stripe + D1)
 - **Invalid:** 1
-- **Deferred:** 14 (Brandon Lee Vear `.mp3.mp3` — R2 has no rename op, cosmetic, no re-visit condition); 16 (orphan artwork prune, coupled — waits for the deferred manage-offline-sets view, real trigger is ~10-15 sets in the catalogue, not a calendar date; see item for why that arrives faster now)
+- **Deferred:** 14 (Brandon Lee Vear `.mp3.mp3` — R2 has no rename op, cosmetic, no re-visit condition); 16 (orphan artwork prune, coupled — waits for the deferred manage-offline-sets view, issue #192, real trigger is ~10-15 sets in the catalogue, not a calendar date; see item for why that arrives faster now)
 - **Resolved:** 2, 3, 4, 5, 6, 7, 9, 10, 11, 17, 18, 19, 20, 21, 28, 29, 34
 
 Open and deferred items keep their full write-up below. A resolved or invalid item is one line in *Resolved and invalid*, at the end, with its date and commit or PR; its full write-up stays in git: `git show 3975060:docs/TECH_DEBT.md`. Items 28 and 29 keep theirs, with a `✅ Resolved` stamp, because comments in the code point at their detail; other code comments that name a resolved item land on its one-liner, with the detail in git.
@@ -1138,6 +1138,36 @@ Any chart that compares plays across the date this deployed should say so.
 `SELECT COUNT(*), COUNT(session_id) FROM plays` shows how many rows have no
 session id.
 
+
+## 42. [VERIFICATION DEBT] The sets page's pinned filters outside Chromium
+
+**Status: open.** The search field and filters on `/sets` stay at the top
+through `position: sticky`, which works only while no ancestor is a scroll
+container: `SwipeNavigator`'s wrapper clips with `overflow-x: clip` for that.
+`tests/e2e/sets.spec.ts` checks the pinning, the tab swipe and a drag on the DJ
+row at 375px, and CI runs it in WebKit too. Not seen by anyone yet:
+
+- **An iPhone, in Safari and in the installed app.** The block sits at
+  `top: env(safe-area-inset-top)`, and a strip above it covers the status bar
+  area once it is pinned. A test browser has no inset, so neither has been seen
+  with a real one.
+- **The on-screen keyboard.** Whether the pinned block stays put while the
+  keyboard opens and closes on iOS.
+- **A finger on the DJ row.** The tests drag with a mouse pointer; the row
+  relies on `touch-action: pan-x` to scroll under a finger.
+- **A browser without `overflow: clip`** (Safari before 16) keeps
+  `overflow-x: hidden`: the page works and the block scrolls away with it.
+  Accepted, not fixed.
+
+## 43. [DATA CAVEAT] `events.place` is empty before the column existed
+
+**Status: fixed going forward; the rows already stored stay as they are.**
+A `share_click` or `save_click` stored before the `place` column was added has
+`place` NULL, and so does one sent by a tab still running an older cached
+bundle. A count split by place covers only the rows from that deploy on; the
+total across all rows is unaffected. NULL reads as "not known", never as one of
+the places.
+
 ---
 
 ## Resolved and invalid
@@ -1164,4 +1194,4 @@ One line each. The full write-up of every item below is in
 
 ---
 
-_Last updated: 2026-12-15_
+_Last updated: 2026-12-16_

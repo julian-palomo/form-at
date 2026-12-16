@@ -16,7 +16,9 @@ open.
 **Night**: One party Form:at puts on, or co-organises, at a venue on a date.
 Its own nights are numbered 001, 002 and on; a co-organised one, such as
 Seafield Sound, has a name instead. In code it is an `Event`
-(`packages/data/src/events.ts`), and its page is under `/events`.\
+(`packages/data/src/events.ts`), and its page is under `/events`. Its **short
+name** (`shortName`) is what fits in a few characters: the number, `003`, or
+initials and the year, `SS26`. The sets page's filter shows it.\
 _Avoid_: party, gig, show (in code and issues).
 
 **Next night**: The first night that hasn't ended (`getNextEvent`). On
@@ -72,6 +74,11 @@ CBR, and the upload form warns about any other file.\
 _Avoid_: fixed bitrate, constant rate.
 
 ## Sharing
+
+**Tap place**: Where on the screen a share or a save was tapped: a set
+`card` in a list, the `set-page`, or the full `player`. Stored with the tap
+(`events.place`); it names a spot in the app, never a visitor.\
+_Avoid_: origin, source (a **visit source** is where a visitor came from).
 
 **Story**: The Instagram Story video the app makes from a slice of a set
 (`video_story`).\
