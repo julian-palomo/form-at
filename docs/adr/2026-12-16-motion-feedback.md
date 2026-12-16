@@ -68,8 +68,13 @@ each CSS one paired in `tokens.css`:
   tapped page now has a 90 ms leave and a block rise in place of the plain
   220 ms fade. The heading's budget in `motion.spec.ts` follows its block's
   delay.
-- A second copy of the old page is in the DOM for 90 ms. It's `aria-hidden`
-  and `inert`, and carries no `id`, `data-testid` or `for`, so no locator or
-  label finds two matches.
+- A second copy of the old page is in the DOM for 90 ms. It's a `div`, never
+  a second `<main>`, `aria-hidden` and `inert`, and carries no `id`,
+  `data-testid` or `for`, so no locator or label finds two matches. A block
+  pinned to the screen marks itself `data-pinned` (the sets page's filters)
+  and is left out of the copy, so two never show.
+- A list that changes under a search or a filter brings its cards in without
+  the entry: `Card`'s `entry` is read once, at mount, so the sets page's
+  cards rise in only with the page.
 - A new tappable control needs `usePress` if it should answer a touch.
 - `BracketLabel`'s brackets are `inline-block`, so they can move.

@@ -59,7 +59,7 @@ tests/
 │   ├── djs.spec.ts         # Residents/guests sections
 │   ├── player.spec.ts      # Audio + controls (mocks R2 with silent MP3)
 │   ├── navigation.spec.ts  # Top/bottom nav routing
-│   ├── motion.spec.ts      # Motion: the page change after a tap, measured in the page (old page never fades before the new mounts, heading's rise within its budget, the leaving copy hidden and unmarked); reduced motion (no animation after a first visit, a tap, a press on ▶; the manifesto whole); border-pulse stops; set cards' ▶ never re-pulse; the wordmark entrance on a page load only
+│   ├── motion.spec.ts      # Motion: the page change after a tap, measured in the page (old page never fades before the new mounts, heading's rise within its budget, the leaving copy hidden and unmarked); reduced motion (no animation after a first visit, a tap, a press on ▶; the manifesto whole); border-pulse stops; set cards' ▶ never re-pulse; the wordmark entrance on a page load only; the sets page's filters still pin after the rise and never show twice during the leave
 │   ├── csp-violations.spec.ts # Zero CSP violations on the golden path; allowed hosts reachable
 │   ├── story-video.spec.ts # Story video recorder in a real browser (harness page, no UI)
 │   ├── story-picker.spec.ts # ?story=on entry, install gate, picker (zoomed strip from fine peaks, no audio mid-drag), create → share (Pixel 7; real recording on macOS)
