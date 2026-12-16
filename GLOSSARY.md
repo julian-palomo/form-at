@@ -138,5 +138,15 @@ _Avoid_: walk-in ticket, cash ticket.
 ## Admin
 
 **Admin**: The internal dashboard at `admin.formatglasgow.com`, behind
-Cloudflare Access. Open: what its parts are called after the redesign.\
+Cloudflare Access.\
 _Avoid_: backoffice, CMS.
+
+**Section**: One part of the admin, reached from its nav: **Overview** (how
+things are going, at `/dashboard`), **Music** (the sets, `/sets`), **Nights**
+(ticket sales, `/tickets`), **Push** (`/notifications`), **Links** and
+**Door**. The names are the nav's; the addresses keep their earlier words.\
+_Avoid_: tab, page (for a section), dashboard (for Overview).
+
+**Shell**: The frame around every admin page: a sidebar on a desktop; on a
+phone a top bar and a bottom bar whose **More** opens the sections that
+don't fit in it.

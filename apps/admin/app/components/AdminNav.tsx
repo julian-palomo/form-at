@@ -1,55 +1,46 @@
-import { BracketLabel, cn } from "@form-at/ui";
+import { cn } from "@form-at/ui";
 import { Link, useRouterState } from "@tanstack/react-router";
 import type { AccessRole } from "~/utils/accessRole";
+import { type Section, activeSection, sectionsFor } from "~/utils/sections";
 
-// Sections config — adding "notifications"/"sessions" later is just
-// appending another entry here. Not the public site's Header (that's
-// marketing nav); this is an internal tool's section switcher.
-const links = [
-  { to: "/dashboard", label: "dashboard", onPhone: false },
-  { to: "/notifications", label: "notifications", onPhone: false },
-  { to: "/sets", label: "sets", onPhone: false },
-  { to: "/door", label: "door", onPhone: true },
-  { to: "/tickets", label: "tickets", onPhone: false },
-  { to: "/links", label: "links", onPhone: true },
-] as const;
-
-/** The sections a role sees in the nav: the door alone for a door-only person. */
-export function navLinksFor(role: AccessRole) {
-  return role === "door" ? links.filter((link) => link.to === "/door") : links;
+function SidebarLink({ section, isActive }: { section: Section; isActive: boolean }) {
+  return (
+    <Link
+      to={section.to}
+      aria-current={isActive ? "page" : undefined}
+      className={cn(
+        "block rounded-card px-3 py-2 text-sm",
+        isActive ? "bg-white/5 text-white" : "text-grey/70 hover:text-white",
+      )}
+    >
+      {section.label}
+    </Link>
+  );
 }
 
+// The sidebar: the shell's nav from `sm` up. A phone gets PhoneNav instead.
+// The door sits under a divider, apart from the sections about the numbers.
 export function AdminNav({ viewerRole }: { viewerRole: AccessRole }) {
   const { location } = useRouterState();
+  const active = activeSection(location.pathname);
+  const sections = sectionsFor(viewerRole);
+  const main = sections.filter((section) => section.group === "main");
+  const door = sections.filter((section) => section.group === "door");
+  const viewerLine = viewerRole === "admin" ? "team · full access" : "door only";
 
   return (
-    // A phone shows the door and links only: the two sections used from a
-    // phone. The other sections stay reachable by URL.
-    // flex-wrap plus tighter mobile gap/padding: the wordmark and all six
-    // labels don't fit one line at narrow widths, and without wrapping they pushed
-    // the whole page 10px wider than the viewport (horizontal scroll on every
-    // admin page). Desktop spacing is unchanged from sm: up. Bracket labels
-    // must never split, so wrapping has to happen between links, not inside
-    // them — BracketLabel owns its own whitespace-nowrap, which is what makes
-    // this safe.
-    <nav className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-4 sm:gap-6 sm:px-6 border-b border-grey/10">
-      <span className="font-display text-lg lowercase text-gold">form:at admin</span>
-      {navLinksFor(viewerRole).map(({ to, label, onPhone }) => {
-        const isActive = location.pathname.startsWith(to);
-        return (
-          <Link
-            key={to}
-            to={to}
-            className={cn(
-              "font-display text-lg lowercase",
-              isActive && "text-white",
-              !onPhone && "hidden sm:inline",
-            )}
-          >
-            {isActive ? <BracketLabel>{label}</BracketLabel> : label}
-          </Link>
-        );
-      })}
-    </nav>
+    <aside className="hidden sm:flex sticky top-0 h-dvh w-[var(--admin-side)] shrink-0 flex-col gap-1 border-r border-grey/10 px-3 py-5 font-sans">
+      <span className="px-3 pb-4 font-display text-xl lowercase text-gold">form:at admin</span>
+      <nav aria-label="sections" className="flex flex-col gap-1">
+        {main.map((section) => (
+          <SidebarLink key={section.to} section={section} isActive={section === active} />
+        ))}
+        {main.length > 0 && <div className="mx-2 my-2 h-px bg-grey/10" />}
+        {door.map((section) => (
+          <SidebarLink key={section.to} section={section} isActive={section === active} />
+        ))}
+      </nav>
+      <p className="mt-auto px-3 text-xs text-grey/50">{viewerLine}</p>
+    </aside>
   );
 }
