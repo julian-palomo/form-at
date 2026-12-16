@@ -13,9 +13,9 @@ export type Change =
   | { kind: "count"; count: number }
   | { kind: "none" };
 
-const plain = (text: string): Part => ({ text });
-const strong = (text: string): Part => ({ text, strong: true });
-const plural = (count: number, one: string, many: string) => (count === 1 ? one : many);
+export const plain = (text: string): Part => ({ text });
+export const strong = (text: string): Part => ({ text, strong: true });
+export const plural = (count: number, one: string, many: string) => (count === 1 ? one : many);
 
 /** The change as a rounded percentage; none when either value is unread or the earlier is 0. */
 export function percentChange(last: number | null, before: number | null): Change {
