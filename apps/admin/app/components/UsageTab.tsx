@@ -12,10 +12,10 @@ import { VisitsHistoryCard } from "./VisitsHistoryCard";
 
 interface UsageTabProps {
   stats: AdminDashboardStats;
-  /** Deferred — see dashboard.tsx's loader. Read through <Await> so a slow
+  /** Deferred — see people.tsx's loader. Read through <Await> so a slow
    *  Cloudflare API delays only the two places that show it. */
   edgeTraffic: Promise<EdgeTraffic | null>;
-  /** Deferred, and fetched independently of edgeTraffic — see dashboard.tsx. */
+  /** Deferred, and fetched independently of edgeTraffic — see people.tsx. */
   rumVisits: Promise<RumVisits | null>;
   /** The archived series from D1 — deferred separately from `rumVisits` so a
    *  slow Cloudflare API can't delay a local database read, and vice versa. */
@@ -186,7 +186,7 @@ function EdgeTrafficCard({ edge }: { edge: EdgeTraffic | null }) {
   );
 }
 
-// The landing tab (see dashboard.tsx): a full-width `totals` summary first,
+// The landing tab (see people.tsx): a full-width `totals` summary first,
 // then aggregate volume with no per-set dimension (that's the Sets tab) —
 // edge_traffic and visits side by side, then app_launches, plays,
 // calendar_adds.

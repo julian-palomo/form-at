@@ -5,7 +5,7 @@ export type DashboardTabId = "growth" | "usage" | "sets";
 // Short, single-word labels — the iPhone SE (375px) bracket-nowrap
 // constraint (AGENTS.md) means these must survive 3-across without
 // wrapping, unlike the verbose `// install_funnel`-style in-panel headers.
-// `usage` first because it's the landing tab (see dashboard.tsx) — tab order
+// `usage` first because it's the landing tab (see people.tsx) — tab order
 // should match which one opens by default.
 const TABS: { id: DashboardTabId; label: string }[] = [
   { id: "usage", label: "usage" },
@@ -18,8 +18,8 @@ interface DashboardTabsProps {
   onChange: (tab: DashboardTabId) => void;
 }
 
-// Mirrors AdminNav's own active-state convention (BracketLabel swap on the
-// active entry) rather than inventing a new visual language for a nested
+// Marks the active tab with a BracketLabel swap, the public site's convention
+// for a nav entry, rather than inventing a new visual language for a nested
 // nav level — see docs/PWA_PROGRESS.md's Phase C entry for why this is a local
 // component rather than a new @form-at/ui primitive.
 export function DashboardTabs({ active, onChange }: DashboardTabsProps) {

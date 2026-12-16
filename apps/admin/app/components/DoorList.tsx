@@ -252,9 +252,16 @@ export function DoorList({
 
       {/* The scanner covers the page while it is open, and the button that
           opens and closes it stays fixed to the bottom edge, under the
-          thumb. The page's bottom padding keeps the last row clear of it. */}
+          thumb. The page's bottom padding keeps the last row clear of it.
+          Both stay inside the page column: right of the shell's sidebar
+          (`--admin-side`) and above its bottom bar (`--admin-bar`), which
+          already clears the safe area, so the strip's own padding for it
+          drops to `--door-strip-pad`. With no shell variable set they sit
+          at the viewport's edges. `mb-0` undoes the parent's `space-y`
+          margin, which would lift the overlay's bottom edge 20px and let
+          the bottom bar show under it. */}
       {scanning && (
-        <div className="fixed inset-0 z-40 overflow-y-auto bg-black p-4 pb-28">
+        <div className="fixed inset-y-0 right-0 left-[var(--admin-side,0px)] z-40 mb-0 overflow-y-auto bg-black p-4 pb-[calc(7rem+var(--admin-bar,0px))]">
           <div className="mx-auto max-w-2xl">
             <Suspense fallback={<p className="t-body text-grey">loading the scanner…</p>}>
               <DoorScanner onCheckIn={handleScan} />
@@ -262,7 +269,7 @@ export function DoorList({
           </div>
         </div>
       )}
-      <div className="fixed inset-x-0 bottom-0 z-50 border-t border-grey/30 bg-black px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <div className="fixed right-0 left-[var(--admin-side,0px)] bottom-[var(--admin-bar,0px)] z-50 border-t border-grey/30 bg-black px-4 pt-3 pb-[var(--door-strip-pad,max(0.75rem,env(safe-area-inset-bottom)))]">
         <div className="mx-auto max-w-2xl">
           <BlockButton
             tone="outline"

@@ -3,49 +3,61 @@ import { describe, expect, it, vi } from "vitest";
 import { AdminNav } from "~/components/AdminNav";
 
 vi.mock("@tanstack/react-router", () => ({
-  Link: ({
-    to,
-    className,
-    children,
-  }: { to: string; className?: string; children: React.ReactNode }) => (
-    <a href={to} className={className}>
+  Link: ({ to, children, ...rest }: { to: string; children: React.ReactNode }) => (
+    <a href={to} {...rest}>
       {children}
     </a>
   ),
   useRouterState: () => ({ location: { pathname: "/links" } }),
 }));
 
-// Below `sm` a link with `hidden` isn't shown: the phone nav holds only the
-// sections used from a phone.
+const hrefs = () => screen.getAllByRole("link").map((a) => a.getAttribute("href"));
+
 describe("AdminNav", () => {
-  it("links an admin to every section, links included", () => {
+  it("links an admin to the seven sections, the door last", () => {
     render(<AdminNav viewerRole="admin" />);
-    expect(screen.getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual([
+    expect(hrefs()).toEqual([
       "/dashboard",
-      "/notifications",
       "/sets",
-      "/door",
       "/tickets",
+      "/people",
+      "/notifications",
       "/links",
+      "/door",
     ]);
   });
 
-  it("shows door and links on a phone, and hides the rest there", () => {
+  it("names the sections as the shell names them", () => {
     render(<AdminNav viewerRole="admin" />);
-    const hiddenOnPhone = screen
-      .getAllByRole("link")
-      .filter((a) => a.className.split(" ").includes("hidden"))
-      .map((a) => a.getAttribute("href"));
-    expect(hiddenOnPhone).toEqual(["/dashboard", "/notifications", "/sets", "/tickets"]);
+    expect(screen.getAllByRole("link").map((a) => a.textContent)).toEqual([
+      "Overview",
+      "Music",
+      "Nights",
+      "People",
+      "Push",
+      "Links",
+      "Door",
+    ]);
   });
 
-  it("shows a door-only person the door alone, with no link to links", () => {
+  it("marks only the section being viewed as the current page", () => {
+    render(<AdminNav viewerRole="admin" />);
+    const current = screen.getAllByRole("link").filter((a) => a.getAttribute("aria-current"));
+    expect(current.map((a) => [a.textContent, a.getAttribute("aria-current")])).toEqual([
+      ["Links", "page"],
+    ]);
+  });
+
+  it("shows a door-only person the door alone", () => {
     render(<AdminNav viewerRole="door" />);
-    expect(screen.getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/door"]);
+    expect(hrefs()).toEqual(["/door"]);
   });
 
-  it("marks the section being viewed", () => {
-    render(<AdminNav viewerRole="admin" />);
-    expect(screen.getByRole("link", { name: /links/ }).className).toContain("text-white");
+  it("says who is looking", () => {
+    const { unmount } = render(<AdminNav viewerRole="admin" />);
+    expect(screen.getByText("team · full access")).toBeTruthy();
+    unmount();
+    render(<AdminNav viewerRole="door" />);
+    expect(screen.getByText("door only")).toBeTruthy();
   });
 });

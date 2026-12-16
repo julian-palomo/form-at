@@ -94,7 +94,7 @@ export type MusicSet = {
 // script runs `generate-sets-snapshot` before `vite build`, so every
 // deploy's SSR responses and client bundle — including the offline-first
 // fallback baked into that bundle — reflect live D1 as of that build, never
-// this git copy. apps/admin's `SetsTab`/`dashboard.tsx` picker also no
+// this git copy. apps/admin's `SetsTab`/`people.tsx` picker also no
 // longer reads this file at all (fetches live D1 directly, since admin is
 // Access-gated and never runs offline) — that fix is what surfaced this
 // comment needing a rewrite in the first place.

@@ -46,6 +46,7 @@ case), **shorten the label** — never let the bracket split.
 - Tokens: `packages/ui/src/tokens.css` (Tailwind `@theme`, keyframes, `t-*` typography) and `packages/ui/src/tokens.ts` (JS mirror: colours for canvas, e.g. `Waveform.tsx`, and `motion`, every animation duration; `docs/adr/2026-12-16-motion-budgets.md`).
 - Brand colours: `bg-black` `#161615`, `text-gold` `#c58538`, `text-purple` `#43437a`, `text-grey` `#cbcbcb`, `font-mono` Space Mono.
 - **Edges — sharp by default.** Terminal rows, player bar, headers, status pills, CTA buttons and structural borders stay square. `rounded-card` (the single `--radius-card: 4px` token in `packages/ui/src/tokens.css`) is only for content surfaces the user taps into: list cards, artwork, flyers. `rounded-full` only for genuinely circular elements. **Never** the freeform scale (`rounded-md`/`lg`/`xl`).
+- **Admin has its own look** (`docs/adr/2026-12-16-admin-has-its-own-look.md`): in `apps/admin`, sentences and nav labels may use `font-sans` with numbers in `font-mono`, and panels and nav items may use `rounded-card`. The colours, the tokens and the ban on the freeform radius scale are the same as everywhere.
 
 ## Where code lives
 

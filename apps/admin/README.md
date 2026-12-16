@@ -18,8 +18,8 @@ pnpm -C apps/admin test:e2e
 pnpm -C apps/admin diagnose-visits   # why is the visits card empty?
 ```
 
-No Cloudflare credentials needed locally — with no D1 binding present the
-dashboard renders fixtures from `app/data/sample-stats.ts` and shows a
+No Cloudflare credentials needed locally — with no Cloudflare env (so no D1 binding) the
+Overview renders `app/data/sample-overview.ts`, Music `app/data/sample-music.ts` and People `app/data/sample-stats.ts`, each with a
 `sample data` marker, so a wrong number can't be mistaken for a real one. `/door`
 does the same with made-up buyers and door sales from `app/data/door.ts`, and
 `/tickets` with made-up orders and tiers from `app/data/sales.ts`.
@@ -28,8 +28,11 @@ does the same with made-up buyers and door sales from `app/data/door.ts`, and
 
 | Path | |
 |---|---|
-| `app/routes/dashboard.tsx` | the dashboard; tab content is in `components/*Tab.tsx` |
-| `app/routes/door.tsx` | the door, built for a phone (below `sm` the nav shows only its link and `links`): inside against the venue capacity, room left, `+1 cash` / `+1 card` / `−1` for people paying at the door, the door price and the cash expected in the box; then the paid online tickets, search by name or email, one-tap check-in, a refresh button and a CSV download; a `scan` button fixed to the bottom edge opens the QR scanner over the page (with a `barcode` column, the signed token, so RA Scan can import it as a fallback). Counter in `components/DoorSales.tsx` (queries in `data/door-sales.ts`), list and search in `components/DoorList.tsx`, the block tap buttons in `components/BlockButton.tsx`, the scanner in `components/DoorScanner.tsx` (lazy; camera and jsQR decoding in `utils/useQrCamera.ts`), the loader in `data/door.ts` |
+| `app/routes/__root.tsx` | the shell around every page: a sidebar from `sm` up (`components/AdminNav.tsx`), and below it a top bar plus a bar fixed to the bottom edge with a `More` sheet (`components/PhoneNav.tsx`). Both draw the one list in `utils/sections.ts`: Overview (`/dashboard`), Music (`/sets`), Nights (`/tickets`), People (`/people`), Push (`/notifications`), Links, and Door set apart. The body sets `--admin-side` (the sidebar's width) and, for an admin below `sm`, `--admin-bar` (the bottom bar's height, safe area included); the door's `scan` strip reads both to stay clear of the shell |
+| `app/routes/dashboard.tsx` | the Overview: five questions, each answered with a sentence, a chart and a "How to read it" note (`components/overview/`). The period is fixed, the last four whole weeks (Monday to Sunday, UTC) against the four before (`utils/period.ts`); a switch draws the charts by week or by day. `data/overview.ts` reads it (visits from the RUM archive, through `readRumHistory`; arrivals from `visit_sources`, through `readVisitSources`), each block on its own: a block that fails is `null` and the page says it couldn't be read, never `0`. A week with days not read is drawn striped and left out of the comparison. "Where they come from" lists arrivals from `visit_sources` by tag, linking host or Direct (`utils/visitSources.ts`), over the last four weeks, or over what has been stored so far while no whole week has. Sentences and notes are in `utils/overviewSentences.ts` |
+| `app/routes/sets.tsx` | Music (`components/music/`): four questions on the Overview's period, then the sets list and the upload form. How much is listened and the share played from a saved set; one row per set of the live catalogue (hours, listens, how far an average listen gets, saves); the countries of the listening; and each set's leaving curve, drawn only from 20 listens with a known end. `data/music.ts` reads it, each block on its own (`null`, never `0`, when a read fails); the list and the form load even when all of it fails. Sentences and notes are in `utils/musicSentences.ts` |
+| `app/routes/people.tsx` | the earlier dashboard's three tabs (usage, growth, sets), kept as they were until the People section is redesigned; tab content is in `components/*Tab.tsx` |
+| `app/routes/door.tsx` | the door, built for a phone (below `sm` it sits in the bottom bar with Overview, Music and Nights): inside against the venue capacity, room left, `+1 cash` / `+1 card` / `−1` for people paying at the door, the door price and the cash expected in the box; then the paid online tickets, search by name or email, one-tap check-in, a refresh button and a CSV download; a `scan` strip fixed above the phone's bottom bar (at the bottom edge when there is none), right of the sidebar, opens the QR scanner over the page (with a `barcode` column, the signed token, so RA Scan can import it as a fallback). Counter in `components/DoorSales.tsx` (queries in `data/door-sales.ts`), list and search in `components/DoorList.tsx`, the block tap buttons in `components/BlockButton.tsx`, the scanner in `components/DoorScanner.tsx` (lazy; camera and jsQR decoding in `utils/useQrCamera.ts`), the loader in `data/door.ts` |
 | `app/routes/tickets.tsx` | the sales list: tickets sold, left online and gross, each tier against its cap with what open checkouts hold, then every order newest first (pending ones muted, "holding until HH:MM" or "lapsed"). All counts are tickets, not orders. Totals in `components/SalesTotals.tsx`, orders in `components/OrdersList.tsx`, the loader and `salesTotals` in `data/sales.ts` |
 | `app/routes/links.tsx` | the tagged link for a page of the site and the place it will be posted, with a copy button and its QR code to download as SVG or PNG (`components/LinkBuilder.tsx`). Built from `REF_TAGS` and the catalogue in `packages/data` by `utils/taggedLink.ts`; no loader, nothing read from D1 and nothing stored. `uqr` draws the QR and stays in this route's chunk |
 | `app/routes/api/` | the seven mutating endpoints — upload, presign, restore, send-push, `tickets/check-in` (by `ticketId` from a tap, or by the signed `token` from a scan, whose signature is checked before any D1 access), `tickets/door-sales` (`+1` and `−1`), `tickets/door-price` — and `tickets/door-csv` |
@@ -87,7 +90,8 @@ A door-only person reaches `/door` and nothing else:
   (`searchDoorEmails`), which answers with row keys, so the row shows by
   name. A piece of an email finds nothing.
 - No CSV, no `change` on the door price, no "by <email>" on an already-used
-  ticket, and a nav with `door` alone.
+  ticket, and a nav with `door` alone: one link in the sidebar or, on a
+  phone, in the top bar, with no bottom bar.
 
 To let someone work the door: add their email to the Access policy (one-time
 PIN). To make someone an admin: that, and add them to `ADMIN_EMAILS`.

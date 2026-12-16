@@ -85,12 +85,35 @@ on the home screen (app). Some features are app-only; `appContext.ts` tells
 them apart.\
 _Avoid_: PWA (as the name of one side), mobile, native.
 
+**Listen**: One go at a set by one device, from pressing play until it
+stops or moves to another set, however many times it was paused in between
+(one `session_id` in `plays`; a row from before that column existed counts
+as its own listen). Time listened is counted apart, in seconds.\
+_Avoid_: play (for the count), stream.
+
+**Leaving curve**: For one set, the share of its listens still going at
+each tenth of the set, from where each listen ended (`plays.end_position`).
+Drawn only once the set has 20 listens with a known end.\
+_Avoid_: drop-off, retention, leaving minute.
+
+**Visit**: One time someone comes to the site from outside it, counted by
+Cloudflare Web Analytics with robots left out. The site identifies nobody, so the same
+person coming twice is two visits.\
+_Avoid_: visitor, user, session, person (for the count).
+
 **Push**: A notification sent to a device that opted in (`notify_me`).\
 _Avoid_: alert, message.
 
-**Visit source**: Where a new arrival at the site came from, stored as one
-row of `visit_sources`: a **tag**, a **referrer host**, both or neither, and
-the part of the site it landed on. The **tag** is the `ref` value on a link
+**Arrival**: One row of `visit_sources`: a landing on the site from outside
+it, or through a tagged link. Opening the installed app with no tag and no
+linking site writes no row. Robots are not filtered, so arrivals are a
+guide to where people come from and never add up to the **visits**, which
+are Cloudflare's count.\
+_Avoid_: visit, hit, session (for a row of `visit_sources`).
+
+**Visit source**: Where an **arrival** came from: its row of `visit_sources`
+holds a **tag**, a **referrer host**, both or neither, and the part of the
+site it landed on. The **tag** is the `ref` value on a link
 to the site (`?ref=ig-bio`), put there by whoever posts the link or added by
 the app to a link it builds; the official tags are `REF_TAGS` in
 `packages/data/src/refTags.ts`. The **referrer host** is the host of the
@@ -138,5 +161,15 @@ _Avoid_: walk-in ticket, cash ticket.
 ## Admin
 
 **Admin**: The internal dashboard at `admin.formatglasgow.com`, behind
-Cloudflare Access. Open: what its parts are called after the redesign.\
+Cloudflare Access.\
 _Avoid_: backoffice, CMS.
+
+**Section**: One part of the admin, reached from its nav: **Overview** (how
+things are going, at `/dashboard`), **Music** (the sets, `/sets`), **Nights**
+(ticket sales, `/tickets`), **People** (the earlier usage, growth and sets
+charts, `/people`), **Push** (`/notifications`), **Links** and **Door**. The names are the nav's; the addresses keep their earlier words.\
+_Avoid_: tab, page (for a section), dashboard (for Overview).
+
+**Shell**: The frame around every admin page: a sidebar on a desktop; on a
+phone a top bar and, for an admin, a bottom bar whose **More** opens the
+sections that don't fit in it. A door-only person gets the top bar alone.
