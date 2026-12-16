@@ -1,5 +1,6 @@
 import { generateUploadVersion, isValidSetId } from "@form-at/data/r2Keys";
 import { createFileRoute } from "@tanstack/react-router";
+import { roleFor } from "~/utils/accessRole";
 import {
   type R2Credentials,
   type SetR2Keys,
@@ -122,6 +123,7 @@ export const Route = createFileRoute("/api/sets-presign")({
                 DB: D1Database;
                 CF_ACCESS_TEAM_DOMAIN?: string;
                 CF_ACCESS_AUD?: string;
+                ADMIN_EMAILS?: string;
                 CF_ACCOUNT_ID?: string;
                 R2_ACCESS_KEY_ID?: string;
                 R2_SECRET_ACCESS_KEY?: string;
@@ -138,6 +140,11 @@ export const Route = createFileRoute("/api/sets-presign")({
         if (!token) return new Response(null, { status: 401 });
         const identity = await verifyAccessJwt(token, { teamDomain, aud });
         if (!identity) return new Response(null, { status: 401 });
+        // Only the collective does this; a door-only person gets the same
+        // plain 404 server.ts answers on this path.
+        if (roleFor(identity.email, env?.ADMIN_EMAILS) !== "admin") {
+          return new Response(null, { status: 404 });
+        }
 
         let body: PresignBody | null;
         try {

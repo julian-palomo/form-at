@@ -2,13 +2,14 @@ import { createFileRoute } from "@tanstack/react-router";
 import { DOOR_EVENT_ID } from "~/data/door";
 import { type DoorSummary, readDoorSummary, setDoorPrice } from "~/data/door-sales";
 import { type AccessEnv, identifyAccessRequest } from "~/utils/accessIdentity";
+import { type RoleEnv, roleFor } from "~/utils/accessRole";
 
 // Sets the door price on admin /door. It can change at any time: each sale
 // stores the price it was made at, so expected cash stays right for the sales
 // before the change. Mutates data, so it verifies the Access identity first
 // and records its email as `updated_by`.
 
-type DoorPriceEnv = AccessEnv & { DB?: D1Database };
+type DoorPriceEnv = AccessEnv & RoleEnv & { DB?: D1Database };
 
 export type DoorPriceResponseBody = { summary: DoorSummary };
 
@@ -30,6 +31,11 @@ export async function handleDoorPrice(
 ): Promise<Response> {
   const identity = await identifyAccessRequest(request, env);
   if (!identity) return new Response(null, { status: 401 });
+  // Only the collective sets the price; a door-only person gets the same
+  // plain 404 server.ts answers on this path.
+  if (roleFor(identity.email, env?.ADMIN_EMAILS) !== "admin") {
+    return new Response(null, { status: 404 });
+  }
 
   let pricePence: number | null;
   try {

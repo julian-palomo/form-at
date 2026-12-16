@@ -2,6 +2,7 @@ import { verifyTicketToken } from "@form-at/data/ticketToken";
 import { type CheckInResult, checkIn } from "@form-at/data/tickets";
 import { createFileRoute } from "@tanstack/react-router";
 import { type AccessEnv, identifyAccessRequest } from "~/utils/accessIdentity";
+import { type RoleEnv, roleFor } from "~/utils/accessRole";
 
 // Lets one ticket in at the door, named either by its id (a tap on the door
 // list) or by its signed token (a scanned QR). Mutates data, so it verifies
@@ -11,7 +12,7 @@ import { type AccessEnv, identifyAccessRequest } from "~/utils/accessIdentity";
 // `checkIn`'s conditional UPDATE, not here: two door phones scanning the same
 // QR both reach it, and only one gets `checked_in`.
 
-type CheckInEnv = AccessEnv & { DB?: D1Database; TICKET_SIGNING_SECRET?: string };
+type CheckInEnv = AccessEnv & RoleEnv & { DB?: D1Database; TICKET_SIGNING_SECRET?: string };
 
 export type CheckInResponseBody = Exclude<CheckInResult, { status: "not_valid" }>;
 
@@ -81,7 +82,11 @@ export async function handleCheckIn(
 
   const result = await checkIn(db, { ticketId, by: identity.email, now });
   if (result.status === "not_valid") return new Response(null, { status: 404 });
-  const body: CheckInResponseBody = result;
+  // Who checked a ticket in is a colleague's email: for the collective only.
+  const body: CheckInResponseBody =
+    result.status === "already_used" && roleFor(identity.email, env?.ADMIN_EMAILS) !== "admin"
+      ? { ...result, checkedInBy: null }
+      : result;
   return Response.json(body, { status: result.status === "checked_in" ? 200 : 409 });
 }
 

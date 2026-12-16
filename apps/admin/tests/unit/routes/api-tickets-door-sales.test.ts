@@ -18,7 +18,12 @@ const NOW = 1_800_000_000_000;
 const DOOR_EMAIL = "door@example.com";
 
 let db: TestD1;
-let env: { DB: D1Database; CF_ACCESS_TEAM_DOMAIN: string; CF_ACCESS_AUD: string };
+let env: {
+  DB: D1Database;
+  CF_ACCESS_TEAM_DOMAIN: string;
+  CF_ACCESS_AUD: string;
+  ADMIN_EMAILS: string;
+};
 
 function request(method: string, body?: unknown, token: string | null = "a-token"): Request {
   return new Request("http://localhost/api/tickets/door-sales", {
@@ -47,6 +52,7 @@ beforeEach(() => {
     DB: db,
     CF_ACCESS_TEAM_DOMAIN: "https://team.cloudflareaccess.com",
     CF_ACCESS_AUD: "test-aud",
+    ADMIN_EMAILS: DOOR_EMAIL,
   };
   vi.mocked(verifyAccessJwt).mockReset();
   vi.mocked(verifyAccessJwt).mockResolvedValue({ email: DOOR_EMAIL });
@@ -156,6 +162,27 @@ describe("POST /api/tickets/door-price", () => {
   ])("returns 400 for %j", async (body) => {
     const response = await handleDoorPrice(request("POST", body), env, NOW);
     expect(response.status).toBe(400);
+    expect(storedPrice()).toEqual({ price_pence: 1200, updated_by: null });
+  });
+});
+
+describe("a door-only identity", () => {
+  beforeEach(() => {
+    vi.mocked(verifyAccessJwt).mockResolvedValue({ email: "friend@example.com" });
+  });
+
+  it("can record a sale at the door", async () => {
+    const response = await handleDoorSale(request("POST", { method: "cash" }), env, NOW);
+    expect(response.status).toBe(200);
+    expect(saleRows()).toEqual([
+      { method: "cash", price_pence: 1200, created_by: "friend@example.com" },
+    ]);
+  });
+
+  it("gets a plain 404 from the price endpoint, and the price stays", async () => {
+    const response = await handleDoorPrice(request("POST", { pricePence: 1500 }), env, NOW);
+    expect(response.status).toBe(404);
+    expect(await response.text()).toBe("");
     expect(storedPrice()).toEqual({ price_pence: 1200, updated_by: null });
   });
 });

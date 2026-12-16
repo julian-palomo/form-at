@@ -1,7 +1,7 @@
 import { PageTitle } from "@form-at/ui";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { DoorList } from "~/components/DoorList";
-import { fetchDoorPageData } from "~/data/door";
+import { fetchDoorPageData, searchDoorEmails } from "~/data/door";
 
 export const Route = createFileRoute("/door")({
   loader: () => fetchDoorPageData(),
@@ -11,9 +11,10 @@ export const Route = createFileRoute("/door")({
 
 // The door list for the event on sale. The loader verifies the Access
 // identity itself (data/door.ts) because the list is every buyer's name and
-// email, and the check-in endpoint verifies it again on every tap. Refresh
-// reloads the loader: with two phones on the door, each holds the list as it
-// was loaded until then.
+// email, and the check-in endpoint verifies it again on every tap. The loader
+// also says who is looking: a door-only person gets the list without emails.
+// Refresh reloads the loader: with two phones on the door, each holds the
+// list as it was loaded until then.
 function DoorPage() {
   const data = Route.useLoaderData();
   const router = useRouter();
@@ -32,6 +33,8 @@ function DoorPage() {
         orders={data.orders}
         door={data.door}
         capacity={data.capacity}
+        viewerRole={data.role}
+        searchEmails={(query) => searchDoorEmails({ data: query })}
         onRefresh={() => router.invalidate()}
       />
     </div>

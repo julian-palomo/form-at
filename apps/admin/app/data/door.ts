@@ -1,11 +1,15 @@
 // The door list: every paid order of the event on sale, read with the shared
 // `listPaidOrders` query. Unlike the dashboard's aggregates this is every
 // buyer's name and email, so the loader verifies the Access identity itself
-// instead of relying on Access gating the page load.
+// instead of relying on Access gating the page load. A door-only person (see
+// utils/accessRole.ts) gets the same rows with every email removed, and finds
+// a buyer by their whole email through `searchDoorEmails`, which answers with row keys.
 import { type PaidOrder, listPaidOrders } from "@form-at/data/tickets";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { type AccessEnv, identifyAccessRequest } from "~/utils/accessIdentity";
+import { type AccessRole, type RoleEnv, roleFor } from "~/utils/accessRole";
+import { MIN_EMAIL_QUERY, doorRowKey } from "~/utils/doorRows";
 import { type DoorSummary, readDoorSummary } from "./door-sales";
 
 export const DOOR_EVENT_ID = "format-004";
@@ -19,10 +23,14 @@ export type DoorPageData = {
   /** The door sales numbers; null when they couldn't be read. */
   door: DoorSummary | null;
   capacity: number;
+  /** Decides what the page offers: a door-only person gets no emails, no CSV
+   *  and no price change. `admin` only outside Cloudflare, with sample data;
+   *  `door` when the identity can't be read. */
+  role: AccessRole;
   isSampleData: boolean;
 };
 
-type DoorEnv = AccessEnv & { DB?: D1Database };
+type DoorEnv = AccessEnv & RoleEnv & { DB?: D1Database };
 
 // Shown only when the app runs outside Cloudflare entirely (plain `vite dev`,
 // the e2e server), same gate as admin-stats.ts's `pickStatsForMissingDb`. It
@@ -104,13 +112,22 @@ const SAMPLE_DOOR_SUMMARY: DoorSummary = {
 };
 
 export type DoorOrdersRead =
-  | { ok: true; orders: PaidOrder[] }
+  | { ok: true; role: AccessRole; orders: PaidOrder[] }
   | { ok: false; reason: "unauthorized" | "unavailable" };
 
 /**
- * The door list for a request, after verifying its Access identity.
- * `unavailable` covers a missing DB binding and a failed query. Shared by the
- * page loader and the CSV route so both apply the same check.
+ * The rows a door-only person's browser receives: no buyer's email, and no
+ * email of whoever checked a ticket in.
+ */
+export function withoutEmails(orders: PaidOrder[]): PaidOrder[] {
+  return orders.map((order) => ({ ...order, email: null, checkedInBy: null }));
+}
+
+/**
+ * The door list for a request, after verifying its Access identity, already
+ * cut down to what that identity's role may see. `unavailable` covers a
+ * missing DB binding and a failed query. Shared by the page loader and the
+ * CSV route so both apply the same check.
  */
 export async function readDoorOrders(
   request: Request,
@@ -118,12 +135,59 @@ export async function readDoorOrders(
 ): Promise<DoorOrdersRead> {
   const identity = await identifyAccessRequest(request, env);
   if (!identity) return { ok: false, reason: "unauthorized" };
+  const role = roleFor(identity.email, env?.ADMIN_EMAILS);
   const db = env?.DB;
   if (!db) return { ok: false, reason: "unavailable" };
   try {
-    return { ok: true, orders: await listPaidOrders(db, DOOR_EVENT_ID) };
+    const orders = await listPaidOrders(db, DOOR_EVENT_ID);
+    return { ok: true, role, orders: role === "admin" ? orders : withoutEmails(orders) };
   } catch {
     return { ok: false, reason: "unavailable" };
+  }
+}
+
+const MAX_EMAIL_QUERY = 100;
+
+/**
+ * Narrows what the browser sent to a search text: a string of 3 to 100
+ * characters once trimmed, lowercased. Throws on anything else. The minimum
+ * keeps one or two letters from matching most of the list.
+ */
+export function parseDoorEmailQuery(input: unknown): string {
+  if (typeof input !== "string") throw new Error("invalid query");
+  const query = input.trim().toLowerCase();
+  if (query.length < MIN_EMAIL_QUERY || query.length > MAX_EMAIL_QUERY) {
+    throw new Error("invalid query");
+  }
+  return query;
+}
+
+/**
+ * The keys of the rows whose email is exactly `query` (already lowercased).
+ * Never a looser match: an answer to a piece of an email would let someone
+ * spell a buyer's email out one letter at a time.
+ */
+export function matchDoorEmails(orders: PaidOrder[], query: string): string[] {
+  return orders.filter((o) => o.email?.toLowerCase() === query).map(doorRowKey);
+}
+
+/**
+ * Which rows of the door list `query` names by their buyer's email, as row
+ * keys: the answer carries no email. Verifies the Access identity itself,
+ * like every read of buyer data. null when it can't be read or isn't allowed.
+ */
+export async function readDoorEmailMatches(
+  request: Request,
+  env: DoorEnv | undefined,
+  query: string,
+): Promise<string[] | null> {
+  const identity = await identifyAccessRequest(request, env);
+  const db = env?.DB;
+  if (!identity || !db) return null;
+  try {
+    return matchDoorEmails(await listPaidOrders(db, DOOR_EVENT_ID), query);
+  } catch {
+    return null;
   }
 }
 
@@ -137,13 +201,21 @@ export const fetchDoorPageData = createServerFn({ method: "GET" }).handler(
         orders: SAMPLE_DOOR_ORDERS,
         door: SAMPLE_DOOR_SUMMARY,
         capacity: VENUE_CAPACITY,
+        role: "admin",
         isSampleData: true,
       };
     }
     const read = await readDoorOrders(getRequest(), cf.env);
     const db = cf.env.DB;
     if (!read.ok || !db) {
-      return { orders: null, door: null, capacity: VENUE_CAPACITY, isSampleData: false };
+      // Couldn't tell who is asking: offer the least.
+      return {
+        orders: null,
+        door: null,
+        capacity: VENUE_CAPACITY,
+        role: "door",
+        isSampleData: false,
+      };
     }
     let door: DoorSummary | null;
     try {
@@ -151,6 +223,26 @@ export const fetchDoorPageData = createServerFn({ method: "GET" }).handler(
     } catch {
       door = null;
     }
-    return { orders: read.orders, door, capacity: VENUE_CAPACITY, isSampleData: false };
+    return {
+      orders: read.orders,
+      door,
+      capacity: VENUE_CAPACITY,
+      role: read.role,
+      isSampleData: false,
+    };
   },
 );
+
+// The door list's search by email for a door-only person, whose browser holds
+// no emails to search. A POST, so the typed text stays out of URLs and logs.
+// An empty answer covers "no match" and "couldn't read": the list still
+// filters by name on its own.
+export const searchDoorEmails = createServerFn({ method: "POST" })
+  .inputValidator(parseDoorEmailQuery)
+  .handler(async ({ data, context }): Promise<string[]> => {
+    const cf = (context as unknown as Record<string, unknown>).cloudflare as
+      | { env: DoorEnv; hasCloudflareEnv: boolean }
+      | undefined;
+    if (!cf?.hasCloudflareEnv) return matchDoorEmails(SAMPLE_DOOR_ORDERS, data);
+    return (await readDoorEmailMatches(getRequest(), cf.env, data)) ?? [];
+  });

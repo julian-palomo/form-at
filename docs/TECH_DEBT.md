@@ -7,7 +7,7 @@ Each item is written to be picked up cold — no conversation context required.
 ## Status at a glance
 
 - **Launch blockers:** none open
-- **Open:** 8, 12, 13, 15, 22, 23 (verification debt — a cleared 2026-08-18 except the dropped-connection case, c verified on the live site 2026-12-15, b waits on the iPhone session, issue #144), 27 (offline click-through has no e2e coverage; needs a production-build Playwright project), 30 (Instagram Story device test — Android fully verified: the full 15s story shares directly, publishes whole, A/V sync and framing intact after Instagram's re-encode; iOS waits on the same device access as 12/23b, issue #144), 31 (a re-upload at the same R2 URL never reaches a saved offline copy; fixed with versioned upload paths, CDN rules applied, Julz 003 moved; only the manual Android re-upload test remains), 32 (Firefox on Android treated as non-installable until a device shows its home-screen shortcut runs standalone), 33 (home must not scroll on an iPhone when it fits — checked in Chromium emulation only; waits on the same iPhone access as 12/23b/30, issue #144), 35 (three mutating admin routes have no auth-rejection test), 36 (admin's CSP has no test), 37 (admin's lazy imports and `verifyAccessJwt` calls guarded only by an agent hook, not CI; apps/web's half resolved 2026-12-15), 39 (the door's QR scanner: Android verified at 004, iPhone Safari waits on the same access as 12/23b/30/33, issue #144), 41 (data caveat: `plays` rows from before the tap-path fix under-record tap-started sets; fixed going forward)
+- **Open:** 8, 12, 13, 15, 22, 23 (verification debt — a cleared 2026-08-18 except the dropped-connection case, c verified on the live site 2026-12-15, b waits on the iPhone session, issue #144), 27 (offline click-through has no e2e coverage; needs a production-build Playwright project), 30 (Instagram Story device test — Android fully verified: the full 15s story shares directly, publishes whole, A/V sync and framing intact after Instagram's re-encode; iOS waits on the same device access as 12/23b, issue #144), 31 (a re-upload at the same R2 URL never reaches a saved offline copy; fixed with versioned upload paths, CDN rules applied, Julz 003 moved; only the manual Android re-upload test remains), 32 (Firefox on Android treated as non-installable until a device shows its home-screen shortcut runs standalone), 33 (home must not scroll on an iPhone when it fits — checked in Chromium emulation only; waits on the same iPhone access as 12/23b/30, issue #144), 35 (three mutating admin routes have no auth-rejection test), 36 (admin's CSP has no test), 37 (admin's lazy imports and `verifyAccessJwt` calls guarded only by an agent hook, not CI; apps/web's half resolved 2026-12-15), 39 (the door's QR scanner: Android verified at 004, iPhone Safari waits on the same access as 12/23b/30/33, issue #144), 40 (the door-only role has never met a real Access identity: two manual checks after deploy), 41 (data caveat: `plays` rows from before the tap-path fix under-record tap-started sets; fixed going forward)
 - **Deferred, recorded rather than done:** 24 (DJ/event data model still static while sets are in D1), 25 (no-cross-app-imports unenforced), 26 (`PWA_PROGRESS.md` too large to be readable), 38 (ticket sales: refunds by hand in Stripe + D1)
 - **Invalid:** 1
 - **Deferred:** 14 (Brandon Lee Vear `.mp3.mp3` — R2 has no rename op, cosmetic, no re-visit condition); 16 (orphan artwork prune, coupled — waits for the deferred manage-offline-sets view, real trigger is ~10-15 sets in the catalogue, not a calendar date; see item for why that arrives faster now)
@@ -1092,6 +1092,24 @@ jsQR.
   23b, 30 and 33 (issue #144).
 - **Lazy import:** `DoorScanner`'s `lazy(() => import(...))` in `DoorList.tsx`
   has no check yet: item 37 lists it.
+
+## 40. [VERIFICATION DEBT] The door-only role has never met a real Access identity
+
+**Status: open, at the first deploy with `ADMIN_EMAILS` set.** The role is
+covered by unit tests with `verifyAccessJwt` mocked. Nothing runs a real
+Access token through `apps/admin/app/server.ts` into a server function: the
+SSR handler can't run under vitest, e2e has no Cloudflare env, and preview
+deployments answer 404 by the host guard.
+
+- **As an admin:** `/dashboard`, `/tickets`, `/sets`, `/notifications` and
+  `/door` load as before, `/door` with emails, the CSV link and `change`.
+- **As a door-only email:** `/` lands on `/door`; the list shows names with
+  no email; a search by a buyer's whole email finds the row; `+1` and a
+  check-in work; `/dashboard` and `/api/tickets/door-csv` answer 404.
+
+Search by email also lets a door-only person confirm that a whole email
+they know or guess bought a ticket; accepted in
+`docs/adr/2026-12-15-door-only-role-by-admin-allowlist.md`.
 
 ---
 
