@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SetsBrowser } from "~/components/sets/SetsBrowser";
 import type { SaveGate } from "~/hooks/useSaveGate";
 import { useStore } from "~/store";
+import { NO_SETS_VIEW } from "~/store/uiSlice";
 
 // The sets page below its three figures: the search field, the filters and
 // the list. The DJs and nights are real ones from the catalogue's data, since
@@ -57,6 +58,7 @@ function cardCount(): number {
 beforeEach(() => {
   gate.current = inTab;
   useStore.setState({ nowPlaying: null, isPlaying: false, offlineSets: {} });
+  useStore.getState().setSetsView(NO_SETS_VIEW);
 });
 
 afterEach(() => {
@@ -394,5 +396,40 @@ describe("SetsBrowser cards with saved chosen", () => {
     await user.click(screen.getByRole("button", { name: "[ remove_all ]" }));
 
     await vi.waitFor(() => expect(useStore.getState().toast).toMatch(/could not remove/));
+  });
+});
+
+describe("SetsBrowser remembers what was chosen", () => {
+  it("keeps the search, the filters and the older nights after leaving the page and coming back", async () => {
+    gate.current = inApp;
+    useStore.setState({ offlineSets: threeSaved });
+    const user = userEvent.setup();
+    const first = render(<SetsBrowser sets={sets} />);
+    await user.click(screen.getByRole("button", { name: /older nights/ }));
+    await user.type(screen.getByRole("searchbox"), "hub");
+    await user.click(screen.getByRole("button", { name: "events" }));
+    await user.click(screen.getByRole("button", { name: "Form:at 001" }));
+    await user.click(screen.getByRole("button", { name: "saved" }));
+    expect(cardCount()).toBe(1);
+    first.unmount();
+
+    render(<SetsBrowser sets={sets} />);
+    expect(screen.getByRole("searchbox")).toHaveValue("hub");
+    expect(screen.getByRole("button", { name: /remove filter: 001/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /remove filter: saved/i })).toBeInTheDocument();
+    expect(cardCount()).toBe(1);
+
+    await user.click(screen.getByRole("button", { name: "[ clear ]" }));
+    expect(headings()).toHaveLength(4);
+  });
+
+  it("comes back with every panel folded", async () => {
+    const user = userEvent.setup();
+    const first = render(<SetsBrowser sets={sets} />);
+    await user.click(screen.getByRole("button", { name: "djs" }));
+    first.unmount();
+
+    render(<SetsBrowser sets={sets} />);
+    expect(screen.queryByRole("group", { name: /filter by dj/i })).not.toBeInTheDocument();
   });
 });

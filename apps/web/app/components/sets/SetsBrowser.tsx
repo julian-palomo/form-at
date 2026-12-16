@@ -31,12 +31,11 @@ const FOLD_AFTER_SCROLL_PX = 24;
 // the list they narrow. The list is derived from the sets and the filter on
 // every render; nothing here keeps a second copy of it.
 export function SetsBrowser({ sets }: { sets: MusicSet[] }) {
-  const [text, setText] = useState("");
-  const [djId, setDjId] = useState<string | null>(null);
-  const [eventId, setEventId] = useState<string | null>(null);
-  const [savedOn, setSavedOn] = useState(false);
+  // What was chosen lives in the store, so it is still there after a visit
+  // to another page. The open panel is not: the page comes back folded.
+  const { text, djId, eventId, savedOn, showOlder } = useStore((s) => s.setsView);
+  const setSetsView = useStore((s) => s.setSetsView);
   const [panel, setPanel] = useState<FilterPanel | null>(null);
-  const [showOlder, setShowOlder] = useState(false);
 
   // Saved sets exist only in the installed app: a browser tab never reads the
   // offline library, so it is never offered the filter.
@@ -71,10 +70,7 @@ export function SetsBrowser({ sets }: { sets: MusicSet[] }) {
   useFoldOnScroll(panel !== null, setPanel);
 
   const clear = () => {
-    setText("");
-    setDjId(null);
-    setEventId(null);
-    setSavedOn(false);
+    setSetsView({ text: "", djId: null, eventId: null, savedOn: false });
     setPanel(null);
   };
 
@@ -82,20 +78,20 @@ export function SetsBrowser({ sets }: { sets: MusicSet[] }) {
     <>
       <SetFilterBar
         text={text}
-        onText={setText}
+        onText={(value) => setSetsView({ text: value })}
         choices={filterChoices(sets)}
         dj={djId ? (getDJ(djId) ?? null) : null}
         onDj={(id) => {
-          setDjId(id);
+          setSetsView({ djId: id });
           setPanel(null);
         }}
         night={eventId ? (getEvent(eventId) ?? null) : null}
         onNight={(id) => {
-          setEventId(id);
+          setSetsView({ eventId: id });
           setPanel(null);
         }}
         saved={inApp ? savedOn : null}
-        onSaved={setSavedOn}
+        onSaved={(on) => setSetsView({ savedOn: on })}
         panel={panel}
         onPanel={setPanel}
         matchCount={active ? matching.length : null}
@@ -118,7 +114,11 @@ export function SetsBrowser({ sets }: { sets: MusicSet[] }) {
 
       {!active && olderSetCount > 0 && (
         <div className="flex flex-col items-center gap-2 mb-10">
-          <Button variant="secondary" className="min-h-11" onClick={() => setShowOlder(true)}>
+          <Button
+            variant="secondary"
+            className="min-h-11"
+            onClick={() => setSetsView({ showOlder: true })}
+          >
             older nights · {olderSetCount} {olderSetCount === 1 ? "set" : "sets"}
           </Button>
           <p className="text-[11px] text-grey/60 tracking-widest">{olderNames}</p>
