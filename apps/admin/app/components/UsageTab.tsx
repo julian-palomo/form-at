@@ -186,7 +186,7 @@ function EdgeTrafficCard({ edge }: { edge: EdgeTraffic | null }) {
   );
 }
 
-// The landing tab (see people.tsx): a full-width `totals` summary first,
+// The landing tab (see people/EarlierCharts.tsx): a full-width `totals` summary first,
 // then aggregate volume with no per-set dimension (that's the Sets tab) —
 // edge_traffic and visits side by side, then app_launches, plays,
 // calendar_adds.
