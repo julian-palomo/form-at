@@ -126,3 +126,10 @@
     184px
   );
 }
+
+/* The leaving page's copy (PageLeave): nothing in it replays its entrance.
+   The copy's own fade is a Web Animation, which this doesn't touch. */
+[data-page-leave],
+[data-page-leave] * {
+  animation: none !important;
+}

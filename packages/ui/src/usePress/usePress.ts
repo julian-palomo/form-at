@@ -1,4 +1,11 @@
-import { type KeyboardEvent, type PointerEvent, type Ref, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  type PointerEvent,
+  type Ref,
+  useCallback,
+  useRef,
+  useState,
+} from "react";
 import { prefersReducedMotion } from "../reducedMotion";
 import { motion } from "../tokens";
 
@@ -11,7 +18,7 @@ const INTERACTIVE = "button, a, [role='button']";
 /**
  * Press feedback for touch and mouse alike. `data-pressed` is on the element
  * from pointerdown (or Space / Enter down) until release, a pointer leaving,
- * or a drag; it's what the tests read and what the bracket close-in keys off.
+ * a drag or the focus leaving; it's what the tests read and what the bracket close-in keys off.
  * The scale itself runs on the Web Animations API, on `transform` only:
  * `scale` over pressInMs while held, back over pressOutMs with
  * pressOutEasing's overshoot. That leaves the element's own `transition-*`
@@ -30,12 +37,17 @@ export function usePress<T extends HTMLElement>(scale: number | null, forwardedR
   const held = useRef<Animation | null>(null);
 
   // Passes the caller's ref on, and its cleanup back to React when it's a
-  // callback ref that returns one (usePulseOnView's observer).
-  const ref = (node: T | null) => {
-    el.current = node;
-    if (typeof forwardedRef === "function") return forwardedRef(node);
-    if (forwardedRef) forwardedRef.current = node;
-  };
+  // callback ref that returns one (usePulseOnView's observer). useCallback:
+  // React calls a ref again (cleanup, then attach) whenever its identity
+  // changes, so a new function each render would recreate that observer.
+  const ref = useCallback(
+    (node: T | null) => {
+      el.current = node;
+      if (typeof forwardedRef === "function") return forwardedRef(node);
+      if (forwardedRef) forwardedRef.current = node;
+    },
+    [forwardedRef],
+  );
 
   const begin = () => {
     setPressed(true);
@@ -94,6 +106,9 @@ export function usePress<T extends HTMLElement>(scale: number | null, forwardedR
     onKeyUp: (e: KeyboardEvent<T>) => {
       if (e.key === " " || e.key === "Enter") end();
     },
+    // A press whose keyup never comes back here: Enter opened a dialog that
+    // took the focus.
+    onBlur: end,
   };
 
   return { ref, pressed, props };

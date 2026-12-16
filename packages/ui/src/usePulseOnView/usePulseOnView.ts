@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 /**
  * Whether the element is in the viewport now. A call to action passes
@@ -14,7 +14,10 @@ import { useState } from "react";
 export function usePulseOnView<T extends Element>() {
   const [inView, setInView] = useState(false);
 
-  const ref = (el: T | null) => {
+  // useCallback: React calls a ref again (cleanup, then attach) whenever its
+  // identity changes, so a new function each render would recreate the
+  // observer on every render.
+  const ref = useCallback((el: T | null) => {
     if (!el) return;
     if (typeof IntersectionObserver === "undefined") {
       setInView(true);
@@ -25,7 +28,7 @@ export function usePulseOnView<T extends Element>() {
     );
     observer.observe(el);
     return () => observer.disconnect();
-  };
+  }, []);
 
   return { ref, inView };
 }

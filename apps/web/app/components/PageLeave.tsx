@@ -36,12 +36,22 @@ export function PageLeave() {
         const copy = document.createElement("div");
         copy.className = main.className;
         for (const child of [...main.cloneNode(true).childNodes]) copy.appendChild(child);
-        // A block pinned to the screen (the sets page's filters) stays out
-        // of the copy: the page's own is still on screen, and two would show.
-        for (const pinned of copy.querySelectorAll("[data-pinned]")) pinned.remove();
-        for (const el of copy.querySelectorAll("*")) {
-          for (const name of STRIPPED) el.removeAttribute(name);
+        // A block pinned to the screen (the sets page's filters) is hidden in
+        // the copy, not removed, so nothing below it moves up: the page's own
+        // is still on screen, and two would show.
+        for (const pinned of copy.querySelectorAll<HTMLElement>("[data-pinned]")) {
+          pinned.style.visibility = "hidden";
         }
+        for (const el of copy.querySelectorAll<HTMLElement>("*")) {
+          for (const name of STRIPPED) el.removeAttribute(name);
+          // A block still rising stands still in the copy.
+          el.removeAttribute("data-rise");
+          el.style.removeProperty("--rise-delay");
+        }
+        // global.css stops every CSS animation inside it: an element entering
+        // the page restarts its own, so the cards would replay their entry
+        // from opacity 0 and vanish instead of fading.
+        copy.setAttribute("data-page-leave", "");
         copy.setAttribute("aria-hidden", "true");
         copy.inert = true;
         // Fixed at the old page's place on screen, so the new page scrolling

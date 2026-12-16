@@ -28,11 +28,21 @@ export function NavCursor({
     const measure = () => {
       const open = bar.querySelector('[data-active] [data-bracket="open"]');
       const close = bar.querySelector('[data-active] [data-bracket="close"]');
-      if (!open || !close) return;
+      // No active tab (a 404): no cursor.
+      if (!open || !close) {
+        setPlace(null);
+        setGlide(false);
+        return;
+      }
       const origin = bar.getBoundingClientRect();
+      // From the bar's padding box, where the cursor's `top-0 left-0` sits:
+      // the border box minus the bar's border (its border-t).
       const at = (el: Element) => {
         const box = el.getBoundingClientRect();
-        return { x: box.left - origin.left, y: box.top - origin.top };
+        return {
+          x: box.left - origin.left - bar.clientLeft,
+          y: box.top - origin.top - bar.clientTop,
+        };
       };
       setPlace({ open: at(open), close: at(close) });
     };

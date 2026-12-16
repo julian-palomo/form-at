@@ -6,8 +6,10 @@ import { usePulseOnView } from "./usePulseOnView";
 // jsdom has no IntersectionObserver: this stand-in keeps the callback so the
 // test can say when the element enters and leaves the viewport.
 let report: (isIntersecting: boolean) => void = () => {};
+let created = 0;
 class FakeObserver {
   constructor(cb: IntersectionObserverCallback) {
+    created += 1;
     report = (isIntersecting) =>
       cb(
         [{ isIntersecting } as IntersectionObserverEntry],
@@ -42,5 +44,14 @@ describe("usePulseOnView", () => {
     expect(button).not.toHaveClass(pulse);
     act(() => report(true));
     expect(button).toHaveClass(pulse);
+  });
+
+  it("keeps one observer across renders", () => {
+    created = 0;
+    const { rerender } = render(<Buy />);
+    rerender(<Buy />);
+    act(() => report(true));
+    act(() => report(false));
+    expect(created).toBe(1);
   });
 });

@@ -224,6 +224,47 @@ test.describe("page leave", () => {
   });
 });
 
+test.describe("page leave's cards", () => {
+  test("keep their opacity as the copy starts to fade, not replaying their entry", async ({
+    page,
+    isMobile,
+  }) => {
+    await gotoAndHydrate(page, "/sets");
+    // Let the page's own entry finish, so the cards stand at opacity 1.
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          [...document.querySelectorAll("main li > *")].every(
+            (card) => getComputedStyle(card).opacity === "1",
+          ),
+        ),
+      )
+      .toBe(true);
+    await page.evaluate(() => {
+      const w = window as unknown as { __cardOpacities: Promise<string[]> };
+      w.__cardOpacities = new Promise((resolve) => {
+        new MutationObserver((records, observer) => {
+          for (const record of records) {
+            for (const node of record.addedNodes) {
+              if (!(node instanceof HTMLElement) || !node.inert) continue;
+              observer.disconnect();
+              resolve(
+                [...node.querySelectorAll("li > *")].map((card) => getComputedStyle(card).opacity),
+              );
+            }
+          }
+        }).observe(document.body, { childList: true });
+      });
+    });
+    await tapOrClick(navLink(page, "djs"), isMobile);
+    const opacities = await page.evaluate(
+      () => (window as unknown as { __cardOpacities: Promise<string[]> }).__cardOpacities,
+    );
+    expect(opacities.length).toBeGreaterThan(0);
+    expect(opacities.every((o) => o === "1")).toBe(true);
+  });
+});
+
 test.describe("reduced motion", () => {
   // A context option in this Playwright version, not a test option.
   test.use({ contextOptions: { reducedMotion: "reduce" } });
@@ -398,7 +439,8 @@ test.describe("the sets page's pinned filters", () => {
           if (copy) copySeen = true;
           const onScreen = [...document.querySelectorAll('input[type="search"]')].filter((el) => {
             const box = el.getBoundingClientRect();
-            return box.bottom > 0 && box.top < window.innerHeight && box.width > 0;
+            const seen = getComputedStyle(el).visibility !== "hidden";
+            return seen && box.bottom > 0 && box.top < window.innerHeight && box.width > 0;
           }).length;
           most = Math.max(most, onScreen);
           if (copySeen && !copy) resolve(most);

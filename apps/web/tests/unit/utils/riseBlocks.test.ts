@@ -63,4 +63,34 @@ describe("riseBlocks", () => {
     riseBlocks(main);
     expect(blocks.some((b) => b.hasAttribute("data-rise"))).toBe(false);
   });
+
+  it("leaves a block with its own inline animation alone", () => {
+    const { main, blocks } = page(3);
+    const [, cta] = blocks;
+    if (!cta) throw new Error("no block");
+    cta.style.animationDelay = "220ms";
+    riseBlocks(main);
+    expect(cta.hasAttribute("data-rise")).toBe(false);
+    expect(blocks.filter((b) => b.hasAttribute("data-rise"))).toHaveLength(2);
+  });
+
+  it("takes the marks off a block whose rise is cancelled", () => {
+    const { main, blocks } = page(2);
+    riseBlocks(main);
+    const [block] = blocks;
+    if (!block) throw new Error("no block");
+    const event = new Event("animationcancel", { bubbles: true });
+    Object.defineProperty(event, "animationName", { value: "block-rise" });
+    block.dispatchEvent(event);
+    expect(block.hasAttribute("data-rise")).toBe(false);
+  });
+
+  it("takes the marks off a block that never animates, once its rise would be over", () => {
+    vi.useFakeTimers();
+    const { main, blocks } = page(2);
+    riseBlocks(main);
+    vi.advanceTimersByTime(motion.blockStaggerMs + motion.blockRiseMs + 1000);
+    expect(blocks.some((b) => b.hasAttribute("data-rise"))).toBe(false);
+    vi.useRealTimers();
+  });
 });
