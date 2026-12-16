@@ -1,40 +1,44 @@
-import { PageTitle } from "@form-at/ui";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { RecentPushSends } from "~/components/RecentPushSends";
 import { SendPushForm } from "~/components/SendPushForm";
-import { fetchNotificationsPageData } from "~/data/push-sends";
+import { PushResults } from "~/components/push/PushResults";
+import { fetchPushPage } from "~/data/push-opens";
 
 export const Route = createFileRoute("/notifications")({
-  loader: () => fetchNotificationsPageData(),
-  head: () => ({ meta: [{ title: "Notifications · Form:at Admin" }] }),
-  component: NotificationsPage,
+  loader: () => fetchPushPage(),
+  head: () => ({ meta: [{ title: "Push · Form:at Admin" }] }),
+  component: PushPage,
 });
 
-// The first mutating admin page — see routes/api/send-push.ts for the
-// endpoint and its Access-JWT verification. This component itself has no
-// auth logic (same "Access gates the page load" pattern as dashboard.tsx);
-// it owns the subscriber-count display, the recent-sends list (visible
-// before the form so an accidental duplicate is caught before it happens),
-// and the send form + confirm flow.
-function NotificationsPage() {
+// The Push page: how many devices a push reaches, what each recent push was
+// followed by (above the form, so an accidental duplicate is seen before it
+// is sent), and the send form with its confirm step. The send itself, and its
+// Access check, is routes/api/send-push.ts.
+function PushPage() {
   const data = Route.useLoaderData();
   const router = useRouter();
 
   return (
-    <div className="p-6 max-w-4xl mx-auto space-y-6">
-      <PageTitle>notifications</PageTitle>
-      <p className="t-body sm:t-body-md text-grey">
-        reaches <span className="text-white">{data.subscriberCount}</span>{" "}
-        {data.subscriberCount === 1 ? "subscriber" : "subscribers"}
-      </p>
-      <RecentPushSends sends={data.recentSends} />
+    <div className="mx-auto max-w-4xl space-y-6 p-6">
+      <div className="space-y-3 font-sans">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h1 className="text-2xl font-semibold">Push</h1>
+          {data.isSampleData && (
+            <span className="border border-gold px-2 py-0.5 font-mono text-xs text-gold">
+              sample data
+            </span>
+          )}
+        </div>
+        <p className="text-sm text-grey">
+          A push reaches <span className="font-mono text-white">{data.subscriberCount}</span>{" "}
+          {data.subscriberCount === 1 ? "device" : "devices"} today.
+        </p>
+        <PushResults results={data.results} />
+      </div>
       <SendPushForm
         subscriberCount={data.subscriberCount}
         onSent={() => {
-          // Reloads this route's loader — refreshes both the subscriber
-          // count (a send can remove dead subscriptions) and the
-          // recent-sends list (so the just-sent one appears immediately,
-          // without a second query the client would have to construct).
+          // Reloads the loader: a send can remove dead subscriptions, and the
+          // push just sent joins the list.
           router.invalidate();
         }}
       />

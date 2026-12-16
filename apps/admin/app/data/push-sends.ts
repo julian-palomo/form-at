@@ -1,21 +1,19 @@
 // Read + write for the admin_push_sends table. Kept in its own file rather than added to
 // admin-stats.ts, which is strictly the read-only dashboard's data layer —
-// this file owns both a read (for the notifications page's recent-sends
-// list) and a write (recording each send) for the notifications feature
-// specifically. Same directly-callable, unit-testable-with-a-fake-D1
+// this file owns both a read (the recent pushes the Push page measures)
+// and a write (recording each send). Same directly-callable, unit-testable-with-a-fake-D1
 // convention admin-stats.ts already established.
 //
 // Schema: see apps/web/schema.sql's `admin_push_sends` table. Migrations are
 // applied by hand against the remote database, never by running schema.sql as
 // a file — it holds non-idempotent ALTERs that fail on a second run.
-import { createServerFn } from "@tanstack/react-start";
-import { assertAdminRole } from "~/utils/accessRole";
-import { fetchPushSubscriberStats } from "./admin-stats";
 
 export type RecentPushSend = {
   sentAt: number;
   sentByEmail: string;
   title: string;
+  /** The link the push opened, as sent; null when it had none. */
+  url: string | null;
   sentCount: number;
   failedCount: number;
   deadRemovedCount: number;
@@ -24,7 +22,7 @@ export type RecentPushSend = {
 export async function fetchRecentPushSends(db: D1Database, limit = 10): Promise<RecentPushSend[]> {
   const result = await db
     .prepare(
-      `SELECT sent_at, sent_by_email, title, sent_count, failed_count, dead_removed_count
+      `SELECT sent_at, sent_by_email, title, url, sent_count, failed_count, dead_removed_count
        FROM admin_push_sends
        ORDER BY sent_at DESC
        LIMIT ?`,
@@ -34,6 +32,7 @@ export async function fetchRecentPushSends(db: D1Database, limit = 10): Promise<
       sent_at: number;
       sent_by_email: string;
       title: string;
+      url: string | null;
       sent_count: number;
       failed_count: number;
       dead_removed_count: number;
@@ -43,6 +42,7 @@ export async function fetchRecentPushSends(db: D1Database, limit = 10): Promise<
     sentAt: row.sent_at,
     sentByEmail: row.sent_by_email,
     title: row.title,
+    url: row.url,
     sentCount: row.sent_count,
     failedCount: row.failed_count,
     deadRemovedCount: row.dead_removed_count,
@@ -90,31 +90,3 @@ export async function recordPushSend(
     )
     .run();
 }
-
-export type NotificationsPageData = {
-  subscriberCount: number;
-  recentSends: RecentPushSend[];
-};
-
-// The notifications page's loader data — mirrors people.tsx's
-// `loader: () => fetchAdminDashboardStats()` pattern (a createServerFn,
-// not a raw db call in the route's own loader) so it inherits the same
-// request-scoped `context.cloudflare.env` server.ts sets up. Read-only —
-// the mutating send itself is the separate POST handler in
-// routes/api/send-push.ts.
-export const fetchNotificationsPageData = createServerFn({ method: "GET" }).handler(
-  async ({ context }): Promise<NotificationsPageData> => {
-    assertAdminRole(context);
-    const cf = (context as unknown as Record<string, unknown>).cloudflare as
-      | { env: { DB: D1Database } }
-      | undefined;
-    const db = cf?.env?.DB;
-    if (!db) return { subscriberCount: 0, recentSends: [] };
-
-    const [subscriberStats, recentSends] = await Promise.all([
-      fetchPushSubscriberStats(db),
-      fetchRecentPushSends(db, 10),
-    ]);
-    return { subscriberCount: subscriberStats.total, recentSends };
-  },
-);

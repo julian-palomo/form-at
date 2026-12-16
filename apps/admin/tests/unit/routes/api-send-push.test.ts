@@ -6,11 +6,12 @@ import { validate } from "~/routes/api/send-push";
 // since this is reached only by an Access-authenticated admin filling out a
 // form, not arbitrary public input, but still a real sanity check.
 describe("send-push validate", () => {
-  it("accepts title + body only", () => {
+  // A push with no link opens the home page: it is sent and recorded tagged.
+  it("accepts title + body only, with the home page tagged as its link", () => {
     expect(validate({ title: "New set", body: "Check it out" })).toEqual({
       title: "New set",
       body: "Check it out",
-      url: undefined,
+      url: "/?ref=push",
       image: undefined,
     });
   });

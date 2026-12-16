@@ -116,7 +116,7 @@ ones marked `app` are added by the code that builds the link, through
 | `story` | The set link copied for a Story video's link sticker |
 | `email` | The site link in the ticket email's signature |
 | `calendar` | The event link inside a downloaded calendar file |
-| `push` | The link a push opens, when it leads to the site (added by admin, `apps/admin/app/utils/pushUrl.ts`) |
+| `push` | The link a push opens, when it leads to the site; a push sent with no link opens the home page, tagged (added by admin, `apps/admin/app/utils/pushUrl.ts`) |
 
 A link that already has a `ref` keeps it. A ticket's own link is never
 tagged.

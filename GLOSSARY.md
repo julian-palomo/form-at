@@ -104,6 +104,12 @@ _Avoid_: visitor, user, session, person (for the count).
 **Push**: A notification sent to a device that opted in (`notify_me`).\
 _Avoid_: alert, message.
 
+**Push open**: One tap on a push that loaded the site: a row of
+`visit_sources` tagged `push`, counted for the latest push sent before it,
+within 48 hours of that push. A tap, not a person. It is not an **app
+open**, which is the installed app being opened by any means (`app_launch`).\
+_Avoid_: open (alone), click, read.
+
 **Visit source**: Where a new arrival at the site came from, stored as one
 row of `visit_sources`: a **tag**, a **referrer host**, both or neither, and
 the part of the site it landed on. The **tag** is the `ref` value on a link
