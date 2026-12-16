@@ -75,6 +75,11 @@ _Avoid_: fixed bitrate, constant rate.
 
 ## Sharing
 
+**Space used**: The bytes the saved sets take on this device, summed from
+what was stored for each. The app shows it as `424MB on this phone`. What the
+browser estimates is left is a separate figure, shown as `about … free`.\
+_Avoid_: storage, disk, library size.
+
 **Tap place**: Where on the screen a share or a save was tapped: a set
 `card` in a list, the `set-page`, or the full `player`. Stored with the tap
 (`events.place`); it names a spot in the app, never a visitor.\

@@ -29,9 +29,9 @@ type Props = {
 
 // Every control is at least 44px tall, the smallest target a thumb hits
 // reliably; the visible text is smaller than its tap area.
-const control = "min-h-11 px-2 text-xs tracking-widest";
+const control = "min-h-11 px-2 text-base tracking-widest";
 const toggle = cn(control, "text-grey hover:text-white transition-colors cursor-pointer");
-const chosen = cn(control, "text-gold hover:text-gold");
+const chosen = cn(control, "px-1 tracking-wide text-gold hover:text-gold");
 
 // The sets page's search field and filters. The block stays at the top of the
 // screen while the list scrolls under it, which needs every ancestor up to the
@@ -102,7 +102,7 @@ export function SetFilterBar({
           </span>
         </div>
 
-        <div className="flex items-center justify-center gap-3 mt-3">
+        <div className="flex flex-wrap items-center justify-center gap-x-1 mt-3">
           {dj ? (
             <Button
               variant="secondary"
@@ -110,7 +110,7 @@ export function SetFilterBar({
               aria-label={`Remove filter: ${dj.name}`}
               onClick={() => onDj(null)}
             >
-              {oneLineDjName(dj.name)} ×
+              {oneLineDjName(dj.name)}
             </Button>
           ) : (
             <PanelToggle label="djs" open={panel === "djs"} onClick={() => flip("djs")} />
@@ -122,7 +122,7 @@ export function SetFilterBar({
               aria-label={`Remove filter: ${night.shortName}`}
               onClick={() => onNight(null)}
             >
-              {night.shortName} ×
+              {night.shortName}
             </Button>
           ) : (
             <PanelToggle label="events" open={panel === "events"} onClick={() => flip("events")} />
@@ -134,7 +134,7 @@ export function SetFilterBar({
               aria-label="Remove filter: saved"
               onClick={() => onSaved(false)}
             >
-              saved ×
+              saved
             </Button>
           )}
           {saved === false && (
@@ -169,7 +169,7 @@ export function SetFilterBar({
           </ChoiceRow>
         </Fold>
 
-        <p className="flex items-center justify-center gap-3 text-xs text-grey tracking-widest">
+        <p className="flex items-center justify-center gap-3 text-base text-grey tracking-widest">
           <output>{countLabel}</output>
           {matchCount !== null && (
             <Button variant="secondary" className={control} onClick={onClear}>
