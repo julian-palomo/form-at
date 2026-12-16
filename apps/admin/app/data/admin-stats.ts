@@ -276,9 +276,7 @@ export function computeInstallToPushConversion(
 }
 
 // Exported so the per-tab dashboard components (GrowthTab/UsageTab/SetsTab)
-// can type their `stats` prop — people.tsx now splits across those files
-// instead of reading fields dynamically off `Route.useLoaderData()` in one
-// place.
+// can type their `stats` prop.
 export type AdminDashboardStats = {
   installFunnel: InstallFunnel;
   appLaunches: AppLaunchStats;
@@ -303,7 +301,8 @@ export type AdminDashboardStats = {
   /** True only for the hand-written fixture in sample-stats.ts, substituted
    *  when there's no real Cloudflare env at all (see fetchAdminDashboardStats
    *  below) — never true against a real D1 query result. Drives the
-   *  "sample data" marker in people.tsx so nobody mistakes it for real. */
+   *  "sample data" picker fixtures in people/EarlierCharts.tsx; the page's own
+   *  "sample data" marker comes from `People.isSampleData`. */
   isSampleData: boolean;
 };
 
