@@ -2,20 +2,14 @@ import { expect, test } from "@playwright/test";
 import { gotoAndHydrate } from "./_helpers";
 
 test.describe("sets page", () => {
-  test("renders a set's title as its group heading, and at least one card", async ({ page }) => {
+  test("lists the newest night under its heading, with at least one card", async ({ page }) => {
     await gotoAndHydrate(page, "/sets");
-    // Sets are grouped by their own `title` field — asserting a real,
-    // stable catalogue title here, not a placeholder. This test used to
-    // assert `/audio_extracted/i`, a hardcoded string that had replaced the
-    // group's actual title in every section's heading; it passed precisely
-    // because the bug was present, not despite it.
-    //
-    // Scoped to the heading role specifically, not getByText: "Form:at 002"
-    // is also a substring of every card's own button label in this group
-    // ("t.i.l. @ Form:at 002", etc.), so getByText matched 9 elements and
-    // failed strict mode — confirmed by actually running it in CI, not
-    // just reasoned about.
-    await expect(page.getByRole("heading", { name: "Form:at 002" })).toBeVisible();
+    // Scoped to the heading role, not getByText: a night's name can also be
+    // part of a card's button label, and getByText would then match several
+    // elements and fail strict mode. Only the two newest nights with sets are
+    // listed on entry, so the night asserted is the newest one in the
+    // catalogue's snapshot.
+    await expect(page.getByRole("heading", { name: /Form:at 003/ })).toBeVisible();
     const setCards = page.locator("ul li").filter({ has: page.getByRole("button") });
     await expect(setCards.first()).toBeVisible();
   });
@@ -64,4 +58,69 @@ test.describe("sets page", () => {
   // sets.test.ts mocks fetchAllSets/fetchSetForDetailPage to reject and asserts
   // the wrapper still resolves to the snapshot. Same code path, no dependence
   // on dev's module graph.
+  // The search field and the filters stay at the top while the list scrolls.
+  // That holds only while no ancestor of the block is a scroll container:
+  // SwipeNavigator's wrapper has to clip with `overflow-x: clip`.
+  test.describe("at phone width", () => {
+    test.use({ viewport: { width: 375, height: 667 } });
+
+    test("the search field stays at the top while the list scrolls", async ({ page }) => {
+      await gotoAndHydrate(page, "/sets");
+      const field = page.getByRole("searchbox", { name: /search sets/i });
+      const before = await field.boundingBox();
+      expect(before?.y).toBeGreaterThan(100);
+      // Every night listed, so the page is tall enough to scroll whatever the
+      // catalogue holds.
+      await page.getByRole("button", { name: /older nights/ }).click();
+
+      await page.evaluate(() => window.scrollTo(0, 600));
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(600);
+
+      // The block is pinned at 0 (no safe-area inset in a test browser); the
+      // field sits under its 12px padding and its own 1px border.
+      const after = await field.boundingBox();
+      expect(after?.y).toBeGreaterThanOrEqual(12);
+      expect(after?.y).toBeLessThanOrEqual(14);
+      await expect(field).toBeInViewport();
+    });
+
+    test("a swipe on the list still changes tab", async ({ page }) => {
+      await gotoAndHydrate(page, "/sets");
+      await page.mouse.move(320, 500);
+      await page.mouse.down();
+      await page.mouse.move(60, 500, { steps: 10 });
+      await page.mouse.up();
+      await expect(page).toHaveURL(/\/djs$/);
+    });
+
+    test("a drag on the DJ row scrolls nothing but the row, and never changes tab", async ({
+      page,
+    }) => {
+      await gotoAndHydrate(page, "/sets");
+      await page.getByRole("button", { name: "djs", exact: true }).click();
+      const row = page.getByRole("group", { name: /filter by dj/i });
+      await expect(row).toBeVisible();
+      const box = await row.boundingBox();
+      if (!box) throw new Error("no DJ row");
+
+      // More DJs than fit: the row has somewhere to scroll to.
+      const overflow = await row.evaluate((el) => el.scrollWidth - el.clientWidth);
+      expect(overflow).toBeGreaterThan(0);
+      await row.evaluate((el) => el.scrollTo({ left: 80 }));
+      expect(await row.evaluate((el) => el.scrollLeft)).toBe(80);
+
+      // The row unfolds over 300ms, clipped until it is open: wait until the
+      // point the drag starts from is the row itself, not the list under it.
+      const y = box.y + box.height / 2;
+      await expect
+        .poll(() => row.evaluate((el, at) => el.contains(document.elementFromPoint(320, at)), y))
+        .toBe(true);
+      await page.mouse.move(320, y);
+      await page.mouse.down();
+      await page.mouse.move(60, y, { steps: 10 });
+      await page.mouse.up();
+      await page.waitForTimeout(600);
+      await expect(page).toHaveURL(/\/sets$/);
+    });
+  });
 });

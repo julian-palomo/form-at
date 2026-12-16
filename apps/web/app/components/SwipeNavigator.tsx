@@ -52,18 +52,19 @@ export function SwipeNavigator() {
     setVisible(true);
   }, []);
   const busy = useRef(false);
+  // True while the pointer that is down started inside a sideways-scrolling
+  // row. Read at pointer-down, on the way in: by the time the drag handler
+  // first runs, the pointer is captured and its events no longer name the
+  // element the drag began on.
+  const rowDrag = useRef(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const dotsIndicatorRef = useRef<HTMLDivElement>(null);
 
   const idx = routeIndex(pathname);
 
   const bind = useDrag(
-    ({ movement: [mx], first, last, canceled, cancel, event, velocity: [vx] }) => {
-      if (busy.current || canceled) return;
-      if (first && startsWhereTabsDontSwipe(event.target)) {
-        cancel();
-        return;
-      }
+    ({ movement: [mx], last, velocity: [vx] }) => {
+      if (busy.current || rowDrag.current) return;
 
       if (!last) {
         const atStart = idx === 0 && mx > 0;
@@ -163,6 +164,9 @@ export function SwipeNavigator() {
       <div
         ref={containerRef}
         {...bind()}
+        onPointerDownCapture={(e) => {
+          rowDrag.current = startsWhereTabsDontSwipe(e.target);
+        }}
         // `flex-1 flex flex-col` participates in the app-wide sticky-footer
         // layout — see body's `min-h-dvh flex flex-col` in __root.tsx. This
         // wrapper fills the viewport height between header and fixed chrome,
