@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { countriesSentence, howMuchSentence, setsSentence } from "~/utils/musicSentences";
+import {
+  countriesSentence,
+  howMuchSentence,
+  setsSentence,
+  whenSentence,
+} from "~/utils/musicSentences";
 import type { Part } from "~/utils/overviewSentences";
 
 const text = (parts: Part[]) => parts.map((part) => part.text).join("");
@@ -134,5 +139,99 @@ describe("countriesSentence", () => {
 
   it("has no figure when the countries couldn't be read", () => {
     expect(text(countriesSentence(null))).toBe("The countries couldn't be read just now.");
+  });
+});
+
+describe("whenSentence", () => {
+  const MON = 0;
+  const SAT = 5;
+  const SUN = 6;
+  // Listens placed on days and hours; the totals of both always agree.
+  const times = (days: [number, number][], hours: [number, number][]) => {
+    const byWeekday = Array<number>(7).fill(0);
+    const byHour = Array<number>(24).fill(0);
+    for (const [day, n] of days) byWeekday[day] = n;
+    for (const [hour, n] of hours) byHour[hour] = n;
+    return { byWeekday, byHour, listens: byWeekday.reduce((a, b) => a + b, 0) };
+  };
+
+  it("names the day and the hour with most listens", () => {
+    const parts = whenSentence(
+      times(
+        [
+          [SUN, 14],
+          [SAT, 10],
+        ],
+        [
+          [21, 15],
+          [9, 9],
+        ],
+      ),
+    );
+    expect(text(parts)).toBe("Listens start most often on Sunday, and around 9pm.");
+    expect(strongs(parts)).toEqual(["Sunday", "9pm"]);
+  });
+
+  it("names both of two tied days and of two tied hours", () => {
+    const parts = whenSentence(
+      times(
+        [
+          [SAT, 12],
+          [SUN, 12],
+        ],
+        [
+          [21, 12],
+          [22, 12],
+        ],
+      ),
+    );
+    expect(text(parts)).toBe(
+      "Listens start most often on Saturday and Sunday, and around 9pm and 10pm.",
+    );
+  });
+
+  it("names no day or hour when more than two tie", () => {
+    const parts = whenSentence(
+      times(
+        [
+          [MON, 8],
+          [SAT, 8],
+          [SUN, 8],
+        ],
+        [
+          [1, 8],
+          [2, 8],
+          [3, 8],
+        ],
+      ),
+    );
+    expect(text(parts)).toBe(
+      "Listens start on no day in particular, and at no hour in particular.",
+    );
+  });
+
+  it("says midnight and noon in words", () => {
+    expect(text(whenSentence(times([[SUN, 20]], [[0, 20]])))).toBe(
+      "Listens start most often on Sunday, and around midnight.",
+    );
+    expect(text(whenSentence(times([[SUN, 20]], [[12, 20]])))).toBe(
+      "Listens start most often on Sunday, and around noon.",
+    );
+    expect(text(whenSentence(times([[SUN, 20]], [[1, 20]])))).toContain("around 1am");
+    expect(text(whenSentence(times([[SUN, 20]], [[23, 20]])))).toContain("around 11pm");
+  });
+
+  it("says there are too few listens under twenty", () => {
+    expect(text(whenSentence(times([[SUN, 19]], [[21, 19]])))).toBe(
+      "Too few listens in these eight weeks to say when people listen: 19 so far.",
+    );
+  });
+
+  it("says no listens started", () => {
+    expect(text(whenSentence(times([], [])))).toBe("No listens started in these eight weeks.");
+  });
+
+  it("gives no figure when it couldn't be read", () => {
+    expect(text(whenSentence(null))).toBe("When people listen couldn't be read just now.");
   });
 });
