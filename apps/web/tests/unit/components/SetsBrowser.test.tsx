@@ -248,3 +248,121 @@ describe("SetsBrowser saved filter", () => {
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
   });
 });
+
+// jsdom has no `navigator.storage`: each test gives it the estimate it needs,
+// or none.
+function stubStorage(storage: { estimate?: () => Promise<StorageEstimate> } | undefined) {
+  Object.defineProperty(navigator, "storage", { configurable: true, value: storage });
+}
+
+const MB = 1_000_000;
+const threeSaved = {
+  "unreal-003": { status: "saved", bytesTotal: 182 * MB, savedAt: 1 },
+  "hubey-ss": { status: "saved", bytesTotal: 134 * MB, savedAt: 2 },
+  "hubey-001": { status: "saved", bytesTotal: 108 * MB, savedAt: 3 },
+} as const;
+
+async function renderWithSavedChosen() {
+  gate.current = inApp;
+  const user = userEvent.setup();
+  render(<SetsBrowser sets={sets} />);
+  await user.click(screen.getByRole("button", { name: "saved" }));
+  return user;
+}
+
+describe("SetsBrowser space used", () => {
+  afterEach(() => stubStorage(undefined));
+
+  it("shows the sum of the saved sets' bytes, and what the browser says is left", async () => {
+    stubStorage({ estimate: async () => ({ quota: 64_000 * MB, usage: 700 * MB }) });
+    useStore.setState({ offlineSets: threeSaved });
+    await renderWithSavedChosen();
+
+    expect(screen.getByText("424MB on this phone")).toBeInTheDocument();
+    expect(await screen.findByText("about 63.3GB free for more")).toBeInTheDocument();
+    expect(screen.getByTestId("space-bar")).toBeInTheDocument();
+  });
+
+  it("shows no bar and no free line when the estimate fails", async () => {
+    stubStorage({ estimate: () => Promise.reject(new Error("blocked")) });
+    useStore.setState({ offlineSets: threeSaved });
+    await renderWithSavedChosen();
+
+    expect(await screen.findByText("424MB on this phone")).toBeInTheDocument();
+    expect(screen.queryByText(/free for more/)).not.toBeInTheDocument();
+    expect(screen.queryByTestId("space-bar")).not.toBeInTheDocument();
+  });
+
+  it("shows no bar and no free line in a browser without an estimate", async () => {
+    stubStorage({});
+    useStore.setState({ offlineSets: threeSaved });
+    await renderWithSavedChosen();
+
+    expect(screen.getByText("424MB on this phone")).toBeInTheDocument();
+    expect(screen.queryByText(/free for more/)).not.toBeInTheDocument();
+    expect(screen.queryByTestId("space-bar")).not.toBeInTheDocument();
+  });
+
+  it("is not shown until saved is chosen", () => {
+    gate.current = inApp;
+    useStore.setState({ offlineSets: threeSaved });
+    render(<SetsBrowser sets={sets} />);
+    expect(screen.queryByText(/on this phone/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "[ remove all ]" })).not.toBeInTheDocument();
+  });
+
+  it("still describes everything saved when a search narrows the list to nothing", async () => {
+    useStore.setState({ offlineSets: threeSaved });
+    const user = await renderWithSavedChosen();
+    await user.type(screen.getByRole("searchbox"), "brandon");
+
+    expect(screen.getByText("424MB on this phone")).toBeInTheDocument();
+    expect(screen.getByText("no sets match")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "[ remove all ]" })).toBeInTheDocument();
+  });
+});
+
+describe("SetsBrowser remove all", () => {
+  it("asks first, naming how many sets and how much space", async () => {
+    useStore.setState({ offlineSets: threeSaved });
+    const user = await renderWithSavedChosen();
+    await user.click(screen.getByRole("button", { name: "[ remove all ]" }));
+
+    const question = screen.getByRole("dialog", { name: /remove all saved sets/i });
+    expect(question).toHaveTextContent("3 sets");
+    expect(question).toHaveTextContent("424MB");
+  });
+
+  it("removes every saved set on remove_all", async () => {
+    const removeAllSavedSets = vi.fn().mockResolvedValue(undefined);
+    useStore.setState({ offlineSets: threeSaved, removeAllSavedSets });
+    const user = await renderWithSavedChosen();
+    await user.click(screen.getByRole("button", { name: "[ remove all ]" }));
+    await user.click(screen.getByRole("button", { name: "[ remove_all ]" }));
+
+    expect(removeAllSavedSets).toHaveBeenCalledWith(["unreal-003", "hubey-ss", "hubey-001"]);
+  });
+
+  it("removes nothing on keep", async () => {
+    const removeAllSavedSets = vi.fn().mockResolvedValue(undefined);
+    useStore.setState({ offlineSets: threeSaved, removeAllSavedSets });
+    const user = await renderWithSavedChosen();
+    await user.click(screen.getByRole("button", { name: "[ remove all ]" }));
+    await user.click(screen.getByRole("button", { name: "[ keep ]" }));
+
+    expect(removeAllSavedSets).not.toHaveBeenCalled();
+    expect(cardCount()).toBe(3);
+  });
+});
+
+describe("SetsBrowser with saved chosen and nothing saved", () => {
+  it("says nothing is saved and how to save, not that no sets match", async () => {
+    useStore.setState({ offlineSets: {} });
+    await renderWithSavedChosen();
+
+    expect(screen.getByText("nothing saved yet")).toBeInTheDocument();
+    expect(screen.queryByText("no sets match")).not.toBeInTheDocument();
+    expect(screen.queryByText(/on this phone/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "[ remove all ]" })).not.toBeInTheDocument();
+  });
+});

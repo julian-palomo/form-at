@@ -5,9 +5,12 @@ import { Button } from "@form-at/ui";
 import { useEffect, useState } from "react";
 import { SetCard } from "~/components/SetCard";
 import { NightHeading } from "~/components/sets/NightHeading";
+import { RemoveAllSavedModal } from "~/components/sets/RemoveAllSavedModal";
+import { SavedSpace } from "~/components/sets/SavedSpace";
 import { type FilterPanel, SetFilterBar } from "~/components/sets/SetFilterBar";
 import { useSaveGate } from "~/hooks/useSaveGate";
 import { useStore } from "~/store";
+import { savedBytes } from "~/utils/savedSpace";
 import {
   type SetFilter,
   filterChoices,
@@ -39,10 +42,18 @@ export function SetsBrowser({ sets }: { sets: MusicSet[] }) {
   // offline library, so it is never offered the filter.
   const inApp = useSaveGate().allow;
   const offlineSets = useStore((s) => s.offlineSets);
-  const savedIds =
-    inApp && savedOn
-      ? new Set(sets.filter((set) => offlineSets[set.id]?.status === "saved").map((set) => set.id))
-      : null;
+  const removeAllSavedSets = useStore((s) => s.removeAllSavedSets);
+  const [askRemoveAll, setAskRemoveAll] = useState(false);
+  const savedChosen = inApp && savedOn;
+  // Everything saved that the catalogue knows, whatever else narrows the
+  // list: the space used, the question and the removal all read this one list.
+  const allSavedIds = sets
+    .filter((set) => offlineSets[set.id]?.status === "saved")
+    .map((set) => set.id);
+  const savedIds = savedChosen ? new Set(allSavedIds) : null;
+  const showSavedSpace = savedChosen && allSavedIds.length > 0;
+  const nothingSaved = savedChosen && allSavedIds.length === 0;
+  const spaceUsed = savedBytes(offlineSets, allSavedIds);
 
   const filter: SetFilter = { text, djId, eventId, savedIds };
   const active = isFilterActive(filter);
@@ -113,6 +124,8 @@ export function SetsBrowser({ sets }: { sets: MusicSet[] }) {
         </div>
       )}
 
+      {showSavedSpace && <SavedSpace bytes={spaceUsed} count={allSavedIds.length} />}
+
       {active && matching.length > 0 && (
         <ul className="space-y-px">
           {matching.map((set, index) => (
@@ -123,13 +136,39 @@ export function SetsBrowser({ sets }: { sets: MusicSet[] }) {
         </ul>
       )}
 
-      {active && matching.length === 0 && (
+      {nothingSaved && (
+        <div className="flex flex-col items-center gap-3 py-16 text-center">
+          <p className="text-sm text-grey tracking-widest">nothing saved yet</p>
+          <p className="text-xs text-grey/60 leading-relaxed">
+            tap the save icon on a set to keep it here and play it with no signal.
+          </p>
+        </div>
+      )}
+
+      {active && matching.length === 0 && !nothingSaved && (
         <div className="flex flex-col items-center gap-4 py-16">
           <p className="text-sm text-grey tracking-widest">no sets match</p>
           <Button variant="secondary" className="min-h-11" onClick={clear}>
             clear
           </Button>
         </div>
+      )}
+
+      {showSavedSpace && (
+        <>
+          <div className="flex justify-center mt-8">
+            <Button variant="secondary" className="min-h-11" onClick={() => setAskRemoveAll(true)}>
+              remove all
+            </Button>
+          </div>
+          <RemoveAllSavedModal
+            open={askRemoveAll}
+            onClose={() => setAskRemoveAll(false)}
+            onRemoveAll={() => removeAllSavedSets(allSavedIds)}
+            count={allSavedIds.length}
+            bytes={spaceUsed}
+          />
+        </>
       )}
     </>
   );
