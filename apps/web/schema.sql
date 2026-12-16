@@ -142,6 +142,23 @@ CREATE INDEX IF NOT EXISTS idx_events_created_at ON events (created_at);
 -- needing "all save_clicks for set X" yet. Add one if/when that report
 -- becomes real — premature otherwise.
 
+-- Where a `share_click` or a `save_click` was tapped: 'card' (a set card in a
+-- list), 'set-page' or 'player' (the full player). NULL for every other event,
+-- and for every row written before the column existed: a read treats NULL as
+-- "not known", never as one of the places. The endpoint accepts only the
+-- values in `TAP_PLACES` (app/utils/trackableEvents.ts). It names a spot on
+-- the screen, not a visitor, so the structural constraint above holds.
+--
+-- ONE-TIME MANUAL MIGRATION: D1 has no `ADD COLUMN IF NOT EXISTS`. Run it
+-- BEFORE deploying the code that inserts into this column. The INSERT in
+-- api/event.ts names the column, and that handler swallows every error and
+-- answers 204, so between a deploy and this migration no event at all would
+-- be recorded.
+--
+--   npx wrangler d1 execute form-at-analytics --remote --command "ALTER TABLE events ADD COLUMN place TEXT"
+--   npx wrangler d1 execute form-at-analytics --remote --command "PRAGMA table_info(events)"
+ALTER TABLE events ADD COLUMN place TEXT;
+
 -- Useful queries:
 --
 -- Play counts per set — COUNT(DISTINCT ...) dedupes the listening-segment

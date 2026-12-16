@@ -1,6 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { isKnownSetId } from "~/data/sets";
-import { type TrackableEventType, isTrackableEventType } from "~/utils/trackableEvents";
+import {
+  type TapPlace,
+  type TrackableEventType,
+  isTapPlace,
+  isTrackableEventType,
+} from "~/utils/trackableEvents";
 
 // Wire shape is snake_case (event_type / set_id / is_standalone) rather
 // than this codebase's usual camelCase JSON body — deliberate, matching the
@@ -10,6 +15,7 @@ type EventBody = {
   eventType: TrackableEventType;
   setId: string | null;
   isStandalone: boolean;
+  place: TapPlace | null;
 };
 
 const MAX_STR = 200;
@@ -50,7 +56,27 @@ export async function validate(
     setId = r.set_id;
   }
 
-  return { eventType: r.event_type, setId, isStandalone: r.is_standalone };
+  // place is optional: only a share or a save tap sends one. A value outside
+  // the list rejects the whole event, like an unknown event_type.
+  let place: TapPlace | null = null;
+  if (r.place !== undefined && r.place !== null) {
+    if (typeof r.place !== "string" || !isTapPlace(r.place)) return null;
+    place = r.place;
+  }
+
+  return { eventType: r.event_type, setId, isStandalone: r.is_standalone, place };
+}
+
+// Exported so a test runs this statement against the real schema: the handler
+// below swallows every error, so a column missing from the table would
+// otherwise lose every event without a sign.
+export async function insertEvent(db: D1Database, body: EventBody, now: number): Promise<void> {
+  await db
+    .prepare(
+      "INSERT INTO events (event_type, set_id, is_standalone, created_at, place) VALUES (?, ?, ?, ?, ?)",
+    )
+    .bind(body.eventType, body.setId, body.isStandalone ? 1 : 0, now, body.place)
+    .run();
 }
 
 export const Route = createFileRoute("/api/event")({
@@ -67,14 +93,7 @@ export const Route = createFileRoute("/api/event")({
           // Always 204 — don't leak what we accepted/rejected to potential abusers.
           if (!body) return new Response(null, { status: 204 });
 
-          if (db) {
-            await db
-              .prepare(
-                "INSERT INTO events (event_type, set_id, is_standalone, created_at) VALUES (?, ?, ?, ?)",
-              )
-              .bind(body.eventType, body.setId, body.isStandalone ? 1 : 0, Date.now())
-              .run();
-          }
+          if (db) await insertEvent(db, body, Date.now());
         } catch {
           // analytics must never break the app
         }

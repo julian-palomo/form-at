@@ -1,6 +1,7 @@
 import { useTrackEvent } from "~/hooks/useTrackEvent";
 import { useStore } from "~/store";
 import type { OfflineSetState } from "~/store/offlineSlice";
+import type { TapPlace } from "~/utils/trackableEvents";
 
 // Frozen sentinel for sets with no entry in `offlineSets` yet. MUST be
 // module-level: a fresh object literal inside a Zustand selector would fail
@@ -30,7 +31,7 @@ export function useOfflineStateFor(setId: string): OfflineSetState {
 // SaveForOfflineIconButton (card list). A bug here hits both at once,
 // which is the point — single source of truth for "trigger download with
 // sentinel-error toast handling".
-export function useTriggerDownload(setId: string): () => void {
+export function useTriggerDownload(setId: string, place: TapPlace): () => void {
   const startDownload = useStore((s) => s.startDownload);
   const setToast = useStore((s) => s.setToast);
   const trackEvent = useTrackEvent();
@@ -42,7 +43,7 @@ export function useTriggerDownload(setId: string): () => void {
     // `save_click` doesn't distinguish "first save" from "retry" today. Add
     // a payload field for that distinction later if it's ever needed —
     // deliberately not adding one speculatively.
-    trackEvent("save_click", setId);
+    trackEvent("save_click", setId, place);
     startDownload(setId).catch((e: unknown) => {
       const msg = e instanceof Error ? e.message : String(e);
       if (msg === "ONE_DOWNLOAD_AT_A_TIME") {

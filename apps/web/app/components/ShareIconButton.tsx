@@ -16,7 +16,7 @@ export function ShareIconButton({ set }: { set: MusicSet }) {
       type="button"
       onClick={(e) => {
         e.stopPropagation();
-        trackEvent("share_click", set.id);
+        trackEvent("share_click", set.id, "card");
         openShareModal(setShareTarget(set));
       }}
       aria-label={`Share ${set.artist} — ${set.title}`}

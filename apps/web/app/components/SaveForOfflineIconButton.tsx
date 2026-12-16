@@ -34,7 +34,7 @@ export function SaveForOfflineIconButton({ set }: Props) {
   const gate = useSaveGate();
   const offlineState = useOfflineStateFor(set.id);
   const activeDownloadId = useStore((s) => s.activeDownloadId);
-  const triggerDownload = useTriggerDownload(set.id);
+  const triggerDownload = useTriggerDownload(set.id, "card");
 
   const [gateOpen, setGateOpen] = useState(false);
 

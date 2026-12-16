@@ -100,3 +100,28 @@ describe("SetCard — navigation and playback wiring", () => {
     expect(screen.getByRole("button", { name: /play set/i })).toBeInTheDocument();
   });
 });
+
+describe("SetCard: where a tap happens", () => {
+  async function placeOfTap(name: RegExp): Promise<unknown> {
+    const beaconSpy = vi.spyOn(navigator, "sendBeacon").mockReturnValue(true);
+    render(<SetCard set={fixture} index={0} />);
+    await userEvent.setup().click(screen.getByRole("button", { name }));
+    const [, blob] = beaconSpy.mock.calls[0] as [string, Blob];
+    const body: unknown = JSON.parse(await blob.text());
+    return body;
+  }
+
+  it("sends a save tap as made on a card", async () => {
+    expect(await placeOfTap(/save .* for offline listening/i)).toMatchObject({
+      event_type: "save_click",
+      place: "card",
+    });
+  });
+
+  it("sends a share tap as made on a card", async () => {
+    expect(await placeOfTap(/share/i)).toMatchObject({
+      event_type: "share_click",
+      place: "card",
+    });
+  });
+});

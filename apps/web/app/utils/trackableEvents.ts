@@ -99,3 +99,15 @@ export type TrackableEventType = (typeof TRACKABLE_EVENT_TYPES)[number];
 export function isTrackableEventType(value: string): value is TrackableEventType {
   return (TRACKABLE_EVENT_TYPES as readonly string[]).includes(value);
 }
+
+// Where a `share_click` or a `save_click` was tapped: a set card in a list,
+// the set page, or the full player. A closed list for the same reason as the
+// event types: the endpoint rejects any other value. It says where on the
+// screen, never who, so a row stays a standalone fact.
+export const TAP_PLACES = ["card", "set-page", "player"] as const;
+
+export type TapPlace = (typeof TAP_PLACES)[number];
+
+export function isTapPlace(value: string): value is TapPlace {
+  return (TAP_PLACES as readonly string[]).includes(value);
+}

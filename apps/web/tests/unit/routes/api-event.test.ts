@@ -18,7 +18,7 @@ describe("validate (api/event)", () => {
   it("accepts every allowlisted event_type with no set_id", async () => {
     for (const eventType of TRACKABLE_EVENT_TYPES) {
       const result = await validate({ event_type: eventType, is_standalone: true }, undefined);
-      expect(result).toEqual({ eventType, setId: null, isStandalone: true });
+      expect(result).toEqual({ eventType, setId: null, isStandalone: true, place: null });
     }
   });
 
@@ -69,6 +69,7 @@ describe("validate (api/event)", () => {
         eventType,
         setId: realSetId,
         isStandalone: false,
+        place: null,
       });
     }
   });
@@ -88,7 +89,12 @@ describe("validate (api/event)", () => {
       { event_type: "save_click", set_id: realSetId, is_standalone: true },
       undefined,
     );
-    expect(result).toEqual({ eventType: "save_click", setId: realSetId, isStandalone: true });
+    expect(result).toEqual({
+      eventType: "save_click",
+      setId: realSetId,
+      isStandalone: true,
+      place: null,
+    });
   });
 
   it("rejects a set_id that doesn't resolve to a known set (anti-spam, same rule as api/signal.ts)", async () => {
@@ -105,7 +111,12 @@ describe("validate (api/event)", () => {
       { event_type: "app_launch", set_id: null, is_standalone: true },
       undefined,
     );
-    expect(result).toEqual({ eventType: "app_launch", setId: null, isStandalone: true });
+    expect(result).toEqual({
+      eventType: "app_launch",
+      setId: null,
+      isStandalone: true,
+      place: null,
+    });
   });
 
   it("rejects non-object / null / primitive payloads", async () => {
@@ -127,7 +138,12 @@ describe("validate (api/event)", () => {
       fakeDb,
     );
 
-    expect(result).toEqual({ eventType: "save_click", setId: realSetId, isStandalone: true });
+    expect(result).toEqual({
+      eventType: "save_click",
+      setId: realSetId,
+      isStandalone: true,
+      place: null,
+    });
     expect(first).not.toHaveBeenCalled();
   });
 
@@ -144,6 +160,7 @@ describe("validate (api/event)", () => {
       eventType: "save_click",
       setId: "uploaded-since-last-deploy",
       isStandalone: true,
+      place: null,
     });
     expect(first).toHaveBeenCalledTimes(1);
   });
@@ -159,5 +176,38 @@ describe("validate (api/event)", () => {
       ),
     ).toBeNull();
     expect(first).toHaveBeenCalledTimes(1);
+  });
+  it("passes a known place through", async () => {
+    for (const place of ["card", "set-page", "player"]) {
+      const result = await validate(
+        { event_type: "share_click", set_id: realSetId, is_standalone: true, place },
+        undefined,
+      );
+      expect(result).toEqual({
+        eventType: "share_click",
+        setId: realSetId,
+        isStandalone: true,
+        place,
+      });
+    }
+  });
+
+  it("treats a null place the same as an absent one", async () => {
+    const result = await validate(
+      { event_type: "share_click", set_id: realSetId, is_standalone: true, place: null },
+      undefined,
+    );
+    expect(result?.place).toBeNull();
+  });
+
+  it("rejects a place that is not on the list, and one that is not a string", async () => {
+    for (const place of ["sidebar", "", 3, {}]) {
+      expect(
+        await validate(
+          { event_type: "share_click", set_id: realSetId, is_standalone: true, place },
+          undefined,
+        ),
+      ).toBeNull();
+    }
   });
 });
