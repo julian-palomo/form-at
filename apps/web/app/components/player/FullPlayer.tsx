@@ -1,4 +1,4 @@
-import { BracketLabel, NextIcon, PrevIcon } from "@form-at/ui";
+import { BracketLabel, NextIcon, PrevIcon, usePress } from "@form-at/ui";
 
 import { Link } from "@tanstack/react-router";
 import { useDrag } from "@use-gesture/react";
@@ -55,6 +55,9 @@ export function FullPlayer({
   const closeFullPlayer = useStore((s) => s.closeFullPlayer);
   const nowPlaying = useStore((s) => s.nowPlaying);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const closePress = usePress<HTMLButtonElement>(0.96, closeButtonRef);
+  const prevPress = usePress<HTMLButtonElement>(0.96);
+  const nextPress = usePress<HTMLButtonElement>(0.96);
 
   // Follow-finger drag down on the header → close. Direct DOM writes through
   // `containerRef` (shared with the mini-player) so we never re-render
@@ -145,7 +148,8 @@ export function FullPlayer({
       >
         <span className="text-sm text-grey tracking-widest">› now_playing</span>
         <button
-          ref={closeButtonRef}
+          ref={closePress.ref}
+          {...closePress.props}
           type="button"
           onClick={closeFullPlayer}
           aria-label="Close now playing"
@@ -216,6 +220,8 @@ export function FullPlayer({
 
         <div className="flex items-center justify-center gap-8">
           <button
+            ref={prevPress.ref}
+            {...prevPress.props}
             type="button"
             onClick={onPrev}
             disabled={!hasPrev || loading}
@@ -234,6 +240,8 @@ export function FullPlayer({
           />
 
           <button
+            ref={nextPress.ref}
+            {...nextPress.props}
             type="button"
             onClick={onNext}
             disabled={!hasNext || loading}

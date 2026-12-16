@@ -29,10 +29,12 @@ export function usePress<T extends HTMLElement>(scale: number | null, forwardedR
   const start = useRef<{ x: number; y: number } | null>(null);
   const held = useRef<Animation | null>(null);
 
+  // Passes the caller's ref on, and its cleanup back to React when it's a
+  // callback ref that returns one (usePulseOnView's observer).
   const ref = (node: T | null) => {
     el.current = node;
-    if (typeof forwardedRef === "function") forwardedRef(node);
-    else if (forwardedRef) forwardedRef.current = node;
+    if (typeof forwardedRef === "function") return forwardedRef(node);
+    if (forwardedRef) forwardedRef.current = node;
   };
 
   const begin = () => {

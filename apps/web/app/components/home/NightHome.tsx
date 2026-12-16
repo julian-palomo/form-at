@@ -79,6 +79,7 @@ export function NightHome({ event, ticketCount, style, pulseDelay }: NightHomePr
           params={{ eventId: event.id }}
           style={style}
           pulseDelay={pulseDelay}
+          pulseOnView
           onClick={() => trackEvent("home_tickets_click")}
         >
           get_tickets_for_{name}

@@ -1,7 +1,8 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TicketBlock } from "~/components/TicketBlock";
+import { stubIntersectionObserver } from "../fakeIntersectionObserver";
 
 // The server functions are mocked: what's under test is what the block shows
 // for each answer. Their behaviour is covered in tests/unit/data/tickets.test.ts.
@@ -24,6 +25,24 @@ afterEach(() => {
 });
 
 describe("TicketBlock", () => {
+  it("pulses the buy button each time it comes into view, never while it's out of view", async () => {
+    const view = stubIntersectionObserver();
+    fetchTicketAvailability.mockResolvedValue({
+      eventId: EVENT,
+      active: { name: "early bird", pricePence: 800, maxQuantity: 1 },
+    });
+    render(<TicketBlock eventId={EVENT} />);
+    const buy = await screen.findByRole("button", { name: /buy ticket/i });
+    const pulse = "motion-safe:animate-border-pulse";
+    expect(buy).not.toHaveClass(pulse);
+    act(() => view.report(true));
+    expect(buy).toHaveClass(pulse);
+    act(() => view.report(false));
+    expect(buy).not.toHaveClass(pulse);
+    act(() => view.report(true));
+    expect(buy).toHaveClass(pulse);
+  });
+
   it("shows the active tier's name and price with a buy button", async () => {
     fetchTicketAvailability.mockResolvedValue({
       eventId: EVENT,

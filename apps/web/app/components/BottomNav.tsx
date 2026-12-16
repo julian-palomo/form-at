@@ -1,5 +1,6 @@
 import { motion } from "@form-at/ui/tokens";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { NavCursor } from "~/components/NavCursor";
 import { NavLinks } from "~/components/NavLinks";
 import { LAYOUT } from "~/styles/layout";
 import { Z } from "~/styles/z";
@@ -16,9 +17,13 @@ export function BottomNav() {
   useEffect(() => {
     setVisible(true);
   }, []);
+  // The active tab's brackets become a cursor that glides between tabs.
+  const barRef = useRef<HTMLDivElement>(null);
+  const [cursorReady, setCursorReady] = useState(false);
 
   return (
     <div
+      ref={barRef}
       className={`sm:hidden fixed bottom-0 inset-x-0 ${Z.bottomNav} bg-black border-t border-white/10 font-mono pb-[env(safe-area-inset-bottom)]`}
       style={{
         height: `calc(${LAYOUT.navHeightMobile}px + env(safe-area-inset-bottom))`,
@@ -32,7 +37,9 @@ export function BottomNav() {
         className="flex items-center justify-around px-2 py-3"
         itemClassName="flex-1 text-center text-xs text-grey hover:text-white transition-colors py-1"
         activeClassName="text-gold"
+        bracketsHidden={cursorReady}
       />
+      <NavCursor barRef={barRef} onReady={() => setCursorReady(true)} />
     </div>
   );
 }

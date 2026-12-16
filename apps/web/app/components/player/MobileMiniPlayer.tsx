@@ -1,4 +1,5 @@
 import type { MusicSet } from "@form-at/data/sets";
+import { usePress } from "@form-at/ui";
 import { useDrag } from "@use-gesture/react";
 import { useEffect, useRef, useState } from "react";
 import { MobileProgressBar } from "~/components/player/MobileProgressBar";
@@ -91,6 +92,7 @@ export function MobileMiniPlayer({
   // SwipeNavigator's dot-position transition via `useNavReady` so the dots
   // and the player move in the same staged beat instead of independently.
   const navReady = useNavReady();
+  const togglePress = usePress<HTMLButtonElement>(0.96);
 
   // Track-meta as a single inline `artist · title · date` row, truncated on
   // narrow screens so a long title never pushes the play button off-screen.
@@ -235,6 +237,8 @@ export function MobileMiniPlayer({
               </div>
             </div>
             <button
+              ref={togglePress.ref}
+              {...togglePress.props}
               type="button"
               onClick={(e) => {
                 e.stopPropagation();

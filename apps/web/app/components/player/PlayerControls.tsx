@@ -1,4 +1,4 @@
-import { NextIcon, PrevIcon } from "@form-at/ui";
+import { NextIcon, PrevIcon, usePress } from "@form-at/ui";
 import { memo } from "react";
 import { playToggleIcon } from "~/components/player/playerCommon";
 
@@ -27,9 +27,14 @@ export const PlayerControls = memo(function PlayerControls({
   onNext: () => void;
   onToggle: () => void;
 }) {
+  const prevPress = usePress<HTMLButtonElement>(0.96);
+  const togglePress = usePress<HTMLButtonElement>(0.96);
+  const nextPress = usePress<HTMLButtonElement>(0.96);
   return (
     <>
       <button
+        ref={prevPress.ref}
+        {...prevPress.props}
         type="button"
         onClick={onPrev}
         disabled={!hasPrev || loading}
@@ -40,6 +45,8 @@ export const PlayerControls = memo(function PlayerControls({
         <PrevIcon />
       </button>
       <button
+        ref={togglePress.ref}
+        {...togglePress.props}
         type="button"
         onClick={onToggle}
         disabled={loading || hasError}
@@ -50,6 +57,8 @@ export const PlayerControls = memo(function PlayerControls({
         {playToggleIcon({ loading, isPlaying })}
       </button>
       <button
+        ref={nextPress.ref}
+        {...nextPress.props}
         type="button"
         onClick={onNext}
         disabled={!hasNext || loading}

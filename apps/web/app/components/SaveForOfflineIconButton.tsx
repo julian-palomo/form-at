@@ -1,4 +1,4 @@
-import { DownloadIcon, SavedIcon, cn } from "@form-at/ui";
+import { DownloadIcon, SavedIcon, cn, usePress } from "@form-at/ui";
 
 import type { MusicSet } from "@form-at/data/sets";
 import { useNavigate } from "@tanstack/react-router";
@@ -30,6 +30,8 @@ const buttonBase =
   "flex items-center justify-center shrink-0 w-10 h-10 sm:w-14 sm:h-14 transition-all duration-300 cursor-pointer hover:scale-110";
 
 export function SaveForOfflineIconButton({ set }: Props) {
+  // One state renders at a time, so one press serves every branch below.
+  const press = usePress<HTMLButtonElement>(0.96);
   const navigate = useNavigate();
   const gate = useSaveGate();
   const offlineState = useOfflineStateFor(set.id);
@@ -50,6 +52,8 @@ export function SaveForOfflineIconButton({ set }: Props) {
     return (
       <>
         <button
+          ref={press.ref}
+          {...press.props}
           type="button"
           onClick={(e) => {
             e.stopPropagation();
@@ -69,6 +73,8 @@ export function SaveForOfflineIconButton({ set }: Props) {
     case "not-saved":
       return (
         <button
+          ref={press.ref}
+          {...press.props}
           type="button"
           onClick={(e) => {
             e.stopPropagation();
@@ -89,6 +95,8 @@ export function SaveForOfflineIconButton({ set }: Props) {
         // visual dim — symmetric with SaveForOfflineButton on detail.
         return (
           <button
+            ref={press.ref}
+            {...press.props}
             type="button"
             onClick={(e) => {
               e.stopPropagation();
@@ -104,6 +112,8 @@ export function SaveForOfflineIconButton({ set }: Props) {
       const pct = Math.floor((offlineState.bytesDownloaded / offlineState.bytesTotal) * 100);
       return (
         <button
+          ref={press.ref}
+          {...press.props}
           type="button"
           onClick={(e) => {
             e.stopPropagation();
@@ -120,6 +130,8 @@ export function SaveForOfflineIconButton({ set }: Props) {
     case "saved":
       return (
         <button
+          ref={press.ref}
+          {...press.props}
           type="button"
           onClick={(e) => {
             e.stopPropagation();
@@ -137,6 +149,8 @@ export function SaveForOfflineIconButton({ set }: Props) {
         // Quota needs the shortfall + QuotaInfoModal, both on detail.
         return (
           <button
+            ref={press.ref}
+            {...press.props}
             type="button"
             onClick={(e) => {
               e.stopPropagation();
@@ -153,6 +167,8 @@ export function SaveForOfflineIconButton({ set }: Props) {
       // in flight, triggerDownload's sentinel toast handles it.
       return (
         <button
+          ref={press.ref}
+          {...press.props}
           type="button"
           onClick={(e) => {
             e.stopPropagation();
@@ -168,6 +184,8 @@ export function SaveForOfflineIconButton({ set }: Props) {
     case "evicted":
       return (
         <button
+          ref={press.ref}
+          {...press.props}
           type="button"
           onClick={(e) => {
             e.stopPropagation();

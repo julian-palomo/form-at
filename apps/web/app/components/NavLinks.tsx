@@ -1,6 +1,7 @@
 import { BracketLabel, cn } from "@form-at/ui";
 
 import { Link, useRouterState } from "@tanstack/react-router";
+import type { CSSProperties } from "react";
 
 // The five tabs, in the order of the swipe strip (SwipeNavigator's ROUTES):
 // sets in the centre, tickets always last and always shown, so the way to a
@@ -26,13 +27,24 @@ interface NavLinksProps {
   activeClassName?: string;
   /** Show each link's short label where it has one; its accessible name stays the full one. */
   compact?: boolean;
+  style?: CSSProperties;
+  /** The active tab's brackets are drawn by a NavCursor over the bar: the
+   *  inline ones stay laid out (the cursor measures them) but invisible. */
+  bracketsHidden?: boolean;
 }
 
-export function NavLinks({ className, itemClassName, activeClassName, compact }: NavLinksProps) {
+export function NavLinks({
+  className,
+  itemClassName,
+  activeClassName,
+  compact,
+  style,
+  bracketsHidden,
+}: NavLinksProps) {
   const { location } = useRouterState();
 
   return (
-    <nav className={className}>
+    <nav className={className} style={style}>
       {links.map(({ to, label, short }) => {
         const text = compact && short ? short : label;
         const isActive = to === "/" ? location.pathname === "/" : location.pathname.startsWith(to);
@@ -42,10 +54,12 @@ export function NavLinks({ className, itemClassName, activeClassName, compact }:
             to={to}
             preload="intent"
             aria-label={text === label ? undefined : label}
+            data-active={isActive || undefined}
             className={cn(
               itemClassName,
               isActive && activeClassName,
               "font-display text-lg lowercase",
+              isActive && bracketsHidden && "[&_[data-bracket]]:invisible",
             )}
           >
             {isActive ? <BracketLabel>{text}</BracketLabel> : text}

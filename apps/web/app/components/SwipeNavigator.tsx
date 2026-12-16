@@ -6,6 +6,7 @@ import { useNavReady } from "~/hooks/useNavReady";
 import { useStore } from "~/store";
 import { ABOVE_CHROME_BOTTOM, ABOVE_NAV_BOTTOM } from "~/styles/layout";
 import { Z } from "~/styles/z";
+import { markSwipe } from "~/utils/navOrigin";
 import { rubberBand } from "~/utils/rubberBand";
 
 // The same five tabs, in the same order, as NavLinks. A ticket's own page
@@ -111,7 +112,11 @@ export function SwipeNavigator() {
 
         // Navigate and instantly place the new page off-screen on the opposite side
         const route = ROUTES[next];
-        if (route) navigate({ to: route });
+        if (route) {
+          // The new page keeps the swipe's slide and fade: no leave, no rise.
+          markSwipe();
+          navigate({ to: route });
+        }
         setOffset(goingLeft ? window.innerWidth : -window.innerWidth);
 
         // Two rAFs so the browser paints the off-screen position before transitioning.

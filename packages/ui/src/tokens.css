@@ -196,12 +196,9 @@
 
 /* ── Animation utilities ──────────────────────────────────────────────────── */
 
-/* animate-fade-in, animate-first-visit-in, animate-modal-in, animate-card-in
-   and animate-border-pulse come from their --animate-* tokens in @theme. */
-
-@utility animate-ripple {
-  animation: var(--animate-ripple);
-}
+/* animate-fade-in, animate-first-visit-in, animate-modal-in, animate-card-in,
+   animate-border-pulse, animate-ripple and animate-wordmark-on come from
+   their --animate-* tokens in @theme. */
 
 /* The CTA card's entry and its two-cycle pulse together: one `animation`
    holds both, so neither class overrides the other. */

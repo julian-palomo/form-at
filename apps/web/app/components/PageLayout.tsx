@@ -1,5 +1,7 @@
 import { cn } from "@form-at/ui";
-import type { ReactNode } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { getNavOrigin } from "~/utils/navOrigin";
+import { riseBlocks } from "~/utils/riseBlocks";
 
 interface PageLayoutProps {
   children: ReactNode;
@@ -10,8 +12,15 @@ interface PageLayoutProps {
 }
 
 export function PageLayout({ children, fitBottom = false }: PageLayoutProps) {
+  // Read once, when this page mounts: how it was reached decides its entrance.
+  const [origin] = useState(getNavOrigin);
+  const mainRef = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (origin === "tap" && mainRef.current) riseBlocks(mainRef.current);
+  }, [origin]);
   return (
     <main
+      ref={mainRef}
       className={cn(
         // px-6 only below md: above that, max-w-2xl + mx-auto already provides
         // the breathing room and inner padding is invisible against the
@@ -30,10 +39,12 @@ export function PageLayout({ children, fitBottom = false }: PageLayoutProps) {
         // viewport-minus-header slice handed down, so inner `flex-1`s resolve
         // to real space instead of a no-op.
         //
-        // Each route mounts its own PageLayout, so `animate-fade-in` is the
-        // page change: the new page fades in over the swipe's time from the
-        // moment of the tap, with no fade-out of the old one first.
-        "flex-1 flex flex-col px-6 md:px-0 font-mono max-w-2xl mx-auto w-full animate-fade-in",
+        // Each route mounts its own PageLayout, so its entrance is the page
+        // change. After a tap, its first blocks rise (riseBlocks) while the
+        // old page leaves (PageLeave). On a page load or a swipe, it fades
+        // in over the swipe's 220ms.
+        "flex-1 flex flex-col px-6 md:px-0 font-mono max-w-2xl mx-auto w-full",
+        origin !== "tap" && "animate-fade-in",
         fitBottom ? "pb-(--fit-pb) sm:pb-40" : "pb-40",
       )}
       suppressHydrationWarning
