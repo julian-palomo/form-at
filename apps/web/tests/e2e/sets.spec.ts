@@ -58,6 +58,7 @@ test.describe("sets page", () => {
   // sets.test.ts mocks fetchAllSets/fetchSetForDetailPage to reject and asserts
   // the wrapper still resolves to the snapshot. Same code path, no dependence
   // on dev's module graph.
+
   // The search field and the filters stay at the top while the list scrolls.
   // That holds only while no ancestor of the block is a scroll container:
   // SwipeNavigator's wrapper has to clip with `overflow-x: clip`.
