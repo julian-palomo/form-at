@@ -106,7 +106,8 @@ _Avoid_: alert, message.
 
 **Push open**: One tap on a push that loaded the site: a row of
 `visit_sources` tagged `push`, counted for the latest push sent before it,
-within 48 hours of that push. A tap, not a person. It is not an **app
+within 48 hours of that push or until the next push that carries the tag,
+whichever comes first. A tap, not a person. It is not an **app
 open**, which is the installed app being opened by any means (`app_launch`).\
 _Avoid_: open (alone), click, read.
 

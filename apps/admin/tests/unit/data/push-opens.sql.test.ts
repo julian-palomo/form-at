@@ -75,6 +75,17 @@ describe("readPushResults on SQLite", () => {
     ]);
   });
 
+  it("gives a push the opens that follow a later push whose link stores none", async () => {
+    send(at("2026-12-20T10:00:00Z"), "A", "/?ref=push");
+    send(at("2026-12-20T14:20:00Z"), "B", "https://ra.co/events/1");
+    arrival(at("2026-12-20T15:40:00Z"));
+    const results = await readPushResults(db, NOW);
+    expect(results.map((r) => [r.title, r.measure, r.pushOpens])).toEqual([
+      ["B", "outside-link", null],
+      ["A", "yes", 1],
+    ]);
+  });
+
   it("counts listens started after the push and in the same time before it", async () => {
     const sent = at("2026-12-20T10:20:00Z");
     send(sent, "one", "/?ref=push");

@@ -61,9 +61,17 @@ export async function readPushResults(db: D1Database, now: Date): Promise<PushRe
   const sends = await fetchRecentPushSends(db, RECENT_PUSHES);
   return Promise.all(
     sends.map(async (send, index): Promise<PushResult> => {
-      // Newest first, so the push sent after this one is the one before it.
-      const next = index > 0 ? sends[index - 1] : undefined;
-      const window = pushWindow(send.sentAt, next?.sentAt ?? null, now.getTime());
+      // Newest first, so the pushes sent after this one are those before it,
+      // the nearest last.
+      const later = sends.slice(0, index);
+      const next = later.at(-1);
+      const nextTagged = later.reverse().find((other) => linkMeasure(other.url) === "yes");
+      const window = pushWindow(
+        send.sentAt,
+        next?.sentAt ?? null,
+        now.getTime(),
+        nextTagged?.sentAt ?? null,
+      );
       const link = linkMeasure(send.url);
       const measure: PushMeasure =
         link === "yes" && window.opensToMs <= window.opensFromMs ? "same-hour" : link;

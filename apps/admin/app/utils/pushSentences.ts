@@ -74,7 +74,11 @@ export function pushOpensText(result: PushResult): string {
     const reason = result.measure === "yes" ? "couldn't be read" : REASONS[result.measure];
     return `Push opens not measured: ${reason}.`;
   }
-  if (result.sentCount === 0) return "Reached no device.";
+  if (result.sentCount === 0) {
+    return result.pushOpens === 0
+      ? "Reached no device."
+      : `${pushOpens(result.pushOpens)} · reached no device`;
+  }
   const parts = [
     `${pushOpens(result.pushOpens)}${result.open ? " so far" : ""}`,
     `${devices(result.sentCount)} reached`,
@@ -94,4 +98,4 @@ export function listensText(result: PushResult): string {
   } · ${result.listensBefore} in the ${span} before`;
 }
 
-export const PUSH_HOW_TO_READ = `A push open is one tap on a push that loaded the site, not a person: the same device tapping twice counts twice. Each push is given the ${PUSH_WINDOW_HOURS} hours after it, or the time up to the next push when that comes sooner, because a tap cannot be told apart between two pushes. Opens are stored by the hour, so those hours are whole ones. Listens are not tied to a push: the page only compares how many started after it with how many started in the same length of time before, which shows a change in time and is not proof the push caused it. A push sent before links were tagged, or with a link that does not carry the push tag, says why its opens are not measured.`;
+export const PUSH_HOW_TO_READ = `A push open is one tap on a push that loaded the site, not a person: the same device tapping twice counts twice. Each push is given the ${PUSH_WINDOW_HOURS} hours after it, or the time up to the next push when that comes sooner, because a tap cannot be told apart between two pushes. Opens are stored by the hour, so those hours are whole ones and start with the hour the push was sent in. Listens are not tied to a push: the page only compares how many started after it with how many started in the same length of time before, which shows a change in time and is not proof the push caused it. A push sent before links were tagged, or with a link that does not carry the push tag, says why its opens are not measured.`;

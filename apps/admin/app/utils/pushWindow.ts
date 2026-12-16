@@ -23,11 +23,18 @@ export type PushWindow = {
 
 /**
  * The time a push is measured over: 48 hours from the send, or up to the next
- * push when that comes first, since an arrival tagged `push` belongs to the
- * latest push sent before it. Push opens start at the hour the send falls in
- * and end on an hour, so one arrival is never counted for two pushes.
+ * push when that comes first. An arrival tagged `push` belongs to the latest
+ * push before it whose link stores such arrivals, so push opens end at
+ * `nextTaggedSentAt`, the next push of that kind, and run on past one that
+ * stores none. They start at the hour the send falls in and end on an hour,
+ * so one arrival is never counted for two pushes.
  */
-export function pushWindow(sentAt: number, nextSentAt: number | null, nowMs: number): PushWindow {
+export function pushWindow(
+  sentAt: number,
+  nextSentAt: number | null,
+  nowMs: number,
+  nextTaggedSentAt: number | null,
+): PushWindow {
   const opensFromMs = hourOf(sentAt);
   const closesAt = Math.min(sentAt + WINDOW_MS, nextSentAt ?? Number.POSITIVE_INFINITY);
   const open = nowMs < closesAt;
@@ -37,7 +44,7 @@ export function pushWindow(sentAt: number, nextSentAt: number | null, nowMs: num
     opensFromMs,
     opensToMs: Math.min(
       opensFromMs + WINDOW_MS,
-      nextSentAt === null ? Number.POSITIVE_INFINITY : hourOf(nextSentAt),
+      nextTaggedSentAt === null ? Number.POSITIVE_INFINITY : hourOf(nextTaggedSentAt),
     ),
     listensToMs,
     beforeFromMs: sentAt - length,

@@ -88,6 +88,9 @@ describe("pushOpensText", () => {
 
   it("says a push reached no device, with no share", () => {
     expect(pushOpensText(result({ sentCount: 0, pushOpens: 0 }))).toBe("Reached no device.");
+    expect(pushOpensText(result({ sentCount: 0, pushOpens: 2 }))).toBe(
+      "2 push opens · reached no device",
+    );
   });
 
   it("gives the reason a push cannot be measured, never a 0", () => {

@@ -29,8 +29,9 @@ export function PushResults({ results }: PushResultsProps) {
       {results === null && <Unavailable>The pushes couldn't be read.</Unavailable>}
       {results !== null && results.length > 0 && (
         <ul aria-label="recent pushes" className="mt-4 divide-y divide-grey/10">
-          {results.map((result) => (
-            <li key={result.sentAt} className="space-y-1 py-3 first:pt-0 last:pb-0">
+          {results.map((result, index) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: two pushes can share a millisecond, and the list never reorders
+            <li key={`${result.sentAt}-${index}`} className="space-y-1 py-3 first:pt-0 last:pb-0">
               <p className="flex flex-wrap items-baseline justify-between gap-x-3">
                 <span className="font-semibold text-white [overflow-wrap:anywhere]">
                   {result.title}

@@ -7,7 +7,7 @@ const at = (iso: string) => Date.parse(iso);
 describe("pushWindow", () => {
   it("counts push opens over 48 whole hours from the hour of the send", () => {
     const sent = at("2026-12-20T10:20:00Z");
-    const window = pushWindow(sent, null, at("2026-12-30T00:00:00Z"));
+    const window = pushWindow(sent, null, at("2026-12-30T00:00:00Z"), null);
     expect(window.opensFromMs).toBe(at("2026-12-20T10:00:00Z"));
     expect(window.opensToMs).toBe(at("2026-12-22T10:00:00Z"));
     expect(window.listensToMs).toBe(sent + 48 * HOUR);
@@ -19,7 +19,7 @@ describe("pushWindow", () => {
   it("ends at the hour of the next push when that comes first", () => {
     const sent = at("2026-12-20T10:00:00Z");
     const next = at("2026-12-20T14:20:00Z");
-    const window = pushWindow(sent, next, at("2026-12-30T00:00:00Z"));
+    const window = pushWindow(sent, next, at("2026-12-30T00:00:00Z"), next);
     expect(window.opensToMs).toBe(at("2026-12-20T14:00:00Z"));
     expect(window.listensToMs).toBe(next);
     expect(window.beforeFromMs).toBe(sent - (next - sent));
@@ -27,10 +27,20 @@ describe("pushWindow", () => {
     expect(window.hours).toBe(4);
   });
 
+  it("keeps counting push opens past a next push that stores none, up to the next that does", () => {
+    const sent = at("2026-12-20T10:00:00Z");
+    const untagged = at("2026-12-20T14:20:00Z");
+    const tagged = at("2026-12-21T09:30:00Z");
+    const now = at("2026-12-30T00:00:00Z");
+    expect(pushWindow(sent, untagged, now, tagged).opensToMs).toBe(at("2026-12-21T09:00:00Z"));
+    expect(pushWindow(sent, untagged, now, null).opensToMs).toBe(at("2026-12-22T10:00:00Z"));
+    expect(pushWindow(sent, untagged, now, tagged).listensToMs).toBe(untagged);
+  });
+
   it("is open, and ends now for listens, while the 48 hours run", () => {
     const sent = at("2026-12-20T10:20:00Z");
     const now = at("2026-12-20T16:20:00Z");
-    const window = pushWindow(sent, null, now);
+    const window = pushWindow(sent, null, now, null);
     expect(window.open).toBe(true);
     expect(window.listensToMs).toBe(now);
     expect(window.beforeFromMs).toBe(sent - 6 * HOUR);
@@ -38,11 +48,8 @@ describe("pushWindow", () => {
   });
 
   it("has no hours of its own when the next push is sent within the same hour", () => {
-    const window = pushWindow(
-      at("2026-12-20T10:05:00Z"),
-      at("2026-12-20T10:40:00Z"),
-      at("2026-12-30T00:00:00Z"),
-    );
+    const next = at("2026-12-20T10:40:00Z");
+    const window = pushWindow(at("2026-12-20T10:05:00Z"), next, at("2026-12-30T00:00:00Z"), next);
     expect(window.opensToMs).toBe(window.opensFromMs);
   });
 });
