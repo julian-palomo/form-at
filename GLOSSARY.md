@@ -123,6 +123,12 @@ whichever comes first. A tap, not a person. It is not an **app
 open**, which is the installed app being opened by any means (`app_launch`).\
 _Avoid_: open (alone), click, read.
 
+**Install offer**: One time installing was put in front of someone on the
+site: the install button with the browser's prompt behind it, its how-to, or
+the Story gate. A count of times, not of people. The window that asks to
+install before saving a set is not counted as one.\
+_Avoid_: install prompt (for the count), impression.
+
 **Arrival**: One row of `visit_sources`: a landing on the site from outside
 it, or through a tagged link. Opening the installed app with no tag and no
 linking site writes no row. Robots are not filtered, so arrivals are a
@@ -185,8 +191,9 @@ _Avoid_: backoffice, CMS.
 
 **Section**: One part of the admin, reached from its nav: **Overview** (how
 things are going, at `/dashboard`), **Music** (the sets, `/sets`), **Nights**
-(ticket sales, `/tickets`), **People** (the earlier usage, growth and sets
-charts, `/people`), **Push** (`/notifications`), **Links** and **Door**. The names are the nav's; the addresses keep their earlier words.\
+(ticket sales, `/tickets`), **People** (whether the app is installed, push is turned on and the
+app is opened again, with the earlier usage, growth and sets charts folded
+below, `/people`), **Push** (`/notifications`), **Links** and **Door**. The names are the nav's; the addresses keep their earlier words.\
 _Avoid_: tab, page (for a section), dashboard (for Overview).
 
 **Shell**: The frame around every admin page: a sidebar on a desktop; on a
