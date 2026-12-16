@@ -166,13 +166,17 @@ const SET_ACTIONS = [
   ["Download or share a DJ Story", ["dj_story_downloaded", "dj_story_shared"]],
 ] as const;
 
-async function readEventCounts(
+/**
+ * How many times each of the given events was stored in the last four weeks.
+ * The types are written into the statement, so pass constants only, never input.
+ */
+export async function readEventCounts(
   db: D1Database,
   eventTypes: readonly string[],
   period: Period,
 ): Promise<Map<string, number>> {
-  // The types are this file's own constants, never input, so they are
-  // written into the statement; the window is bound.
+  // The types are the callers' own constants, so they are written into the
+  // statement; the window is bound.
   const list = eventTypes.map((type) => `'${type}'`).join(", ");
   const rows = await db
     .prepare(

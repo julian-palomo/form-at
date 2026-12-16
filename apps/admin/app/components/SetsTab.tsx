@@ -25,7 +25,7 @@ interface SetsTabProps {
 // and clicks.perSet below), a natural "drill into one set" tab.
 //
 // selectedSetId/selectedSetStats/selectedSetLoading are owned by
-// people.tsx, NOT this component — switching to another tab and back
+// EarlierCharts.tsx, NOT this component — switching to another tab and back
 // must not lose the selection or re-trigger fetchSetStats, which it would if
 // this state lived here and got unmounted with the tab.
 export function SetsTab({

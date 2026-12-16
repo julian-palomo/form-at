@@ -1,18 +1,26 @@
-// Horizontal bars for a short ranked list: each row's bar is its share of the
-// largest value, and the value itself is written beside it.
+type Row = {
+  label: string;
+  /** Null for a row that was not read: it gets no bar, only its `shown` words. */
+  value: number | null;
+  shown: string;
+};
+
+// Horizontal bars for a short list: each row's bar is its share of the
+// largest value, and the value itself is written beside it. The rows keep
+// the order they are given in.
 export function RankBars({
   rows,
   label,
 }: {
-  rows: { label: string; value: number; shown: string }[];
+  rows: Row[];
   /** Names the list for a screen reader. */
   label?: string;
 }) {
-  const largest = Math.max(...rows.map((row) => row.value), 0);
+  const largest = Math.max(...rows.map((row) => row.value ?? 0), 0);
   return (
     <ul aria-label={label} className="mt-2 space-y-2">
       {rows.map((row) => {
-        const share = largest > 0 ? (row.value / largest) * 100 : 0;
+        const share = row.value !== null && largest > 0 ? (row.value / largest) * 100 : 0;
         return (
           <li
             key={row.label}
@@ -20,10 +28,19 @@ export function RankBars({
           >
             {/* A long name wraps inside its column and never widens the page. */}
             <span className="text-white [overflow-wrap:anywhere]">{row.label}</span>
-            <span className="h-2.5 overflow-hidden rounded-card bg-white/[0.07]">
-              <span className="block h-full bg-gold" style={{ width: `${share}%` }} />
-            </span>
-            <span className="text-right font-mono text-xs text-grey/70">{row.shown}</span>
+            {row.value === null ? (
+              // Words where the bar would be: an unread row is never drawn as a zero.
+              <span className="col-span-2 text-right font-mono text-xs text-grey/70">
+                {row.shown}
+              </span>
+            ) : (
+              <>
+                <span className="h-2.5 overflow-hidden rounded-card bg-white/[0.07]">
+                  <span data-bar className="block h-full bg-gold" style={{ width: `${share}%` }} />
+                </span>
+                <span className="text-right font-mono text-xs text-grey/70">{row.shown}</span>
+              </>
+            )}
           </li>
         );
       })}

@@ -36,8 +36,8 @@ export function fmtHours(seconds: number): string {
   return `${shown} ${shown === "1" ? "hour" : "hours"}`;
 }
 
-// ", 67% more than the 4 before." / ", the same as the 4 before."
-function comparison(change: Change): Part[] {
+/** ", 67% more than the 4 before." / ", the same as the 4 before."; a full stop when there is no percentage. */
+export function comparison(change: Change): Part[] {
   if (change.kind !== "percent") return [plain(".")];
   if (change.percent === 0) return [plain(", "), strong("the same"), plain(" as the 4 before.")];
   const direction = change.percent > 0 ? "more" : "less";

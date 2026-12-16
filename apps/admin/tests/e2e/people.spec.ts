@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { type Page, expect, test } from "@playwright/test";
 import { gotoAndHydrate } from "./_helpers";
 
 // Internal, Cloudflare Access-gated page: see the top-of-file comment in
@@ -6,21 +6,55 @@ import { gotoAndHydrate } from "./_helpers";
 //
 // The dev server this suite runs against has no D1 binding and no Cloudflare
 // env (plain `vite dev`, which is what Playwright's webServer boots), so the
-// loader returns SAMPLE_ADMIN_DASHBOARD_STATS (admin-stats.ts's
-// pickStatsForMissingDb), never `null`: the tabs, the grid and the charts
-// all render here.
+// loader returns the sample fixtures (`samplePeople`, and admin-stats.ts's
+// pickStatsForMissingDb), never `null`: the questions, the tabs, the grid and
+// the charts all render here.
+
+// The earlier charts sit behind a fold that is closed on load.
+async function openEarlierCharts(page: Page) {
+  await gotoAndHydrate(page, "/people");
+  await page.getByRole("button", { name: "Show the earlier charts" }).click();
+}
+
 test.describe("admin people page", () => {
+  test("asks the three questions, each with its answer and its note", async ({ page }) => {
+    await gotoAndHydrate(page, "/people");
+    for (const question of [
+      "Is the app being installed?",
+      "Do people who install turn on push?",
+      "Do they come back?",
+    ]) {
+      await expect(page.getByRole("heading", { level: 2, name: question })).toBeVisible();
+    }
+    await expect(page.getByTestId("answer")).toHaveCount(3);
+    await expect(page.getByText("How to read it.")).toHaveCount(3);
+    // The earlier charts stay folded until asked for.
+    await expect(page.getByRole("tab")).toHaveCount(0);
+  });
+
+  for (const width of [375, 412]) {
+    test(`does not scroll sideways at ${width}px, by weeks or by days`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await gotoAndHydrate(page, "/people");
+      const sideways = () =>
+        page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(await sideways()).toBeLessThanOrEqual(0);
+      await page.getByRole("button", { name: "days", exact: true }).click();
+      expect(await sideways()).toBeLessThanOrEqual(0);
+    });
+  }
+
   test("renders the page title and the sample-data marker", async ({ page }) => {
     await gotoAndHydrate(page, "/people");
-    await expect(page.getByRole("heading", { name: /people/i })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "People" })).toBeVisible();
     // Proves we're in the fixture path, not a fluke of real data. The marker is
     // deliberately literal text on the page so sample numbers can't be mistaken
     // for real ones.
-    await expect(page.getByText(/sample data/i)).toBeVisible();
+    await expect(page.getByText("sample data", { exact: true })).toHaveCount(1);
   });
 
   test("usage tab is selected by default and shows its content", async ({ page }) => {
-    await gotoAndHydrate(page, "/people");
+    await openEarlierCharts(page);
     await expect(page.getByRole("tab", { name: /usage/i })).toHaveAttribute(
       "aria-selected",
       "true",
@@ -30,7 +64,7 @@ test.describe("admin people page", () => {
   });
 
   test("switching tabs swaps the visible content", async ({ page }) => {
-    await gotoAndHydrate(page, "/people");
+    await openEarlierCharts(page);
 
     // Starts from `usage` (the default), so the first click must move AWAY
     // from it — clicking `usage` here would be a no-op and prove nothing.
@@ -50,7 +84,7 @@ test.describe("admin people page", () => {
   });
 
   test("the per-set picker keeps its selection across a tab round trip", async ({ page }) => {
-    await gotoAndHydrate(page, "/people");
+    await openEarlierCharts(page);
     await page.getByRole("tab", { name: /sets/i }).click();
 
     // t.i.l. isn't the default selection (topSets[0] in the fixture is
@@ -76,7 +110,7 @@ test.describe("admin people page", () => {
   });
 
   test("charts render as real SVG bar charts with real dimensions", async ({ page }) => {
-    await gotoAndHydrate(page, "/people");
+    await openEarlierCharts(page);
     // `usage` is the landing tab, so every growth-specific assertion below
     // needs an explicit switch first.
     await page.getByRole("tab", { name: /growth/i }).click();
@@ -129,7 +163,7 @@ test.describe("admin people page", () => {
   test("an empty trend renders an explicit 'no data' message, not an invisible chart", async ({
     page,
   }) => {
-    await gotoAndHydrate(page, "/people");
+    await openEarlierCharts(page);
     await page.getByRole("tab", { name: /growth/i }).click();
     // install_funnel's dismissed_trend is the fixture's deliberate empty
     // array (SAMPLE_ADMIN_DASHBOARD_STATS.installFunnel.dismissedTrend).
@@ -139,7 +173,7 @@ test.describe("admin people page", () => {
   test("an all-zero trend shows a real chart frame plus an explicit 'no activity' note", async ({
     page,
   }) => {
-    await gotoAndHydrate(page, "/people");
+    await openEarlierCharts(page);
     await page.getByRole("tab", { name: /usage/i }).click();
     // app_launches.weeklyTrend is the fixture's deliberate all-zero array —
     // the note is what keeps a flat, real chart frame from reading as
@@ -157,7 +191,7 @@ test.describe("admin people page", () => {
   });
 
   test("y-axis ticks are whole numbers, never fractional", async ({ page }) => {
-    await gotoAndHydrate(page, "/people");
+    await openEarlierCharts(page);
     await page.getByRole("tab", { name: /growth/i }).click();
     // accepted_trend's max is 2 — the exact case that regressed to 5
     // fractional ticks (0, 0.5, 1, 1.5, 2) under d3's default tick step.
@@ -180,7 +214,7 @@ test.describe("admin people page", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
-    await gotoAndHydrate(page, "/people");
+    await openEarlierCharts(page);
     await page.getByRole("tab", { name: /growth/i }).click();
     // install_funnel (3 stacked charts) and push_subscribers (1 chart) sit
     // in the same grid row. Before `items-start`, CSS Grid's default
@@ -200,7 +234,7 @@ test.describe("admin people page", () => {
 
   test("the card grid collapses to one column at 375px (iPhone SE)", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
-    await gotoAndHydrate(page, "/people");
+    await openEarlierCharts(page);
 
     const cards = page.getByTestId("dashboard-card");
     const first = await cards.nth(0).boundingBox();
@@ -214,7 +248,7 @@ test.describe("admin people page", () => {
 
   test("the card grid is two columns at desktop width", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await gotoAndHydrate(page, "/people");
+    await openEarlierCharts(page);
 
     const cards = page.getByTestId("dashboard-card");
     // Card 0 is the full-width `totals` summary (md:col-span-2), so the
@@ -239,7 +273,7 @@ test.describe("admin people page", () => {
     // full-width card of label/value rows is the most likely thing to push
     // the page wider than the viewport.
     await page.setViewportSize({ width: 375, height: 800 });
-    await gotoAndHydrate(page, "/people");
+    await openEarlierCharts(page);
 
     await expect(page.getByText("// totals")).toBeVisible();
     const overflow = await page.evaluate(
@@ -249,7 +283,7 @@ test.describe("admin people page", () => {
   });
 
   test("edge_traffic's chart is weekly-bucketed, not a daily series", async ({ page }) => {
-    await gotoAndHydrate(page, "/people");
+    await openEarlierCharts(page);
     // The shipped bug rendered 60 daily values as "60 weeks" with a ~413-day
     // axis. The fixture's 30-day window must read as 5 weekly buckets. The
     // sr-only caption in TrendChartInner is where the bucket count is stated
@@ -265,7 +299,7 @@ test.describe("admin people page", () => {
   });
 
   test("visits card states what a visit is and that bots are excluded", async ({ page }) => {
-    await gotoAndHydrate(page, "/people");
+    await openEarlierCharts(page);
     // `exact` is load-bearing: "// visits_history" contains "// visits", so a
     // substring match resolves to both cards and fails strict mode. Same reason
     // the card filter below matches on an exact child rather than `hasText`.
@@ -296,7 +330,7 @@ test.describe("admin people page", () => {
   });
 
   test("visits_history draws uncovered days as gaps, not as zero traffic", async ({ page }) => {
-    await gotoAndHydrate(page, "/people");
+    await openEarlierCharts(page);
     await expect(page.getByText("// visits_history")).toBeVisible();
 
     const historyCard = page.getByTestId("dashboard-card").filter({ hasText: "// visits_history" });
@@ -318,7 +352,7 @@ test.describe("admin people page", () => {
   test("visits_history reports all three staleness signals, and says they're pull-only", async ({
     page,
   }) => {
-    await gotoAndHydrate(page, "/people");
+    await openEarlierCharts(page);
     const historyCard = page.getByTestId("dashboard-card").filter({ hasText: "// visits_history" });
 
     // "Did the cron fire?", "did it capture anything?", and "is what it
@@ -339,7 +373,7 @@ test.describe("admin people page", () => {
   });
 
   test("edge_traffic is labelled as edge requests, never as visitors", async ({ page }) => {
-    await gotoAndHydrate(page, "/people");
+    await openEarlierCharts(page);
     await expect(page.getByText("// edge_traffic")).toBeVisible();
     // The caption is what stops someone reading this as people, or as a bug
     // when it disagrees with Cloudflare Web Analytics — see cf-analytics.ts.
