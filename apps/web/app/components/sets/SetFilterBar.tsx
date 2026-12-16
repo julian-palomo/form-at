@@ -29,7 +29,7 @@ type Props = {
 
 // Every control is at least 44px tall, the smallest target a thumb hits
 // reliably; the visible text is smaller than its tap area.
-const control = "min-h-11 px-2 text-sm tracking-widest";
+const control = "min-h-11 px-2 text-base tracking-widest";
 const toggle = cn(control, "text-grey hover:text-white transition-colors cursor-pointer");
 const chosen = cn(control, "px-1 tracking-normal text-gold hover:text-gold");
 
@@ -169,7 +169,7 @@ export function SetFilterBar({
           </ChoiceRow>
         </Fold>
 
-        <p className="flex items-center justify-center gap-3 text-sm text-grey tracking-widest">
+        <p className="flex items-center justify-center gap-3 text-base text-grey tracking-widest">
           <output>{countLabel}</output>
           {matchCount !== null && (
             <Button variant="secondary" className={control} onClick={onClear}>
