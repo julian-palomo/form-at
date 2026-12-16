@@ -22,13 +22,14 @@ const bars = (name: string) => within(screen.getByRole("group", { name })).getAl
 const sentences = () => screen.getAllByTestId("answer").map((p) => p.textContent);
 
 describe("MusicPage", () => {
-  it("asks the four questions, says the period and marks sample data", () => {
+  it("asks the five questions, says the period and marks sample data", () => {
     show(sample());
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Music");
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
       "How much is listened?",
       "Which set is liked most?",
       "Where is it listened from?",
+      "When do people listen?",
       "At which minute do people leave a set?",
     ]);
     expect(screen.getByText(/19 Oct to 13 Dec/)).toBeTruthy();
@@ -82,16 +83,71 @@ describe("MusicPage", () => {
       setRows: null,
       countries: null,
       curves: null,
+      listeningTimes: null,
     });
     expect(sentences()).toEqual([
       "The listening numbers couldn't be read just now.",
       "The sets couldn't be read just now.",
       "The countries couldn't be read just now.",
+      "When people listen couldn't be read just now.",
     ]);
+    expect(screen.queryByRole("group", { name: /Listens by/ })).toBeNull();
     expect(screen.getByText("The leaving curves couldn't be read just now.")).toBeTruthy();
     expect(screen.queryByRole("group", { name: /Hours listened/ })).toBeNull();
     expect(screen.getByTestId("sets-list")).toBeTruthy();
     expect(screen.getByTestId("upload-form")).toBeTruthy();
+  });
+
+  it("draws listens by day of the week and by hour, and says a bar's number on focus", async () => {
+    show(sample());
+    const days = bars("Listens by day of the week");
+    const hours = bars("Listens by hour of the day");
+    expect(days).toHaveLength(7);
+    expect(hours).toHaveLength(24);
+    expect(days[6]?.getAttribute("aria-label")).toBe("Sunday: 22 listens");
+    expect(hours[21]?.getAttribute("aria-label")).toBe("21:00 to 21:59: 9 listens");
+    expect(sentences()).toContain("Listens start most often on Sunday, and around 9pm.");
+    const sunday = days[6];
+    if (!sunday) throw new Error("no bar for Sunday");
+    await userEvent.hover(sunday);
+    expect(
+      within(screen.getByRole("group", { name: "Listens by day of the week" })).getByRole("status")
+        .textContent,
+    ).toBe("Sunday: 22 listens");
+  });
+
+  it("keeps the other blocks when only the listening times couldn't be read", () => {
+    show({ ...sample(), listeningTimes: null });
+    expect(sentences()).toContain("When people listen couldn't be read just now.");
+    expect(screen.queryByRole("group", { name: /Listens by/ })).toBeNull();
+    expect(bars("Hours listened each week")).toHaveLength(8);
+    expect(screen.getByRole("list", { name: "sets" })).toBeTruthy();
+    expect(bars("Leaving curve of hubey · Form:at 002")).toHaveLength(11);
+  });
+
+  it("still draws the few listens there are under the too-few sentence", () => {
+    const byWeekday = [0, 0, 0, 0, 1, 2, 2];
+    const byHour = Array<number>(24).fill(0);
+    byHour[21] = 5;
+    show({ ...sample(), listeningTimes: { byWeekday, byHour, listens: 5 } });
+    expect(sentences()).toContain(
+      "Too few listens in these eight weeks to say when people listen: 5 so far.",
+    );
+    expect(bars("Listens by day of the week")).toHaveLength(7);
+    expect(bars("Listens by hour of the day")).toHaveLength(24);
+  });
+
+  it("draws no chart when no listen started", () => {
+    show({
+      ...sample(),
+      listeningTimes: {
+        byWeekday: Array<number>(7).fill(0),
+        byHour: Array<number>(24).fill(0),
+        listens: 0,
+      },
+    });
+    expect(sentences()).toContain("No listens started in these eight weeks.");
+    expect(screen.queryByRole("group", { name: /Listens by/ })).toBeNull();
   });
 
   it("keeps the list and the form when the questions have no data at all", () => {

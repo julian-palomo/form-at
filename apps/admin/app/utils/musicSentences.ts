@@ -2,6 +2,7 @@
 // the Overview's. Every sentence has a form for "nothing listened" and one
 // for "couldn't be read", and the second never contains a figure.
 import type { CountryShare, SavedShare, SetRow } from "~/data/music";
+import type { ListeningTimes } from "~/utils/listeningTimes";
 import { type Part, fmtHours, plain, plural, strong } from "~/utils/overviewSentences";
 
 export function howMuchSentence(
@@ -79,6 +80,59 @@ export function countriesSentence(countries: CountryShare[] | null): Part[] {
   ];
 }
 
+/** Under this many listens in the period, no day or hour is named. */
+const LISTENING_TIMES_MIN_LISTENS = 20;
+
+export const WEEKDAY_NAMES = [
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+  "Sunday",
+];
+
+/** "midnight", "1am" … "11am", "noon", "1pm" … "11pm". */
+function hourName(hour: number): string {
+  if (hour === 0) return "midnight";
+  if (hour === 12) return "noon";
+  return hour < 12 ? `${hour}am` : `${hour - 12}pm`;
+}
+
+// The positions holding the largest count.
+function tops(counts: number[]): number[] {
+  const most = Math.max(...counts);
+  return counts.flatMap((count, index) => (count === most ? [index] : []));
+}
+
+// One name, two joined by "and", or the fallback when more than two tie.
+function named(positions: number[], name: (position: number) => string, lead: string): Part[] {
+  if (positions.length > 2) return [];
+  return [plain(lead), strong(positions.map(name).join(" and "))];
+}
+
+export function whenSentence(times: ListeningTimes | null): Part[] {
+  if (!times) return [plain("When people listen couldn't be read just now.")];
+  if (times.listens === 0) return [plain("No listens started in these eight weeks.")];
+  if (times.listens < LISTENING_TIMES_MIN_LISTENS) {
+    return [
+      plain("Too few listens in these eight weeks to say when people listen: "),
+      strong(String(times.listens)),
+      plain(" so far."),
+    ];
+  }
+  const days = named(tops(times.byWeekday), (day) => WEEKDAY_NAMES[day] ?? "", "most often on ");
+  const hours = named(tops(times.byHour), hourName, "around ");
+  return [
+    plain("Listens start "),
+    ...(days.length > 0 ? days : [plain("on no day in particular")]),
+    plain(", and "),
+    ...(hours.length > 0 ? hours : [plain("at no hour in particular")]),
+    plain("."),
+  ];
+}
+
 export const MUSIC_HOW_TO_READ = {
   howMuch:
     "Each bar is the time people spent listening, all sets together. A listen is one go at a set, from pressing play until it stops or they move to another set. Played from a saved set means the set was kept on the phone, so it plays with no signal. A few listens don't say whether they were, and are left out of that percentage.",
@@ -87,6 +141,7 @@ export const MUSIC_HOW_TO_READ = {
     "The country is the one the connection comes from, so someone on holiday counts where they are. Unknown means the connection did not say.",
   leaving:
     "The first bar is everyone who pressed play; each bar after it is who was still listening a tenth of the set later. Where the bars drop steeply, many people left at that point of the set; bars that stay tall mean people stay to the end. A set gets its chart once 20 listens are counted, because with fewer one person moves it too much.",
+  when: "A listen is counted at the moment it starts, on the day and in the hour it was in Glasgow, even when the listener is abroad. The bars add up the same eight weeks as the rest of the page, so each day of the week is in them eight times. Around 9pm means the hour from 9:00 to 9:59. With few listens a quiet day or hour may just be chance, not a pattern.",
   countedBetter:
     "Listens are counted more completely since 16 Dec, so numbers before that day are a little low.",
 } as const;

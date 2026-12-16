@@ -9,14 +9,33 @@ import { LEAVING_CURVE_MIN_LISTENS, type Music, type SetCurve } from "~/data/mus
 import type { RecentDeletedSet, SetWithPlayCount } from "~/data/sets-admin";
 import {
   MUSIC_HOW_TO_READ,
+  WEEKDAY_NAMES,
   countriesSentence,
   howMuchSentence,
   setsSentence,
+  whenSentence,
 } from "~/utils/musicSentences";
 import { fmtDay, fmtHours } from "~/utils/overviewSentences";
 import { halves } from "~/utils/period";
+import { type CountBar, CountBars } from "./CountBars";
 import { LeavingCurve } from "./LeavingCurve";
 import { SetRows } from "./SetRows";
+
+const twoDigits = (hour: number) => String(hour).padStart(2, "0");
+
+const toDayBars = (byWeekday: number[]): CountBar[] =>
+  byWeekday.map((value, day) => {
+    const name = WEEKDAY_NAMES[day] ?? "";
+    return { name, axis: name.slice(0, 3), value };
+  });
+
+// Every sixth hour is labelled; the rest would not fit under 24 bars.
+const toHourBars = (byHour: number[]): CountBar[] =>
+  byHour.map((value, hour) => ({
+    name: `${twoDigits(hour)}:00 to ${twoDigits(hour)}:59`,
+    axis: hour % 6 === 0 ? twoDigits(hour) : "",
+    value,
+  }));
 
 const hasPoints = (curve: SetCurve): curve is SetCurve & { points: number[] } =>
   curve.points !== null;
@@ -58,6 +77,9 @@ function Questions({ music }: { music: Music }) {
   const { period, listening } = music;
   const each = granularity === "weeks" ? "each week" : "each day";
   const [, lastFour] = listening ? halves(listening.dailySeconds) : [[], []];
+  const times = music.listeningTimes;
+  const dayBars = times ? toDayBars(times.byWeekday) : [];
+  const hourBars = times ? toHourBars(times.byHour) : [];
   const countriesTotal = music.countries?.reduce((total, row) => total + row.seconds, 0) ?? 0;
 
   return (
@@ -123,6 +145,25 @@ function Questions({ music }: { music: Music }) {
                 shown: `${Math.round((country.seconds / countriesTotal) * 100)}%`,
               }))}
             />
+          </div>
+        )}
+      </QuestionBlock>
+
+      <QuestionBlock
+        question="When do people listen?"
+        answer={whenSentence(music.listeningTimes)}
+        howToRead={MUSIC_HOW_TO_READ.when}
+      >
+        {times && times.listens > 0 && (
+          <div className="mt-4 grid min-w-0 gap-6 lg:grid-cols-[1fr_2fr]">
+            <div className="min-w-0">
+              <Caption>By day of the week · Glasgow time · last 8 weeks</Caption>
+              <CountBars label="Listens by day of the week" bars={dayBars} />
+            </div>
+            <div className="min-w-0">
+              <Caption>By hour of the day · Glasgow time · last 8 weeks</Caption>
+              <CountBars label="Listens by hour of the day" bars={hourBars} />
+            </div>
           </div>
         )}
       </QuestionBlock>
