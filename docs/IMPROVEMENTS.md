@@ -74,7 +74,7 @@ Running list of feature/functional improvements. Tick off as we ship.
 - [ ] **#8 — Full PWA (install + share routing + offline + polish)**
   Manifest is already in place. Take Form:at from "web app with a manifest" to a real installable PWA with native-app-quality UX. Four phases.
 
-  **Status (checked against the code, 2026-12-15): Phases 1-3 fully shipped. Phase 4: none of its 5 items is live** — the update notification shipped and was then removed on purpose.
+  **Status (checked against the code, 2026-12-15): Phases 1-3 fully shipped. Phase 4: 1 of its 5 items is live** (saved sets managed in the sets page, 2026-12-16) — the update notification shipped and was then removed on purpose.
 
   ### Phases 1-3 ✅ shipped
   - **1, installable:** `public/manifest.json` (standalone, icons, `launch_handler`), the SW registered from `app/utils/rootHead.ts`, and the install button (`InstallAppButton.tsx`, `installCapability.ts`, `installPromptStash.ts`).
@@ -82,11 +82,11 @@ Running list of feature/functional improvements. Tick off as we ship.
   - **3, offline:** the app shell precached, artwork cached as visited (`artwork-v1`), `[ save_for_offline ]` on the set page and as an icon on each list card, and offline plays queued for Background Sync (`beacon-queue.ts`).
   The full phase write-ups are in git: `git show 3975060:docs/IMPROVEMENTS.md`.
 
-  ### Phase 4 — Polish (0 of 5 live)
+  ### Phase 4 — Polish (1 of 5 live)
   - [ ] Per-device splash screens (iOS especially). Not found in the codebase.
   - [~] ~~Update notification when a new deploy is live ("new build — tap to reload").~~ **Shipped, then deliberately removed — do not re-propose.** `UpdateToast` interrupted the very session it was meant to protect, and any prompt-or-reload variant reintroduces the mid-playback-cutoff failure it was built to avoid. New builds now activate silently on the next cold start. Full rationale and the accepted trade-off (an indefinitely-open client stays on the old version) in PWA_PROGRESS.md's "SW update flow" section.
   - [ ] iOS heartbeat so the PWA doesn't get evicted by the 14-day storage cleanup. Not found in the codebase.
-  - [ ] "Manage offline sets" view (storage used, per-set remove). Not shipped — deferred, coupled to TECH_DEBT.md item 16 (orphan-artwork prune ships alongside it). See that item for the (now-accelerated) revisit trigger.
+  - [x] Saved sets managed inside the sets page (issue #192): with `saved` chosen in the installed app, the page shows the space the saved sets use and what the browser estimates is left, each card shows its set's size and removes it in place, and `[ remove all ]` asks first. No separate view. Orphan artwork is kept on purpose (TECH_DEBT.md item 16).
   - [ ] **FullPlayer header layout for iOS PWA standalone mode.** Currently the overlay's header pads itself by `safe-area-inset-top + 1.5rem`, which is the safe default everywhere. In a true iOS PWA-installed context with a notch / Dynamic Island, the more native pattern is to put `› now_playing` on the **left of the island** and `[ × ]` on the **right of the island** with the island filling the gap — like the iOS status bar layout. Requires `viewport-fit=cover`, detection via `window.matchMedia('(display-mode: standalone)')`, and horizontal offsets that clear the system time / indicators (≈5rem each side). Degrades cleanly to current behaviour outside PWA mode. Skipped during Phase 2.5 of the player work because we're not on the PWA install path yet — revisit during this phase. Still true on 2026-12-15: `FullPlayer.tsx`'s header is still the plain `safe-area-inset-top + 1.5rem` padding, no `matchMedia`/island-aware split.
 
   ### Honest trade-offs
