@@ -233,15 +233,29 @@ describe("ShareModal", () => {
     );
   });
 
-  it("copies a ticket's link with no tag", async () => {
+  // On Android the link is an intent: the wa.me address, then the same
+  // address again as the browser fallback. The tag has to survive in both.
+  it("keeps the tag inside an Android intent link", () => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Linux; Android 14)");
+    useStore.setState({ shareTarget: setShareTarget(testSet) });
+    render(<ShareModal />);
+    const href = screen.getByRole("link", { name: /whatsapp/ }).getAttribute("href") ?? "";
+    const tagged = encodeURIComponent(`/sets/${testSet.id}?ref=share-wa`);
+    expect(href).toMatch(/^intent:\/\/wa\.me\//);
+    expect(href.split("#Intent;")[0]).toContain(tagged);
+    expect(decodeURIComponent(href.split("S.browser_fallback_url=")[1] ?? "")).toContain(tagged);
+  });
+
+  it("hands over a ticket's link with no tag, on every button", async () => {
     const token = "aaaaaaaa-0000-4000-8000-000000000003.sig";
     useStore.setState({
       shareTarget: ticketShareTarget({ token, eventId: "format-004" }, "https://example.test"),
     });
     render(<ShareModal />);
-    expect(screen.getByRole("link", { name: /whatsapp/ }).getAttribute("href")).not.toContain(
-      "ref",
-    );
+    for (const name of [/whatsapp/, /telegram/]) {
+      const href = screen.getByRole("link", { name }).getAttribute("href") ?? "";
+      expect(decodeURIComponent(href)).not.toMatch(/[?&]ref=/);
+    }
     fireEvent.click(screen.getByRole("button", { name: /copy_link/ }));
     await waitFor(() => expect(useStore.getState().shareTarget).toBeNull());
     expect(clipboardSpy).toHaveBeenCalledWith(`https://example.test/tickets/${token}`);

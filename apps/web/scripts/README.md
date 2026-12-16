@@ -67,7 +67,10 @@ card. `apps/rum-archiver`'s commands are in
 The admin dashboard's `/api/send-push` is the usual way to announce a new set
 or event now. `send-push.ts` stays as the manual override for sending from a
 terminal without going through the admin UI — same `packages/data`
-(`webPush.ts`) signing path, so both routes behave identically.
+(`webPush.ts`) signing path, so the push itself is the same. The link
+differs: the admin route adds `ref=push` to a URL that leads to the site
+(`apps/admin/app/utils/pushUrl.ts`); this script sends `--url` exactly as
+given.
 
 ### Setup (one-time)
 
@@ -101,7 +104,7 @@ pnpm send-push -- --title "Event: Warehouse Session" --body "This Saturday, door
 | Field | Type | Notes |
 |---|---|---|
 | `--title` / `--body` | always | required |
-| `--url` | always | which screen the tap opens (falls back to `/` if omitted) |
+| `--url` | always | which screen the tap opens (falls back to `/` if omitted); sent as given, with no `ref` tag |
 | `--image` | optional | a relative path under `/images/...` (the site's own responsive-image output, **not** the audio CDN `cdn.formatglasgow.com` — that's audio-only). An absolute URL works too. |
 | `--require-interaction true` | optional, default OFF | the notification won't auto-hide until the user dismisses it — reserve for something genuinely urgent, not a routine "new set" ping |
 | vibration `[100, 50, 100]` | fixed | a short buzz-pause-buzz, not configurable — keeps the CLI simple |

@@ -2,7 +2,7 @@
 // (`?ref=ig-bio`), which the site stores as a visit source. One tag per place
 // a link is posted, so "where do visitors come from" has clean answers. The
 // site stores any valid tag; this list is what the collective and the app
-// use, and the only place a tag is spelled.
+// use, and the only place the code that builds a link takes a tag from.
 //
 // `by` says who puts the tag on the link: `hand` is typed by whoever posts
 // the link, `app` is added by the code that builds the link.

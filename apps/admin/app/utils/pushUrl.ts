@@ -13,7 +13,7 @@ export function tagPushUrl(url: string | undefined): string | undefined {
   try {
     return SITE_HOSTS.includes(new URL(url).hostname) ? withRef(url, "push") : url;
   } catch {
-    // Not an address: validate refuses it; leave it as written.
+    // Malformed address: left as written.
     return url;
   }
 }

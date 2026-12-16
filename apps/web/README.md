@@ -107,7 +107,7 @@ from it, and add a new place there first.
 The list marks who puts each tag on a link. The ones marked `hand` are typed
 by whoever posts the link (`ig-bio`, `wa-community`, `qr-poster`, ...). The
 ones marked `app` are added by the code that builds the link, through
-`withRef` in the same file, and nobody types them:
+`withRef` (defined in `packages/data/src/refTags.ts`), and nobody types them:
 
 | Tag | Added to |
 |---|---|
