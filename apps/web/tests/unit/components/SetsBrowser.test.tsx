@@ -167,7 +167,7 @@ describe("SetsBrowser filters", () => {
 
     expect(screen.queryByRole("group", { name: /filter by dj/i })).not.toBeInTheDocument();
     const chosen = screen.getByRole("button", { name: /remove filter: hubey/i });
-    expect(chosen).toHaveTextContent("[ hubey × ]");
+    expect(chosen).toHaveTextContent(/^\[ hubey \]$/);
     expect(cardCount()).toBe(3);
     expect(headings()).toEqual([]);
 
@@ -188,7 +188,7 @@ describe("SetsBrowser filters", () => {
     ).toEqual(["003", "SS26", "002", "001"]);
     await user.click(within(row).getByRole("button", { name: "Form:at 002" }));
     expect(screen.getByRole("button", { name: /remove filter: 002/i })).toHaveTextContent(
-      "[ 002 × ]",
+      /^\[ 002 \]$/,
     );
     expect(cardCount()).toBe(2);
 
@@ -243,7 +243,7 @@ describe("SetsBrowser saved filter", () => {
     expect(cardCount()).toBe(1);
     expect(screen.getByRole("status")).toHaveTextContent("1 set");
     const on = screen.getByRole("button", { name: /remove filter: saved/i });
-    expect(on).toHaveTextContent("[ saved × ]");
+    expect(on).toHaveTextContent(/^\[ saved \]$/);
 
     await user.click(on);
     expect(screen.getByRole("button", { name: "saved" })).toBeInTheDocument();

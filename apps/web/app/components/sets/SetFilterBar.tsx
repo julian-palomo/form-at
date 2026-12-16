@@ -31,7 +31,7 @@ type Props = {
 // reliably; the visible text is smaller than its tap area.
 const control = "min-h-11 px-2 text-base tracking-widest";
 const toggle = cn(control, "text-grey hover:text-white transition-colors cursor-pointer");
-const chosen = cn(control, "px-1 tracking-normal text-gold hover:text-gold");
+const chosen = cn(control, "px-1 tracking-wide text-gold hover:text-gold");
 
 // The sets page's search field and filters. The block stays at the top of the
 // screen while the list scrolls under it, which needs every ancestor up to the
@@ -110,7 +110,7 @@ export function SetFilterBar({
               aria-label={`Remove filter: ${dj.name}`}
               onClick={() => onDj(null)}
             >
-              {oneLineDjName(dj.name)} ×
+              {oneLineDjName(dj.name)}
             </Button>
           ) : (
             <PanelToggle label="djs" open={panel === "djs"} onClick={() => flip("djs")} />
@@ -122,7 +122,7 @@ export function SetFilterBar({
               aria-label={`Remove filter: ${night.shortName}`}
               onClick={() => onNight(null)}
             >
-              {night.shortName} ×
+              {night.shortName}
             </Button>
           ) : (
             <PanelToggle label="events" open={panel === "events"} onClick={() => flip("events")} />
@@ -134,7 +134,7 @@ export function SetFilterBar({
               aria-label="Remove filter: saved"
               onClick={() => onSaved(false)}
             >
-              saved ×
+              saved
             </Button>
           )}
           {saved === false && (
