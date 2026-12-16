@@ -58,6 +58,7 @@ tests/
 │   ├── djs.spec.ts         # Residents/guests sections
 │   ├── player.spec.ts      # Audio + controls (mocks R2 with silent MP3)
 │   ├── navigation.spec.ts  # Top/bottom nav routing
+│   ├── motion.spec.ts      # Motion budgets: no fade-out on a page change and the new heading's fade, measured in the page; the reduced-motion manifesto; border-pulse stops
 │   ├── csp-violations.spec.ts # Zero CSP violations on the golden path; allowed hosts reachable
 │   ├── story-video.spec.ts # Story video recorder in a real browser (harness page, no UI)
 │   ├── story-picker.spec.ts # ?story=on entry, install gate, picker (zoomed strip from fine peaks, no audio mid-drag), create → share (Pixel 7; real recording on macOS)
