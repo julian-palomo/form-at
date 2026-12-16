@@ -12,7 +12,7 @@ import {
   pushAskSentence,
 } from "~/utils/peopleSentences";
 
-const LAST_FOUR_DAYS = 28;
+const DAYS_IN_LAST_FOUR_WEEKS = 28;
 const count = (label: string, value: number) => ({ label, value, shown: String(value) });
 
 // The visits row stays when the visits were not read, as words and no bar:
@@ -21,9 +21,9 @@ function visitsRow(visits: VisitsRead | null) {
   if (!visits || visits.visits === null) {
     return { label: "Visits to the site", value: null, shown: "not read" };
   }
-  const isPartial = visits.daysRead < LAST_FOUR_DAYS;
+  const isPartial = visits.daysRead < DAYS_IN_LAST_FOUR_WEEKS;
   const label = isPartial
-    ? `Visits to the site, ${visits.daysRead} of ${LAST_FOUR_DAYS} days read`
+    ? `Visits to the site, ${visits.daysRead} of ${DAYS_IN_LAST_FOUR_WEEKS} days read`
     : "Visits to the site";
   return count(label, visits.visits);
 }

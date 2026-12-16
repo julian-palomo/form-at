@@ -25,27 +25,31 @@ export const Route = createFileRoute("/people")({
   // page render while just that one card resolves. The `.catch` degrades a
   // rejection to the designed `null` — without it a failure here would reject
   // the loader and take out the page it's meant to stay out of.
-  loader: async () => ({
+  loader: async () => {
     // The questions stand apart from the earlier charts: if their read fails
-    // as a whole, the fold must still load.
-    people: await fetchPeople().catch(() => null),
-    stats: await fetchAdminDashboardStats(),
-    // Awaited directly, not deferred — SetsTab's picker needs this list to
-    // render its buttons at all, not as a supplementary card, so there's no
-    // meaningful "show the tab before this resolves" state to defer into.
-    // Live D1 (same read the admin sets-management page uses), never the
-    // build-time snapshot: admin is Access-gated and never runs offline, so
-    // a copy that can lag D1 by however long since it was last refreshed has
-    // no upside here. Degrades to empty on no D1 binding, same as `stats`.
-    setsPageData: await fetchSetsPageData(),
-    edgeTraffic: defer(fetchEdgeTrafficStats().catch(() => null)),
-    // Independent of edgeTraffic: different scope, different token permission,
-    // so one failing must not blank the other.
-    rumVisits: defer(fetchRumVisitStats().catch(() => null)),
-    // Deferred independently again: this is a local D1 read, so it shouldn't
-    // wait behind the Cloudflare API calls, nor they behind it.
-    rumHistory: defer(fetchRumHistory().catch(() => null)),
-  }),
+    // as a whole, the fold must still load. Started here so it runs beside
+    // the earlier charts' reads, not before them.
+    const people = fetchPeople().catch(() => null);
+    return {
+      stats: await fetchAdminDashboardStats(),
+      // Awaited directly, not deferred — SetsTab's picker needs this list to
+      // render its buttons at all, not as a supplementary card, so there's no
+      // meaningful "show the tab before this resolves" state to defer into.
+      // Live D1 (same read the admin sets-management page uses), never the
+      // build-time snapshot: admin is Access-gated and never runs offline, so
+      // a copy that can lag D1 by however long since it was last refreshed has
+      // no upside here. Degrades to empty on no D1 binding, same as `stats`.
+      setsPageData: await fetchSetsPageData(),
+      edgeTraffic: defer(fetchEdgeTrafficStats().catch(() => null)),
+      // Independent of edgeTraffic: different scope, different token permission,
+      // so one failing must not blank the other.
+      rumVisits: defer(fetchRumVisitStats().catch(() => null)),
+      // Deferred independently again: this is a local D1 read, so it shouldn't
+      // wait behind the Cloudflare API calls, nor they behind it.
+      rumHistory: defer(fetchRumHistory().catch(() => null)),
+      people: await people,
+    };
+  },
   head: () => ({ meta: [{ title: "People · Form:at Admin" }] }),
   component: People,
 });
