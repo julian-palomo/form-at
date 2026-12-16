@@ -149,6 +149,16 @@ describe("readVisitSource", () => {
     ).toEqual({ ref: null, referrerHost: null, landing: "home" });
   });
 
+  it("keeps the tag when the referrer isn't worth a row", () => {
+    expect(
+      readVisitSource({
+        ...base,
+        href: "https://formatglasgow.com/?ref=instagram",
+        referrer: "https://formatglasgow.com/sets",
+      }),
+    ).toEqual({ ref: "instagram", referrerHost: null, landing: "home" });
+  });
+
   it("is not direct when it carries a tag or a host", () => {
     expect(isDirect({ ref: "instagram", referrerHost: null, landing: "home" })).toBe(false);
     expect(isDirect({ ref: null, referrerHost: "t.co", landing: "home" })).toBe(false);

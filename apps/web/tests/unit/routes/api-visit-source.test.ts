@@ -97,6 +97,8 @@ describe("POST /api/visit-source", () => {
     expect(explicit?.bound.slice(0, 3)).toEqual([null, null, "home"]);
     const missing = await insertOf({ landing: "sets" });
     expect(missing?.bound.slice(0, 3)).toEqual([null, null, "sets"]);
+    const empty = await insertOf({});
+    expect(empty?.bound.slice(0, 3)).toEqual([null, null, "other"]);
     const invalidTag = await insertOf({ ref: "no good", referrerHost: null, landing: "home" });
     expect(invalidTag?.bound.slice(0, 3)).toEqual([null, null, "home"]);
   });

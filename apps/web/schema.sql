@@ -868,8 +868,9 @@ CREATE INDEX IF NOT EXISTS idx_ticket_email_sends_order_created ON ticket_email_
 -- came with a `?ref=` tag, from another site's link, or with neither (a
 -- direct arrival), written by routes/api/visit-source.ts (the browser side
 -- is utils/visitSource.ts and components/VisitSourceTracker.tsx). A move
--- inside the site, a reload, the back button, the return from the payment
--- page and a direct arrival in the installed app write nothing.
+-- inside the site, a reload, the back button, a return from the payment
+-- page that carries its referrer, and a direct arrival in the installed app
+-- write nothing.
 --
 -- The same rule as `events` above: no identifier of a person or device of
 -- any kind, no IP, no User-Agent, no country. Each row stands alone.
