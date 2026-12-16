@@ -1101,11 +1101,12 @@ Access token through `apps/admin/app/server.ts` into a server function: the
 SSR handler can't run under vitest, e2e has no Cloudflare env, and preview
 deployments answer 404 by the host guard.
 
-- **As an admin:** `/dashboard`, `/tickets`, `/sets`, `/notifications` and
-  `/door` load as before, `/door` with emails, the CSV link and `change`.
+- **As an admin:** `/dashboard`, `/tickets`, `/sets`, `/notifications`,
+  `/links` and `/door` load as before, `/door` with emails, the CSV link and `change`.
 - **As a door-only email:** `/` lands on `/door`; the list shows names with
   no email; a search by a buyer's whole email finds the row; `+1` and a
-  check-in work; `/dashboard` and `/api/tickets/door-csv` answer 404.
+  check-in work; `/dashboard`, `/links` and `/api/tickets/door-csv` answer
+  404.
 
 Search by email also lets a door-only person confirm that a whole email
 they know or guess bought a ticket; accepted in

@@ -9,6 +9,7 @@ describe("navLinksFor", () => {
       "sets",
       "door",
       "tickets",
+      "links",
     ]);
   });
 

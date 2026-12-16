@@ -62,6 +62,7 @@ describe("isDoorPath", () => {
     "/tickets",
     "/sets",
     "/notifications",
+    "/links",
     "/api/tickets/door-csv",
     "/api/tickets/door-price",
     "/api/send-push",
@@ -114,6 +115,14 @@ describe("doorGate", () => {
   it("lets a door-only person reach the door", () => {
     expect(doorGate("door", "/door")).toBeNull();
     expect(doorGate("door", "/api/tickets/check-in")).toBeNull();
+  });
+
+  // The links page holds nothing private, but it is the collective's tool:
+  // a door-only person gets the same 404 as for any other section.
+  it("answers a door-only person 404 for the links page", () => {
+    expect(doorGate("door", "/links")?.status).toBe(404);
+    expect(doorGate("door", "/links", "https://admin.formatglasgow.com/links")?.status).toBe(404);
+    expect(doorGate("admin", "/links")).toBeNull();
   });
 
   it("sends a door-only person from the root to the door", () => {
