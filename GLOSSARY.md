@@ -105,14 +105,15 @@ _Avoid_: visitor, user, session, person (for the count).
 _Avoid_: alert, message.
 
 **Arrival**: One row of `visit_sources`: a landing on the site from outside
-it, or through a tagged link. Robots are not filtered, so arrivals are a
+it, or through a tagged link. Opening the installed app with no tag and no
+linking site writes no row. Robots are not filtered, so arrivals are a
 guide to where people come from and never add up to the **visits**, which
 are Cloudflare's count.\
 _Avoid_: visit, hit, session (for a row of `visit_sources`).
 
-**Visit source**: Where a new arrival at the site came from, stored as one
-row of `visit_sources`: a **tag**, a **referrer host**, both or neither, and
-the part of the site it landed on. The **tag** is the `ref` value on a link
+**Visit source**: Where an **arrival** came from: its row of `visit_sources`
+holds a **tag**, a **referrer host**, both or neither, and the part of the
+site it landed on. The **tag** is the `ref` value on a link
 to the site (`?ref=ig-bio`), put there by whoever posts the link or added by
 the app to a link it builds; the official tags are `REF_TAGS` in
 `packages/data/src/refTags.ts`. The **referrer host** is the host of the
