@@ -1101,7 +1101,7 @@ Access token through `apps/admin/app/server.ts` into a server function: the
 SSR handler can't run under vitest, e2e has no Cloudflare env, and preview
 deployments answer 404 by the host guard.
 
-- **As an admin:** `/dashboard`, `/people`, `/tickets`, `/sets` (Music: its
+- **As an admin:** `/dashboard`, `/people`, `/tickets` (Nights), `/sets` (Music: its
   questions, the sets list and the upload form), `/notifications`, `/links`
   and `/door` load, `/door` with emails, the CSV link and `change`.
 - **As a door-only email:** `/` lands on `/door`; the list shows names with

@@ -46,7 +46,8 @@ export function CountBars({ label, bars, unit, marks = [] }: CountBarsProps) {
         <div className="absolute inset-0 flex items-end gap-px sm:gap-1">
           {bars.map((bar, index) => (
             <button
-              key={bar.name}
+              // biome-ignore lint/suspicious/noArrayIndexKey: the bars of one chart never reorder, and two can share a name
+              key={index}
               type="button"
               aria-label={describe(bar)}
               onMouseEnter={() => setActive(index)}
@@ -85,8 +86,9 @@ export function CountBars({ label, bars, unit, marks = [] }: CountBarsProps) {
         ))}
       </div>
       <div aria-hidden="true" className="mt-1 ml-8 flex font-mono text-[10px] text-grey/50">
-        {bars.map((bar) => (
-          <span key={bar.name} className="min-w-0 flex-1 whitespace-nowrap text-center">
+        {bars.map((bar, index) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: the bars of one chart never reorder, and two can share a name
+          <span key={index} className="min-w-0 flex-1 whitespace-nowrap text-center">
             {bar.axis}
           </span>
         ))}

@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { attachStripeSession, checkIn, confirmOrder, reserveSeat } from "@form-at/data/tickets";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { readSales, salesTotals } from "~/data/sales";
+import { readSales } from "~/data/sales";
+import { salesTotals } from "~/utils/salesTotals";
 import { verifyAccessJwt } from "~/utils/verifyAccessJwt";
 import { type TestD1, createTestD1 } from "../../../../../packages/data/tests/helpers/sqliteD1";
 

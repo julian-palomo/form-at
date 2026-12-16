@@ -5,7 +5,7 @@ import { Caption, QuestionBlock, Unavailable } from "~/components/overview/Quest
 import { RankBars } from "~/components/overview/RankBars";
 import type { NightMoney } from "~/data/nights";
 import type { LastNight } from "~/data/overview";
-import { type SalesPageData, type SalesTier, salesTotals } from "~/data/sales";
+import type { SalesPageData, SalesTier } from "~/data/sales";
 import {
   NIGHT_HOW_TO_READ,
   cameInSentence,
@@ -21,6 +21,7 @@ import {
 import type { CameIn, SoldDays } from "~/utils/nightTimes";
 import type { Night } from "~/utils/nights";
 import { fmtDay, plural } from "~/utils/overviewSentences";
+import { salesTotals } from "~/utils/salesTotals";
 import { NightPicker } from "./NightPicker";
 
 const TICKETS = ["ticket", "tickets"] as const;
@@ -192,8 +193,9 @@ function Questions({ data, night }: { data: SalesPageData; night: Night }) {
 }
 
 // The Nights section: a night picker, the questions about the chosen night,
-// then its orders behind a fold. The orders carry names and emails, so they
-// are in the page only while the fold is open.
+// then its orders behind a fold. The fold only keeps the orders off the
+// screen: the loader sends them, names and emails included, either way, so
+// who may load this page is decided in data/sales.ts, never here.
 export function NightsPage({ data }: { data: SalesPageData }) {
   const [areOrdersOpen, setAreOrdersOpen] = useState(false);
   const { night, orders } = data;
