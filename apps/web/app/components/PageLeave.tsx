@@ -11,7 +11,7 @@ const STRIPPED = ["id", "data-testid", "for"];
 
 /**
  * The old page leaving on a tapped page change: as the navigation starts, a
- * copy of the old `<main>` is laid over the same spot and fades out over
+ * copy of the old `<main>`'s content is laid over the same spot and fades out over
  * pageLeaveMs while the new page mounts and rises underneath. It never holds
  * the new page back. Not on a swipe (SwipeNavigator has its own snapshot),
  * not on the first load, and not with reduced motion. Like SwipeNavigator's
@@ -31,8 +31,12 @@ export function PageLeave() {
         if (!main) return;
 
         const box = main.getBoundingClientRect();
-        const copy = main.cloneNode(true) as HTMLElement;
-        for (const el of [copy, ...copy.querySelectorAll("*")]) {
+        // A div with main's classes around a copy of its content: never a
+        // second <main>, so `main` still finds one element.
+        const copy = document.createElement("div");
+        copy.className = main.className;
+        for (const child of [...main.cloneNode(true).childNodes]) copy.appendChild(child);
+        for (const el of copy.querySelectorAll("*")) {
           for (const name of STRIPPED) el.removeAttribute(name);
         }
         copy.setAttribute("aria-hidden", "true");

@@ -26,10 +26,10 @@ function navLink(page: Page, label: string): Locator {
 
 // The animations on the page, named so a failure says which: CSS animations
 // by name, transitions by property. With reduced motion every CSS animation
-// and transition lasts 0.01ms (tokens.css), so this settles to empty within a
-// few frames even when something starts late (a playback error's toast);
-// what would stay is a fill or a Web Animation, which is what these tests
-// are after.
+// and transition lasts 0.01ms (tokens.css), so this settles to empty once
+// nothing new starts, even when a headless playback error flips the player's
+// state and colours for a moment after the tap. What would never settle is a
+// fill or a held Web Animation, which is what these tests are after.
 function runningAnimations(page: Page): Promise<string[]> {
   return page.evaluate(() =>
     document
@@ -45,7 +45,7 @@ function runningAnimations(page: Page): Promise<string[]> {
 }
 
 async function expectNoAnimations(page: Page) {
-  await expect.poll(() => runningAnimations(page), { timeout: 500 }).toEqual([]);
+  await expect.poll(() => runningAnimations(page), { timeout: 2000 }).toEqual([]);
 }
 
 type Probe = {
@@ -184,7 +184,7 @@ test.describe("page change after a tap", () => {
 });
 
 test.describe("page leave", () => {
-  test("the leaving page's copy is hidden, inert and carries no id, data-testid or for", async ({
+  test("the leaving page's copy is hidden, inert, no second main, and carries no id, data-testid or for", async ({
     page,
     isMobile,
   }) => {
@@ -196,9 +196,10 @@ test.describe("page leave", () => {
         new MutationObserver((records, observer) => {
           for (const record of records) {
             for (const node of record.addedNodes) {
-              if (!(node instanceof HTMLElement) || node.tagName !== "MAIN") continue;
+              if (!(node instanceof HTMLElement) || !node.inert) continue;
               observer.disconnect();
               resolve({
+                mains: document.querySelectorAll("main").length,
                 ariaHidden: node.getAttribute("aria-hidden"),
                 inert: node.inert,
                 marked: node.querySelectorAll("[id], [data-testid], [for]").length,
@@ -213,7 +214,13 @@ test.describe("page leave", () => {
     const copy = await page.evaluate(
       () => (window as unknown as { __copy: Promise<Record<string, unknown>> }).__copy,
     );
-    expect(copy).toEqual({ ariaHidden: "true", inert: true, marked: 0, markedItself: false });
+    expect(copy).toEqual({
+      mains: 1,
+      ariaHidden: "true",
+      inert: true,
+      marked: 0,
+      markedItself: false,
+    });
   });
 });
 
@@ -253,9 +260,14 @@ test.describe("reduced motion", () => {
     await play.hover();
     await page.mouse.down();
     await expect(play).toHaveAttribute("data-pressed");
-    // usePress's scale is a Web Animation, held with a fill while pressed:
-    // with reduced motion there must be none.
-    expect(await play.evaluate((el) => el.getAnimations().length)).toBe(0);
+    // usePress's scale is a Web Animation (not a CSS one), held with a fill
+    // while pressed: with reduced motion there must be none. The hover's
+    // 0.01ms colour transition is CSS and doesn't count.
+    const scripted = (el: Element) =>
+      el
+        .getAnimations()
+        .filter((a) => !(a instanceof CSSAnimation) && !(a instanceof CSSTransition)).length;
+    expect(await play.evaluate(scripted)).toBe(0);
     await page.mouse.up();
   });
 
