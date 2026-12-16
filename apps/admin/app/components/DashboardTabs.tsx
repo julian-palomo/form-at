@@ -18,8 +18,8 @@ interface DashboardTabsProps {
   onChange: (tab: DashboardTabId) => void;
 }
 
-// Mirrors AdminNav's own active-state convention (BracketLabel swap on the
-// active entry) rather than inventing a new visual language for a nested
+// Marks the active tab with a BracketLabel swap, the public site's convention
+// for a nav entry, rather than inventing a new visual language for a nested
 // nav level — see docs/PWA_PROGRESS.md's Phase C entry for why this is a local
 // component rather than a new @form-at/ui primitive.
 export function DashboardTabs({ active, onChange }: DashboardTabsProps) {
