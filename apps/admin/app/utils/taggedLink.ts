@@ -2,6 +2,7 @@ import { djs } from "@form-at/data/djs";
 import { events } from "@form-at/data/events";
 import { REF_TAGS, type RefTagName, withRef } from "@form-at/data/refTags";
 import { sets } from "@form-at/data/sets";
+import { encode } from "uqr";
 
 // What the links page offers: every page of the site a link can lead to, and
 // every tag that is typed by hand. Built from the catalogue and the tag list,
@@ -35,4 +36,27 @@ export type HandTagName = (typeof HAND_TAGS)[number]["tag"];
 /** The full address to post: the site, the page, and the tag for the place. */
 export function taggedLink(path: string, tag: RefTagName): string {
   return withRef(`${SITE}${path}`, tag);
+}
+
+// The quiet zone the QR spec asks for, in modules.
+const QUIET_ZONE = 4;
+// The size written on the file, in pixels per module. An SVG scales to any
+// size; a program that opens one with no size has nothing to start from.
+const SVG_MODULE_PX = 16;
+
+/** The dark modules of the QR of `value` as one SVG path, and its width in modules. */
+export function qrPath(value: string): { size: number; path: string } {
+  // Error correction M: a printed code keeps reading with a scratch or a fold.
+  const qr = encode(value, { ecc: "M", border: QUIET_ZONE });
+  const path = qr.data
+    .map((row, y) => row.map((dark, x) => (dark ? `M${x} ${y}h1v1h-1z` : "")).join(""))
+    .join("");
+  return { size: qr.size, path };
+}
+
+/** The QR of `value` as an SVG file of its own: black modules on white. */
+export function qrSvg(value: string): string {
+  const { size, path } = qrPath(value);
+  const px = size * SVG_MODULE_PX;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges"><rect width="${size}" height="${size}" fill="#fff"/><path d="${path}" fill="#000"/></svg>`;
 }

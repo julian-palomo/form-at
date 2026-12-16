@@ -1,30 +1,20 @@
 import { Button, Label } from "@form-at/ui";
 import { useState } from "react";
-import { encode } from "uqr";
-import { HAND_TAGS, type HandTagName, destinations, taggedLink } from "~/utils/taggedLink";
+import {
+  HAND_TAGS,
+  type HandTagName,
+  destinations,
+  qrPath,
+  qrSvg,
+  taggedLink,
+} from "~/utils/taggedLink";
 
 const inputClass =
   "w-full bg-black border border-grey/30 px-2 py-2 text-white font-mono text-sm focus:border-gold outline-none";
 
-// The quiet zone the QR spec asks for, in modules.
-const QUIET_ZONE = 4;
 // A printed code is scaled by the designer; 1200px keeps a PNG sharp at
 // poster size without a file that is slow to open.
 const PNG_SIZE = 1200;
-
-function qrPath(value: string): { size: number; path: string } {
-  const qr = encode(value, { ecc: "M", border: QUIET_ZONE });
-  const path = qr.data
-    .map((row, y) => row.map((dark, x) => (dark ? `M${x} ${y}h1v1h-1z` : "")).join(""))
-    .join("");
-  return { size: qr.size, path };
-}
-
-/** The QR of `value` as a standalone SVG file: black modules on white. */
-export function qrSvg(value: string): string {
-  const { size, path } = qrPath(value);
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges"><rect width="${size}" height="${size}" fill="#fff"/><path d="${path}" fill="#000"/></svg>`;
-}
 
 function download(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);
@@ -32,7 +22,9 @@ function download(blob: Blob, name: string) {
   a.href = url;
   a.download = name;
   a.click();
-  URL.revokeObjectURL(url);
+  // After the click has been handled: revoked in the same tick, some
+  // browsers drop the download.
+  setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
 export function LinkBuilder() {

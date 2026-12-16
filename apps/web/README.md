@@ -121,6 +121,9 @@ ones marked `app` are added by the code that builds the link, through
 A link that already has a `ref` keeps it. A ticket's own link is never
 tagged.
 
+Nobody has to type a tag: admin's `links` page builds the tagged link for a
+page and a place, and its QR code for print (`apps/admin/app/routes/links.tsx`).
+
 Each new arrival writes one row to `visit_sources` (see `schema.sql`),
 except a direct arrival in the installed app: the
 tag, the host of the site that linked here, and which part of the site it

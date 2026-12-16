@@ -97,6 +97,9 @@ the app to a link it builds; the official tags are `REF_TAGS` in
 site that linked here, never its path. With neither it is a **direct
 arrival**: a typed address, a bookmark, a printed QR code without a tag
 (not stored when it opens the installed app).\
+A **tagged link** is a link to the site carrying a tag: its **destination**
+is the page it leads to, its **place** is where it is posted, one per tag
+typed by hand.\
 _Avoid_: campaign, UTM, origin, channel (for the row); source tag, ref code
 (for the tag); direct visit, organic (for a direct arrival).
 
