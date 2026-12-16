@@ -43,6 +43,7 @@ export function SetsBrowser({ sets }: { sets: MusicSet[] }) {
   const inApp = useSaveGate().allow;
   const offlineSets = useStore((s) => s.offlineSets);
   const removeAllSavedSets = useStore((s) => s.removeAllSavedSets);
+  const setToast = useStore((s) => s.setToast);
   const [askRemoveAll, setAskRemoveAll] = useState(false);
   const savedChosen = inApp && savedOn;
   // Everything saved that the catalogue knows, whatever else narrows the
@@ -130,7 +131,12 @@ export function SetsBrowser({ sets }: { sets: MusicSet[] }) {
         <ul className="space-y-px">
           {matching.map((set, index) => (
             <li key={set.id}>
-              <SetCard set={set} index={index} />
+              <SetCard
+                set={set}
+                index={index}
+                showSavedSize={savedChosen}
+                manageInPlace={savedChosen}
+              />
             </li>
           ))}
         </ul>
@@ -164,7 +170,11 @@ export function SetsBrowser({ sets }: { sets: MusicSet[] }) {
           <RemoveAllSavedModal
             open={askRemoveAll}
             onClose={() => setAskRemoveAll(false)}
-            onRemoveAll={() => removeAllSavedSets(allSavedIds)}
+            onRemoveAll={() => {
+              removeAllSavedSets(allSavedIds).catch(() => {
+                setToast("could not remove — try again");
+              });
+            }}
             count={allSavedIds.length}
             bytes={spaceUsed}
           />

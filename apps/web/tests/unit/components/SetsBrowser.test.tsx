@@ -366,3 +366,33 @@ describe("SetsBrowser with saved chosen and nothing saved", () => {
     expect(screen.queryByRole("button", { name: "[ remove all ]" })).not.toBeInTheDocument();
   });
 });
+
+describe("SetsBrowser cards with saved chosen", () => {
+  it("show each set's size and take the list and the figure down when one is removed", async () => {
+    // The real action needs the catalogue's addresses; this stands in for it.
+    const removeOfflineSet = vi.fn(async (setId: string) => {
+      useStore.setState((s) => ({
+        offlineSets: { ...s.offlineSets, [setId]: { status: "not-saved" } },
+      }));
+    });
+    useStore.setState({ offlineSets: threeSaved, removeOfflineSet });
+    const user = await renderWithSavedChosen();
+    expect(screen.getAllByText(/· 182MB/).length).toBeGreaterThan(0);
+
+    await user.click(screen.getByRole("button", { name: /saved offline.*Unreal/i }));
+    await user.click(screen.getByRole("button", { name: "[ remove_from_library ]" }));
+
+    expect(cardCount()).toBe(2);
+    expect(screen.getByText("242MB on this phone")).toBeInTheDocument();
+  });
+
+  it("says so when removing all fails", async () => {
+    const removeAllSavedSets = vi.fn().mockRejectedValue(new Error("idb"));
+    useStore.setState({ offlineSets: threeSaved, removeAllSavedSets, toast: null });
+    const user = await renderWithSavedChosen();
+    await user.click(screen.getByRole("button", { name: "[ remove all ]" }));
+    await user.click(screen.getByRole("button", { name: "[ remove_all ]" }));
+
+    await vi.waitFor(() => expect(useStore.getState().toast).toMatch(/could not remove/));
+  });
+});

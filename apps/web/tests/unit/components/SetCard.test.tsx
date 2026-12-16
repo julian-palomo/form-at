@@ -147,3 +147,56 @@ describe("SetCard: where a tap happens", () => {
     });
   });
 });
+
+describe("SetCard in the list of saved sets", () => {
+  const saved = { status: "saved", bytesTotal: 182_000_000, savedAt: 1 } as const;
+
+  afterEach(() => {
+    useStore.setState({ offlineSets: {} });
+  });
+
+  it("shows a saved set's size after its date when asked to", () => {
+    useStore.setState({ offlineSets: { [fixture.id]: saved } });
+    render(<SetCard set={fixture} index={0} showSavedSize />);
+    expect(screen.getAllByText(/2026-01-01 · 182MB/).length).toBeGreaterThan(0);
+  });
+
+  it("shows no size without being asked, or for a set that is not saved", () => {
+    useStore.setState({ offlineSets: { [fixture.id]: saved } });
+    const { unmount } = render(<SetCard set={fixture} index={0} />);
+    expect(screen.queryByText(/182MB/)).not.toBeInTheDocument();
+    unmount();
+
+    useStore.setState({ offlineSets: {} });
+    render(<SetCard set={fixture} index={0} showSavedSize />);
+    expect(screen.queryByText(/MB/)).not.toBeInTheDocument();
+  });
+
+  it("goes to the set page from the saved mark by default", async () => {
+    useStore.setState({ offlineSets: { [fixture.id]: saved } });
+    render(<SetCard set={fixture} index={0} />);
+    await userEvent.setup().click(screen.getByRole("button", { name: /saved offline/i }));
+    expect(navigateMock).toHaveBeenCalledWith({
+      to: "/sets/$setId",
+      params: { setId: fixture.id },
+    });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("opens the remove question in place when asked to, and removes on remove_from_library", async () => {
+    const removeOfflineSet = vi.fn().mockResolvedValue(undefined);
+    useStore.setState({ offlineSets: { [fixture.id]: saved }, removeOfflineSet });
+    const user = userEvent.setup();
+    render(<SetCard set={fixture} index={0} manageInPlace />);
+    await user.click(screen.getByRole("button", { name: /saved offline/i }));
+
+    expect(navigateMock).not.toHaveBeenCalled();
+    const question = screen.getByRole("dialog", { name: /manage saved offline set/i });
+    expect(question).toHaveTextContent("182MB");
+
+    await user.click(screen.getByRole("button", { name: "[ remove_from_library ]" }));
+    expect(removeOfflineSet).toHaveBeenCalledWith(fixture.id);
+    // A tap inside the question is not a tap on the card under it.
+    expect(navigateMock).not.toHaveBeenCalled();
+  });
+});
