@@ -884,3 +884,43 @@ CREATE TABLE IF NOT EXISTS ticket_email_sends (
 );
 CREATE INDEX IF NOT EXISTS idx_ticket_email_sends_ip_created ON ticket_email_sends (ip_hash, created_at);
 CREATE INDEX IF NOT EXISTS idx_ticket_email_sends_order_created ON ticket_email_sends (order_id, created_at);
+
+-- Visit sources: where a new arrival came from. One row per page load that
+-- came with a `?ref=` tag, from another site's link, or with neither (a
+-- direct arrival), written by routes/api/visit-source.ts (the browser side
+-- is utils/visitSource.ts and components/VisitSourceTracker.tsx). A move
+-- inside the site, a reload, the back button, a return from the payment
+-- page that carries its referrer, and a direct arrival in the installed app
+-- write nothing.
+--
+-- The same rule as `events` above: no identifier of a person or device of
+-- any kind, no IP, no User-Agent, no country. Each row stands alone.
+--   - `ref`: the tag, lowercase letters, digits, `-` and `_`, 1 to 32
+--     characters. Any valid tag is accepted; the collective chooses them.
+--   - `referrer_host`: the host only, never a path or a query; never the
+--     site's own, nor the payment page a buyer comes back from.
+--   - `landing`: a label built by `landingOf`, never the path, because a
+--     ticket's path holds its signed token: `home`, `sets`, `sets/<set id>`,
+--     `djs`, `events`, `tickets` or `other`.
+--   - `created_at`: the hour the visit arrived, not the moment, so a row
+--     can't be matched by its time to a `plays` or `events` row written in
+--     the same instant (a story link writes one of each).
+-- A row with both `ref` and `referrer_host` NULL is a direct arrival: a
+-- typed address, a bookmark, a printed QR code without a tag, or an app that
+-- hides where the link was. They can't be told apart; `landing` narrows it
+-- (a QR code that points at the site's address lands on `home`). The
+-- endpoint is public and can't tell a bot from a person, so the rows are a
+-- guide, not a count.
+--
+-- Apply before deploying the code that writes it (until then that endpoint's
+-- inserts fail and are swallowed; nothing else is affected):
+-- npx wrangler d1 execute form-at-analytics --remote --command "CREATE TABLE IF NOT EXISTS visit_sources (id INTEGER PRIMARY KEY AUTOINCREMENT, ref TEXT, referrer_host TEXT, landing TEXT NOT NULL, created_at INTEGER NOT NULL)"
+-- Verify:
+-- npx wrangler d1 execute form-at-analytics --remote --command "PRAGMA table_info(visit_sources)"
+CREATE TABLE IF NOT EXISTS visit_sources (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  ref           TEXT,              -- the ?ref= tag, or NULL
+  referrer_host TEXT,              -- the linking site's host, or NULL
+  landing       TEXT    NOT NULL,  -- a label, see above
+  created_at    INTEGER NOT NULL   -- unix ms, rounded down to the hour
+);

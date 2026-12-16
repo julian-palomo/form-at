@@ -14,6 +14,7 @@ import { OfflineReconciler } from "~/components/OfflineReconciler";
 import { ShareModal } from "~/components/ShareModal";
 import { SwipeNavigator } from "~/components/SwipeNavigator";
 import { Toast } from "~/components/Toast";
+import { VisitSourceTracker } from "~/components/VisitSourceTracker";
 import { DjStoryHost } from "~/components/djStory/DjStoryHost";
 import { PlaybackErrorToast, Player } from "~/components/player";
 import { StoryFlowHost } from "~/components/story/StoryFlowHost";
@@ -55,6 +56,7 @@ function Root() {
         <OfflineReconciler />
         <BeaconQueueFlusher />
         <AppLaunchTracker />
+        <VisitSourceTracker />
         <Header />
         <SwipeNavigator />
         <Player />
