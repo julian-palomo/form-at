@@ -104,8 +104,8 @@ keeps the answers readable. The official tags, each with the place it is
 for, are one list: `REF_TAGS` in `packages/data/src/refTags.ts`. Use a tag
 from it, and add a new place there first.
 
-The list marks who puts each tag on a link. The ones marked `hand` are typed
-by whoever posts the link (`ig-bio`, `wa-community`, `qr-poster`, ...). The
+The list marks who puts each tag on a link. The ones marked `hand` are put on
+the link by whoever posts it (`ig-bio`, `wa-community`, `qr-poster`, ...). The
 ones marked `app` are added by the code that builds the link, through
 `withRef` (defined in `packages/data/src/refTags.ts`), and nobody types them:
 

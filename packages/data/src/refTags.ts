@@ -4,8 +4,8 @@
 // site stores any valid tag; this list is what the collective and the app
 // use, and the only place the code that builds a link takes a tag from.
 //
-// `by` says who puts the tag on the link: `hand` is typed by whoever posts
-// the link, `app` is added by the code that builds the link.
+// `by` says who puts the tag on the link: `hand` is put there by whoever
+// posts the link, `app` is added by the code that builds the link.
 
 export type RefTag = {
   tag: string;

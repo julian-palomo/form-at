@@ -19,8 +19,8 @@ export function AdminNav() {
   return (
     // A phone shows the door and links only: the two sections used from a
     // phone. The other sections stay reachable by URL.
-    // flex-wrap plus tighter mobile gap/padding: the wordmark and six
-    // labels don't fit 375px on one line, and without wrapping they pushed
+    // flex-wrap plus tighter mobile gap/padding: the wordmark and all six
+    // labels don't fit one line at narrow widths, and without wrapping they pushed
     // the whole page 10px wider than the viewport (horizontal scroll on every
     // admin page). Desktop spacing is unchanged from sm: up. Bracket labels
     // must never split, so wrapping has to happen between links, not inside

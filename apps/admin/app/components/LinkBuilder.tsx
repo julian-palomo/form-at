@@ -4,6 +4,7 @@ import {
   HAND_TAGS,
   type HandTagName,
   destinations,
+  handTag,
   qrPath,
   qrSvg,
   taggedLink,
@@ -32,9 +33,10 @@ export function LinkBuilder() {
   const [path, setPath] = useState("/");
   const [tag, setTag] = useState<HandTagName>("ig-bio");
   const [copied, setCopied] = useState(false);
+  const [pngFailed, setPngFailed] = useState(false);
 
   const link = taggedLink(path, tag);
-  const place = HAND_TAGS.find((t) => t.tag === tag);
+  const place = handTag(tag);
   const { size, path: qr } = qrPath(link);
   const fileName = `format-qr-${tag}`;
   const groups = [...new Set(all.map((d) => d.group))];
@@ -45,26 +47,42 @@ export function LinkBuilder() {
       setCopied(true);
     } catch {
       // Clipboard refused: the link is on screen to select by hand.
-      setCopied(false);
     }
   };
 
   const downloadSvg = () =>
     download(new Blob([qrSvg(link)], { type: "image/svg+xml" }), `${fileName}.svg`);
 
+  // The SVG drawn onto a canvas. Any step can fail in a browser that won't
+  // decode the image or hand back the canvas; the SVG download still works,
+  // and the page says so.
   const downloadPng = () => {
+    setPngFailed(false);
     const canvas = document.createElement("canvas");
     canvas.width = PNG_SIZE;
     canvas.height = PNG_SIZE;
     const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+    if (!ctx) {
+      setPngFailed(true);
+      return;
+    }
     const image = new Image();
+    image.onerror = () => setPngFailed(true);
     image.onload = () => {
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(image, 0, 0, PNG_SIZE, PNG_SIZE);
-      canvas.toBlob((blob) => blob && download(blob, `${fileName}.png`), "image/png");
+      canvas.toBlob((blob) => {
+        if (blob) download(blob, `${fileName}.png`);
+        else setPngFailed(true);
+      }, "image/png");
     };
     image.src = `data:image/svg+xml;utf8,${encodeURIComponent(qrSvg(link))}`;
+  };
+
+  const choose = (apply: () => void) => {
+    apply();
+    setCopied(false);
+    setPngFailed(false);
   };
 
   return (
@@ -78,10 +96,7 @@ export function LinkBuilder() {
           <select
             id="link-destination"
             value={path}
-            onChange={(e) => {
-              setPath(e.target.value);
-              setCopied(false);
-            }}
+            onChange={(e) => choose(() => setPath(e.target.value))}
             className={inputClass}
           >
             {groups.map((group) => (
@@ -107,8 +122,8 @@ export function LinkBuilder() {
             id="link-place"
             value={tag}
             onChange={(e) => {
-              setTag(e.target.value as HandTagName);
-              setCopied(false);
+              const chosen = handTag(e.target.value);
+              if (chosen) choose(() => setTag(chosen.tag));
             }}
             className={inputClass}
           >
@@ -133,13 +148,13 @@ export function LinkBuilder() {
           </Button>
         </div>
 
-        <div className="mx-auto w-48 bg-white p-0">
+        <div className="mx-auto w-48 bg-white">
           <svg
             viewBox={`0 0 ${size} ${size}`}
             role="img"
             aria-label={`QR code for ${link}`}
             shapeRendering="crispEdges"
-            className="block w-full h-full"
+            className="block w-full"
           >
             <path d={qr} fill="#000" />
           </svg>
@@ -153,6 +168,11 @@ export function LinkBuilder() {
             qr_png
           </Button>
         </div>
+        {pngFailed && (
+          <p role="alert" className="text-xs text-red-400">
+            this browser couldn't make the png: use the svg
+          </p>
+        )}
       </div>
     </div>
   );

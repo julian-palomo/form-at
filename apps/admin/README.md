@@ -2,7 +2,8 @@
 
 The internal dashboard — `admin.formatglasgow.com`. Analytics the collective can
 actually read, plus set upload, set restore, push sending, and for ticketed
-nights the sales list and the door.
+nights the sales list and the door, and a page that builds a tagged link and
+its QR code for a place to post (`/links`).
 
 A **separate** Cloudflare Pages project rather than a route inside the public
 site. That's what makes the security model work: Cloudflare Access gates the

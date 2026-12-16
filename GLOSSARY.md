@@ -91,17 +91,19 @@ _Avoid_: alert, message.
 **Visit source**: Where a new arrival at the site came from, stored as one
 row of `visit_sources`: a **tag**, a **referrer host**, both or neither, and
 the part of the site it landed on. The **tag** is the `ref` value on a link
-to the site (`?ref=ig-bio`), typed by whoever posts the link or added by
+to the site (`?ref=ig-bio`), put there by whoever posts the link or added by
 the app to a link it builds; the official tags are `REF_TAGS` in
 `packages/data/src/refTags.ts`. The **referrer host** is the host of the
 site that linked here, never its path. With neither it is a **direct
 arrival**: a typed address, a bookmark, a printed QR code without a tag
 (not stored when it opens the installed app).\
-A **tagged link** is a link to the site carrying a tag: its **destination**
-is the page it leads to, its **place** is where it is posted, one per tag
-typed by hand.\
 _Avoid_: campaign, UTM, origin, channel (for the row); source tag, ref code
 (for the tag); direct visit, organic (for a direct arrival).
+
+**Tagged link**: A link to the site carrying a tag. Its **destination** is
+the page it leads to; its **place** is where it is posted, one per tag a
+person puts on a link. Admin's `links` page builds one, with its QR code.\
+_Avoid_: tracking link, campaign link, short link.
 
 ## Tickets
 

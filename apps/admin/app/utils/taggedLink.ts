@@ -28,10 +28,17 @@ export function destinations(): Destination[] {
   ];
 }
 
-/** The tags someone types: the app adds the others to its own links. */
-export const HAND_TAGS = REF_TAGS.filter((t) => t.by === "hand");
+type HandTag = Extract<(typeof REF_TAGS)[number], { by: "hand" }>;
 
-export type HandTagName = (typeof HAND_TAGS)[number]["tag"];
+/** The tags a person puts on a link: the app adds the others to its own links. */
+export const HAND_TAGS = REF_TAGS.filter((t): t is HandTag => t.by === "hand");
+
+export type HandTagName = HandTag["tag"];
+
+/** The hand tag with this name, or undefined: narrows a form value. */
+export function handTag(name: string): HandTag | undefined {
+  return HAND_TAGS.find((t) => t.tag === name);
+}
 
 /** The full address to post: the site, the page, and the tag for the place. */
 export function taggedLink(path: string, tag: RefTagName): string {
