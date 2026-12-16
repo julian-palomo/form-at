@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { isDevModeActive } from "~/utils/devMode";
 import { isStandalone } from "~/utils/installCapability";
-import type { TrackableEventType } from "~/utils/trackableEvents";
+import type { TapPlace, TrackableEventType } from "~/utils/trackableEvents";
 
 // Fires a first-party analytics event via `navigator.sendBeacon` — same
 // fire-and-forget convention as `useAudioPlayer`'s play-tracking (`sendPlay`):
@@ -18,8 +18,15 @@ import type { TrackableEventType } from "~/utils/trackableEvents";
 // `withAppContext` re-reading `isStandalone()` per call, so a display-mode
 // change between renders is always reflected. Dev mode is read per call too:
 // it can be switched on or off with the page already open.
-export function useTrackEvent(): (eventType: TrackableEventType, setId?: string) => void {
-  return useCallback((eventType: TrackableEventType, setId?: string) => {
+//
+// `place` is where a share or save tap happened; every other event leaves it
+// out and its row stores none.
+export function useTrackEvent(): (
+  eventType: TrackableEventType,
+  setId?: string,
+  place?: TapPlace,
+) => void {
+  return useCallback((eventType: TrackableEventType, setId?: string, place?: TapPlace) => {
     // The operator's own test rig, skipped like the player's plays: see
     // devMode.ts.
     if (isDevModeActive()) return;
@@ -31,6 +38,7 @@ export function useTrackEvent(): (eventType: TrackableEventType, setId?: string)
             event_type: eventType,
             set_id: setId ?? null,
             is_standalone: isStandalone(),
+            place: place ?? null,
           }),
         ],
         { type: "application/json" },

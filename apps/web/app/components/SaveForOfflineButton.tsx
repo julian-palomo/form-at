@@ -35,7 +35,7 @@ export function SaveForOfflineButton({ set }: Props) {
   const removeOfflineSet = useStore((s) => s.removeOfflineSet);
   const setToast = useStore((s) => s.setToast);
   const catalogueSets = useStore((s) => s.catalogueSets);
-  const triggerDownload = useTriggerDownload(set.id);
+  const triggerDownload = useTriggerDownload(set.id, "set-page");
 
   const [gateOpen, setGateOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);

@@ -11,6 +11,10 @@ import type { MusicSet } from "./sets";
 export type Event = {
   id: string;
   title: string;
+  // The night's name where there is room for a few characters only, such as
+  // under its flyer in the sets page's filter: the number of a numbered night,
+  // initials and the year otherwise.
+  shortName: string;
   date: string; // ISO: "2026-02-06"
   venue: string;
   // Short, display-safe location — "Glasgow", "Edinburgh". Separate from
@@ -43,6 +47,7 @@ export const events: Event[] = [
   {
     id: "format-004",
     title: "Form:at 004",
+    shortName: "004",
     date: "2026-12-05",
     venue: "Stereo, City Centre, Glasgow",
     city: "Glasgow",
@@ -57,6 +62,7 @@ export const events: Event[] = [
   {
     id: "format-003",
     title: "Form:at 003",
+    shortName: "003",
     date: "2026-08-28",
     venue: "Southside, Glasgow",
     city: "Glasgow",
@@ -68,6 +74,7 @@ export const events: Event[] = [
   {
     id: "seafield-sound",
     title: "Seafield Sound",
+    shortName: "SS26",
     date: "2026-07-24",
     venue: "Seafield road beach spot, Edinburgh",
     city: "Edinburgh",
@@ -81,6 +88,7 @@ export const events: Event[] = [
   {
     id: "format-002",
     title: "Form:at 002",
+    shortName: "002",
     date: "2026-04-24",
     venue: "Southside, Glasgow",
     city: "Glasgow",
@@ -92,6 +100,7 @@ export const events: Event[] = [
   {
     id: "format-001",
     title: "Form:at 001",
+    shortName: "001",
     date: "2026-02-06",
     venue: "Southside, Glasgow",
     city: "Glasgow",

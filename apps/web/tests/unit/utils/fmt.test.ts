@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { fmtDate, fmtDuration, fmtEventDay, fmtNightLine, parseDuration } from "~/utils/fmt";
+import {
+  fmtDate,
+  fmtDuration,
+  fmtEventDay,
+  fmtNightLine,
+  fmtSetLength,
+  fmtShortDate,
+  parseDuration,
+} from "~/utils/fmt";
 
 describe("fmtEventDay", () => {
   it("formats a calendar date as short weekday + DD.MM", () => {
@@ -75,5 +83,28 @@ describe("fmtDate", () => {
     // 2026-05-08T12:00:00Z
     const ms = Date.UTC(2026, 4, 8, 12, 0, 0);
     expect(fmtDate(ms)).toBe("2026-05-08");
+  });
+});
+
+describe("fmtShortDate", () => {
+  it("writes a YYYY-MM-DD date as dd.mm.yy", () => {
+    expect(fmtShortDate("2026-08-28")).toBe("28.08.26");
+    expect(fmtShortDate("2027-02-06")).toBe("06.02.27");
+  });
+
+  it("returns what it was given when it is not a date", () => {
+    expect(fmtShortDate("tbc")).toBe("tbc");
+  });
+});
+
+describe("fmtSetLength", () => {
+  it("writes a set's duration in hours and minutes, dropping the seconds", () => {
+    expect(fmtSetLength("1:31:07")).toBe("1h 31m");
+    expect(fmtSetLength("45:18")).toBe("45m");
+  });
+
+  it("is undefined, never 0m, for a missing or unreadable duration", () => {
+    expect(fmtSetLength(undefined)).toBeUndefined();
+    expect(fmtSetLength("soon")).toBeUndefined();
   });
 });

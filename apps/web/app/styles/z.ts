@@ -7,6 +7,9 @@
 // and `showModal()` puts it in the browser's top layer, which always wins over
 // CSS z-index. So Modal needs no entry here.
 export const Z = {
+  /** The sets page's pinned search and filters: above the cards that scroll
+   *  under it, below every fixed surface. */
+  pinnedFilters: "z-[5]",
   /** Persistent audio bar at the bottom edge. */
   player: "z-10",
   /** Mobile bottom nav — slides above the player when audio is loaded. */

@@ -706,7 +706,10 @@ export default function StoryVideoFlow({ set, onClose }: Props) {
             {windowLabel}
           </div>
 
-          <div className="flex items-center justify-between gap-2 mt-5">
+          {/* The same gap above and below this row: clear of the waveform it
+              moves, and clear of the button that starts the recording, so a
+              thumb aiming at one never lands on the other. */}
+          <div className="flex items-center justify-between gap-2 mt-8">
             <Button
               variant="secondary"
               aria-label={`Back ${NUDGE_SECONDS} seconds`}
@@ -732,7 +735,7 @@ export default function StoryVideoFlow({ set, onClose }: Props) {
 
           <Button
             variant="primary"
-            className="mt-5"
+            className="mt-8"
             disabled={!windowDecoded || !assets}
             onClick={createStory}
           >

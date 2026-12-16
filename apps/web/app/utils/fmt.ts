@@ -54,6 +54,24 @@ export function fmtEventDay(date: string): string {
   return `${weekday}\u00A0${String(d).padStart(2, "0")}.${String(m).padStart(2, "0")}`;
 }
 
+// A `YYYY-MM-DD` date as `28.08.26`, for a line with little room. The parts
+// are read from the string, never through a Date: it is a calendar day and
+// has no zone to shift it.
+export function fmtShortDate(date: string): string {
+  const [y, m, d] = date.split("-");
+  if (!y || !m || !d || y.length !== 4) return date;
+  return `${d}.${m}.${y.slice(2)}`;
+}
+
+// A set's `duration` ("1:31:07") as `1h 31m`. Undefined when the set has none
+// or it can't be read, so a caller draws nothing instead of `0m`.
+export function fmtSetLength(duration: string | undefined): string | undefined {
+  if (duration === undefined) return undefined;
+  const seconds = parseDuration(duration);
+  if (seconds === undefined) return undefined;
+  return fmtDuration(seconds - (seconds % 60));
+}
+
 const MONTHS = [
   "jan",
   "feb",

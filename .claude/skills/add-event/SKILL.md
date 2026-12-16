@@ -16,6 +16,7 @@ neighbouring entries:
 |---|---|
 | `id` | `format-00N` |
 | `title` | `Form:at 00N` |
+| `shortName` | `00N`; initials and the year for a night with a name, e.g. `SS26`. Shown under the flyer in the sets page's filter |
 | `date` | ISO |
 | `venue` | the full venue text |
 | `city` | short and display-safe, e.g. "Glasgow" |

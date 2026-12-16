@@ -7,6 +7,7 @@ import { SaveForOfflineIconButton } from "~/components/SaveForOfflineIconButton"
 import { ShareIconButton } from "~/components/ShareIconButton";
 import { CirclePlayButton } from "~/components/player";
 import { useStore } from "~/store";
+import { fmtSetLength } from "~/utils/fmt";
 
 // Unified set-list card, rendered by BOTH `/sets/index.tsx` and
 // `/djs/$djId.tsx`'s "played by this DJ" list. Both surfaces render this exact
@@ -17,12 +18,17 @@ import { useStore } from "~/store";
 // check, and the action-button wiring are internalized rather than passed in,
 // which is what makes parity structural instead of conventional.
 // Background: docs/PWA_PROGRESS.md's "Cosmetic backlog" → Set card abstraction.
+//
+// `underNight` is for a list that already names the night and its date in a
+// heading above the card: the card then shows the set's length in their
+// place, instead of repeating them on every card.
 type Props = {
   set: MusicSet;
   index: number;
+  underNight?: boolean;
 };
 
-export function SetCard({ set, index }: Props) {
+export function SetCard({ set, index, underNight = false }: Props) {
   const navigate = useNavigate();
   const playTrack = useStore((s) => s.playTrack);
   const nowPlaying = useStore((s) => s.nowPlaying);
@@ -32,6 +38,7 @@ export function SetCard({ set, index }: Props) {
   // longer read — see MusicSet.eventId's own comment) — undefined for a set
   // with no eventId, in which case the segment below drops cleanly.
   const city = getCityForSet(set);
+  const length = fmtSetLength(set.duration);
 
   return (
     <Card
@@ -57,27 +64,33 @@ export function SetCard({ set, index }: Props) {
       }
       animationDelay={index}
     >
-      <div className="flex flex-col gap-1">
-        {/* Phone widths (<sm): DJ on row 1, event on row 2 — no date/location
-            row. Truncation-resistant for long names like "Brandon Lee Vear"
-            at iPhone SE 375px, where the combined "{artist} @ {title}" line
-            was getting cut. sm+ keeps the richer single-line + date/location
-            layout. */}
-        <p className="text-sm tracking-tight truncate sm:hidden">{set.artist}</p>
-        <p className="text-xs tracking-tight truncate sm:hidden">
-          @<span className="pl-1">{set.title}</span>
-        </p>
-        <p className="text-xs text-grey truncate sm:hidden"> {set.date}</p>
+      {underNight ? (
+        <div className="flex flex-col gap-1">
+          <p className="text-sm sm:text-base tracking-tight truncate">{set.artist}</p>
+          {length && <p className="text-xs sm:text-sm text-grey truncate">{length}</p>}
+        </div>
+      ) : (
+        <div className="flex flex-col gap-1">
+          {/* Phone widths (<sm): DJ on row 1, night on row 2, date on row 3.
+              One combined "{artist} @ {title}" line would be cut at iPhone SE
+              375px for a long name like "Brandon Lee Vear". sm+ has room for
+              the single line with the date and the city under it. */}
+          <p className="text-sm tracking-tight truncate sm:hidden">{set.artist}</p>
+          <p className="text-xs tracking-tight truncate sm:hidden">
+            @<span className="pl-1">{set.title}</span>
+          </p>
+          <p className="text-xs text-grey truncate sm:hidden"> {set.date}</p>
 
-        <p className="hidden sm:block sm:text-base tracking-tight truncate">
-          {set.artist} @ {set.title}
-        </p>
-        <p className="hidden sm:block sm:text-sm text-grey truncate">
-          {set.date}
-          {set.date && city && " · "}
-          {city}
-        </p>
-      </div>
+          <p className="hidden sm:block sm:text-base tracking-tight truncate">
+            {set.artist} @ {set.title}
+          </p>
+          <p className="hidden sm:block sm:text-sm text-grey truncate">
+            {set.date}
+            {set.date && city && " · "}
+            {city}
+          </p>
+        </div>
+      )}
     </Card>
   );
 }
