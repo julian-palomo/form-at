@@ -90,7 +90,7 @@ script, [`tests/`](tests/README.md) for test conventions,
 
 ## Tagged links
 
-To see where visitors come from, share links with a tag: add `?ref=<tag>` to
+To see where arrivals come from, share links with a tag: add `?ref=<tag>` to
 any page's address, or `&ref=<tag>` when it already has a `?`.
 
 ```
@@ -125,9 +125,9 @@ Nobody has to type a tag: admin's `links` page builds the tagged link for a
 page and a place, and its QR code for print (`apps/admin/app/routes/links.tsx`).
 
 Each new arrival writes one row to `visit_sources` (see `schema.sql`),
-except a direct arrival in the installed app: the
-tag, the host of the site that linked here, and which part of the site it
-landed on, with the hour it arrived. No cookie and no id for the person or
+except a direct arrival in the installed app. A row holds the tag, the host
+of the site that linked here, which part of the site it landed on, and the
+hour it arrived. No cookie and no id for the person or
 device. A reload, the back button and moving around inside the site write
 nothing.
 

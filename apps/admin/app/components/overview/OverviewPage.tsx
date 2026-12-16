@@ -1,7 +1,7 @@
 import { events } from "@form-at/data/events";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import type { Overview } from "~/data/overview";
+import type { Overview, VisitSources } from "~/data/overview";
 import {
   HOW_TO_READ,
   busiestWeek,
@@ -15,6 +15,7 @@ import {
   visitsSentence,
 } from "~/utils/overviewSentences";
 import { halves, sumIfComplete, sumRead, toWeeks } from "~/utils/period";
+import { sourcesLine } from "~/utils/visitSources";
 import { type Granularity, GranularitySwitch } from "./GranularitySwitch";
 import { GrowthTiles, type Tile } from "./GrowthTiles";
 import { PeriodBars } from "./PeriodBars";
@@ -22,6 +23,16 @@ import { Caption, HowToRead, QuestionBlock, Unavailable } from "./QuestionBlock"
 import { RankBars } from "./RankBars";
 
 const WEEKS_PER_HALF = 4;
+
+// Says which stretch of time the list of sources covers.
+function sourcesCaption(visitSources: VisitSources | null): string {
+  const title = "Where they come from";
+  if (!visitSources?.sinceDay) return title;
+  const since = `since ${fmtDay(visitSources.sinceDay)}`;
+  if (visitSources.kind === "whole") return `${title} · last 4 weeks`;
+  if (visitSources.kind === "since") return `${title} · ${since}`;
+  return `${title} · so far, ${since} · not a whole week yet`;
+}
 const perWeek = (total: number | null) => (total === null ? null : total / WEEKS_PER_HALF);
 const whole = (value: number | null) => (value === null ? null : String(Math.round(value)));
 const hoursShort = (seconds: number | null) =>
@@ -193,7 +204,7 @@ export function OverviewPage({ overview }: { overview: Overview | null }) {
       <QuestionBlock
         question="Are people coming?"
         answer={visitsSentence(visitsAnswer)}
-        howToRead={HOW_TO_READ.visits}
+        howToRead={`${HOW_TO_READ.visits} ${HOW_TO_READ.sources}`}
       >
         <div className="mt-4 grid gap-6 lg:grid-cols-[1.5fr_1fr]">
           {visits && (
@@ -210,8 +221,30 @@ export function OverviewPage({ overview }: { overview: Overview | null }) {
             </div>
           )}
           <div className="min-w-0">
-            <Caption>Where they come from</Caption>
-            <Unavailable>{HOW_TO_READ.sources}</Unavailable>
+            <Caption>{sourcesCaption(overview.visitSources)}</Caption>
+            {overview.visitSources && overview.visitSources.sources.length > 0 && (
+              <RankBars
+                label="where arrivals come from"
+                rows={overview.visitSources.sources.map((source) => ({
+                  label: source.label,
+                  value: source.count,
+                  shown: String(source.count),
+                }))}
+              />
+            )}
+            <p data-testid="sources-line" className="mt-3 text-sm text-grey">
+              {sourcesLine(overview.visitSources).map((part, index) =>
+                part.strong ? (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: the parts of one sentence never reorder
+                  <strong key={index} className="font-bold text-white">
+                    {part.text}
+                  </strong>
+                ) : (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: the parts of one sentence never reorder
+                  <span key={index}>{part.text}</span>
+                ),
+              )}
+            </p>
           </div>
         </div>
       </QuestionBlock>

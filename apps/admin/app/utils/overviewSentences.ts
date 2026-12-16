@@ -193,9 +193,9 @@ export const HOW_TO_READ = {
   listensCountedBetter:
     "Listens are counted more completely since 16 Dec, so part of a rise across that day is the counting, not the listening.",
   visits:
-    "A visit is one arrival at the site from outside, with robots left out. The site does not identify anyone, so the same person coming back twice counts as two visits: this is how busy the site is, not how many different people came. A striped bar is a week or day we could not fully read; it is never counted as zero.",
+    "A visit is one time someone comes to the site from outside, with robots left out. The site does not identify anyone, so the same person coming back twice counts as two visits: this is how busy the site is, not how many different people came. A striped bar is a week or day we could not fully read; it is never counted as zero.",
   sources:
-    "Counting since 16 Dec. Once there is a whole week, this shows where visits come from: Instagram, WhatsApp, posters, direct.",
+    "The list of where they come from counts arrivals: each time someone lands on the site from outside or opens a tagged link. Direct is a typed address, a bookmark or a printed QR code without a tag, which cannot be told apart. Robots are not filtered there, so those numbers are a guide and will not add up to the visits.",
   likes:
     "Each number is how many times that button was tapped in the last 4 weeks. The longest bar is what people reach for first. Saving a set is the strongest sign of liking it: it takes 100 to 220MB on their phone.",
   night:

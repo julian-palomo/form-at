@@ -35,6 +35,20 @@ export function sampleOverview(now: Date): Overview {
       listensLast: 52,
     },
     visits,
+    // Counting has just started, as on the day the table got its first row.
+    visitSources: {
+      sources: [
+        { label: "Instagram bio", count: 14 },
+        { label: "Direct", count: 11 },
+        { label: "WhatsApp community", count: 6 },
+        { label: "Shared: copied link", count: 4 },
+        { label: "Poster QR", count: 3 },
+        { label: "a-long-referrer-host.example.com", count: 2 },
+        { label: "Other", count: 1 },
+      ],
+      kind: "soFar",
+      sinceDay: now.toISOString().slice(0, 10),
+    },
     push: { today: 17, earlier: 12 },
     topSets: [
       { setId: "sample-1", artist: "hubey", title: "Form:at 002", seconds: 9.4 * HOUR },
