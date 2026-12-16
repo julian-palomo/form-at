@@ -71,11 +71,10 @@ export function SetCard({ set, index, underNight = false }: Props) {
         </div>
       ) : (
         <div className="flex flex-col gap-1">
-          {/* Phone widths (<sm): DJ on row 1, event on row 2 — no date/location
-                row. Truncation-resistant for long names like "Brandon Lee Vear"
-                at iPhone SE 375px, where the combined "{artist} @ {title}" line
-                was getting cut. sm+ keeps the richer single-line + date/location
-                layout. */}
+          {/* Phone widths (<sm): DJ on row 1, night on row 2, date on row 3.
+              One combined "{artist} @ {title}" line would be cut at iPhone SE
+              375px for a long name like "Brandon Lee Vear". sm+ has room for
+              the single line with the date and the city under it. */}
           <p className="text-sm tracking-tight truncate sm:hidden">{set.artist}</p>
           <p className="text-xs tracking-tight truncate sm:hidden">
             @<span className="pl-1">{set.title}</span>
