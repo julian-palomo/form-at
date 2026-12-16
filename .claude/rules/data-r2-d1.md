@@ -16,7 +16,7 @@ paths:
 
 ## Never apply `schema.sql` with `--file` against a database that already exists
 
-It holds **10 `ALTER TABLE`s that are not idempotent** — re-running them fails
+It holds **`ALTER TABLE`s that are not idempotent** — re-running them fails
 with a duplicate-column error. `ADD COLUMN IF NOT EXISTS` is not an option: D1
 rejects it (`near "EXISTS": syntax error … SQLITE_ERROR`), unlike vanilla SQLite
 ≥3.35. `schema.sql` is the reference definition and what a *fresh* database needs

@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { avgSecondsPerPlay, bucketByWeek } from "~/set-stats";
 
@@ -24,5 +26,26 @@ describe("bucketByWeek", () => {
     const buckets = bucketByWeek(daily, 7);
     expect(buckets).toHaveLength(9);
     expect(buckets.at(-1)).toBe(4);
+  });
+});
+
+// createServerFn can't be invoked in a unit test, so this is the check that
+// the validator is the real one; parseSetId's behaviour is in r2Keys.test.ts.
+describe("fetchSetStats", () => {
+  const text = readFileSync(resolve(__dirname, "../../src/set-stats.ts"), "utf8");
+  const usesParseSetId = (t: string) =>
+    /fetchSetStats = createServerFn\([^)]*\)\s*\.inputValidator\(parseSetId\)/.test(t) &&
+    /^import \{ parseSetId \} from "\.\/r2Keys";$/m.test(t);
+
+  it("validates its input with parseSetId from r2Keys", () => {
+    expect(usesParseSetId(text)).toBe(true);
+  });
+
+  it("the check fails on an identity validator", () => {
+    expect(
+      usesParseSetId(
+        text.replace(".inputValidator(parseSetId)", ".inputValidator((id: string) => id)"),
+      ),
+    ).toBe(false);
   });
 });

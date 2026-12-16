@@ -3,7 +3,7 @@ import { BracketLabel, cn } from "@form-at/ui";
 export type DashboardTabId = "growth" | "usage" | "sets";
 
 // Short, single-word labels — the iPhone SE (375px) bracket-nowrap
-// constraint (CLAUDE.md) means these must survive 3-across without
+// constraint (AGENTS.md) means these must survive 3-across without
 // wrapping, unlike the verbose `// install_funnel`-style in-panel headers.
 // `usage` first because it's the landing tab (see dashboard.tsx) — tab order
 // should match which one opens by default.

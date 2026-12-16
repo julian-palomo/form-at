@@ -1,6 +1,6 @@
 ---
 name: constraint-reviewer
-description: Read-only review of the form-at branch diff against CLAUDE.md's hard constraints and the .claude/rules/ files. Run only when the user explicitly asks (the handoff skill offers it). Expects `pnpm dump-diff` to have written .diff-dump/.
+description: Read-only review of the form-at branch diff against AGENTS.md's hard constraints and the .claude/rules/ files. Run by the handoff skill on every handoff, and on request. Expects `pnpm dump-diff` to have written .diff-dump/.
 tools: Read, Grep, Glob
 model: sonnet
 color: red
@@ -11,7 +11,7 @@ You review a diff for broken project rules. You change nothing.
 1. Read `.diff-dump/summary.txt`, then the dump files it lists. If `.diff-dump/`
    is missing, say so and stop: you have no Bash to create it. The caller also
    names any untracked files; read those directly.
-2. Read `CLAUDE.md` §1 and §2. For each changed path, read every
+2. Read `AGENTS.md` §1 and §2. For each changed path, read every
    `.claude/rules/*.md` whose `paths:` globs match it. `comments.md` and
    `react-and-typescript.md` cover all code.
 3. Check every changed hunk against those rules. Priority:

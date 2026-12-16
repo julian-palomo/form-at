@@ -6,7 +6,7 @@ import { useStore } from "~/store";
 import { getAudioCurrentTime } from "~/store/playerSlice";
 import { buildAndroidIntent, isAndroid } from "~/utils/deeplink";
 import { fmtTimestamp } from "~/utils/fmt";
-import type { ShareTarget } from "~/utils/shareTarget";
+import { type ShareTarget, shareUrl } from "~/utils/shareTarget";
 import { applyStoryFlagFromUrl } from "~/utils/storyFlag";
 
 // Each platform's `wa.me` / `t.me` URL is already a Universal Link / App Link
@@ -61,14 +61,13 @@ export function ShareModal() {
   const shareDj = shareTarget.kind === "dj" ? shareTarget : null;
   const isCurrent = shareSet !== null && nowPlaying?.id === shareSet.id;
   const currentTime = isCurrent ? Math.floor(getAudioCurrentTime()) : 0;
-  const { url, title, text } = shareTarget;
-  const urlAt = (t?: number) => (t && t > 0 ? `${url}?t=${t}` : url);
+  const { title, text } = shareTarget;
   const subject = shareSet ? `${shareSet.artist} @ ${shareSet.title}` : title;
   // Native share is the only realistic way to reach Instagram (Story / DM) and
   // other apps installed on the device, since they don't expose web share URLs.
   const hasNativeShare = typeof navigator !== "undefined" && "share" in navigator;
-  const waHref = whatsappHref(text, url);
-  const tgHref = telegramHref(url, text);
+  const waHref = whatsappHref(text, shareUrl(shareTarget, "share-wa"));
+  const tgHref = telegramHref(shareUrl(shareTarget, "share-tg"), text);
   const isWaIntent = waHref.startsWith("intent:");
   const isTgIntent = tgHref.startsWith("intent:");
 
@@ -81,7 +80,7 @@ export function ShareModal() {
 
   const copy = async (t?: number) => {
     try {
-      await navigator.clipboard.writeText(urlAt(t));
+      await navigator.clipboard.writeText(shareUrl(shareTarget, "share-copy", t));
       setToast("link_copied");
       markSent();
     } catch {
@@ -92,7 +91,7 @@ export function ShareModal() {
 
   const shareViaApps = async () => {
     try {
-      await navigator.share({ title, text, url });
+      await navigator.share({ title, text, url: shareUrl(shareTarget, "share-apps") });
       markSent();
     } catch {
       // user cancelled or share failed — fall through silently
@@ -118,7 +117,7 @@ export function ShareModal() {
     if (!shareDj) return;
     let linkCopied = false;
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(shareUrl(shareTarget, "dj-story"));
       linkCopied = true;
     } catch {
       // No clipboard: the sheet names the link to add instead.

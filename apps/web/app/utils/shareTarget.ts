@@ -1,5 +1,6 @@
 import type { DJ } from "@form-at/data/djs";
 import { type Event, getCityForSet, getEvent, getVenueName } from "@form-at/data/events";
+import { type RefTagName, withRef } from "@form-at/data/refTags";
 import type { MusicSet } from "@form-at/data/sets";
 import { fmtEventDay } from "./fmt";
 
@@ -27,6 +28,19 @@ export type ShareTarget =
     }
   | { kind: "event"; url: string; title: string; text: string }
   | { kind: "ticket"; token: string; url: string; title: string; text: string };
+
+/** The tags a link leaving the share modal can carry. */
+type ShareTag = Extract<RefTagName, `share-${string}` | "dj-story">;
+
+/**
+ * The link to hand over for `target`, tagged with how it leaves the app, at
+ * `t` seconds into a set when given. A ticket's link is never tagged: it is
+ * the ticket, sent to the one person who will use it.
+ */
+export function shareUrl(target: ShareTarget, tag: ShareTag, t?: number): string {
+  if (target.kind === "ticket") return target.url;
+  return withRef(t && t > 0 ? `${target.url}?t=${t}` : target.url, tag);
+}
 
 // Built on a tap, so `window` is there; the default keeps callers short.
 const currentOrigin = () => (typeof window !== "undefined" ? window.location.origin : "");

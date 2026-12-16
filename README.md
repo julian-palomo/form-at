@@ -223,7 +223,7 @@ In the installed app on a phone, `[ video_story ]` in the share sheet's `instagr
 
 The pipeline, all in the browser, in `apps/web/app/utils/storyVideo/`:
 
-1. **A byte-range excerpt, not the whole file** (`mp3Excerpt.ts`). All sets are 320kbps CBR, so a timestamp maps exactly to a byte offset; only that slice is fetched and decoded. A VBR (`Xing`) file is refused rather than seeked approximately.
+1. **A byte-range excerpt, not the whole file** (`mp3Excerpt.ts`). All sets are 320kbps CBR, so a timestamp maps exactly to a byte offset; only that slice is fetched and decoded. A VBR (`Xing`) file is refused rather than seeked approximately, and the admin upload form warns when a new set isn't CBR.
 2. **Its own decoded buffer, not the player.** The excerpt plays through Web Audio into a `MediaStreamAudioDestinationNode`. The player's `<audio>` is never touched, which is also why this doesn't need `HTMLMediaElement.captureStream()`, the API Safari lacks.
 3. **Canvas frames** (`renderer.ts`, `spectrum.ts`, `layout.ts`, with helpers in `canvas.ts` shared with the DJ Story image), drawn per animation frame from an `AnalyserNode`.
 4. **MediaRecorder** captures canvas + audio in real time (`recorder.ts`).
@@ -271,6 +271,8 @@ pnpm dev          # web on :5173, admin on :5174
 
 Everything except `check`, `format`, `knip` and `verify` is a thin Turbo wrapper; the `:web`/`:admin` variants just add a `--filter`. For a single workspace's own scripts, use `pnpm -C apps/web <script>`.
 
+**Every commit runs Biome on the staged files.** `pnpm install` installs a [lefthook](https://lefthook.dev) pre-commit hook (`lefthook.yml`) that runs `biome check --write` on the staged `.ts`, `.tsx`, `.js`, `.mjs`, `.cjs`, `.json`, `.jsonc` and `.css` files and stages what it fixed; a lint error Biome can't fix stops the commit. Lefthook sets the unstaged lines of a partly staged file aside while Biome runs. When Biome's fix touches those lines it can't put them back, so it refuses the commit and leaves the staged and unstaged versions as they were: stage that file whole by name, or run `pnpm check` first. Lefthook's message suggests `git add -A`; don't, it stages everything.
+
 **Service-worker behaviour can only be tested against a production build.** The dev server never registers a service worker, because Vite's dev transform doesn't emit `sw.js`. For anything PWA-related — install prompt, offline fallback, offline audio, Range seeking:
 
 ```bash
@@ -302,7 +304,9 @@ The docs in this repo are working engineering artifacts, not decoration. Two are
 | | |
 |---|---|
 | [`docs/IMPROVEMENTS.md`](docs/IMPROVEMENTS.md) | product backlog — a checklist of what's shipped vs. still open, with each claim re-verified against the code rather than trusted |
-| [`CLAUDE.md`](CLAUDE.md) | the working agreement for coding agents — every silent-failure rule in one line, the git workflow, commands |
+| [`AGENTS.md`](AGENTS.md) | the working agreement for coding agents — every silent-failure rule in one line, the git workflow, commands |
+| [`CLAUDE.md`](CLAUDE.md) | one line, `@AGENTS.md`, so Claude Code loads the same working agreement |
+| [`GLOSSARY.md`](GLOSSARY.md) | one word per concept of the app, the label the app shows for it, and the words to avoid |
 | [`.claude/`](.claude/README.md) | the agent setup behind it — path-scoped rules with each rule's full reasoning, skills, review subagents, hooks; its README is a guide |
 | [`apps/web/README.md`](apps/web/README.md) | the public site — layout, the production-build-only service worker, and what breaks quietly |
 | [`apps/admin/README.md`](apps/admin/README.md) | the dashboard — layout, the two security controls that look redundant, the `null`-not-`0` rule |

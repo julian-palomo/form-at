@@ -14,7 +14,7 @@
 // — so this costs milliseconds and changes no pixel or sample.
 //
 // mediabunny is imported only from here, and this only from recorder.ts, so
-// it ships in StoryVideoFlow's lazy chunk (CLAUDE.md §1's lazy rule).
+// it ships in StoryVideoFlow's lazy chunk (AGENTS.md §1's lazy rule).
 
 import {
   BlobSource,

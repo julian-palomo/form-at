@@ -3,6 +3,7 @@
 // here — the catalogue's canonical exports (MusicSet, sets, getSet, AUDIO_HOST)
 // are imported from `@form-at/data/sets` directly, never re-exported through
 // this file.
+import { parseSetId } from "@form-at/data/r2Keys";
 import {
   type MusicSet,
   fetchDeletedSetIds,
@@ -90,7 +91,7 @@ export const fetchAllSetsLive = createServerFn({ method: "GET" }).handler(({ con
 );
 
 export const fetchSetForDetailPage = createServerFn({ method: "GET" })
-  .inputValidator((id: string) => id)
+  .inputValidator(parseSetId)
   .handler(({ data: id, context }) => getSetByIdWithFallback(getDb(context), id));
 
 // Existence + duration lookup backing `isKnownSetId` below and

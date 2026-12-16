@@ -1,3 +1,5 @@
+import { withRef } from "@form-at/data/refTags";
+
 // The create → record → share flow as a pure state machine, so its rules are
 // testable without a browser: which transitions exist, and which analytics
 // event each one emits. An action that doesn't apply to the current phase
@@ -83,7 +85,7 @@ export function transition(state: CreateState, action: CreateAction): Transition
  * bar, so a link copied from there doesn't carry it on.
  */
 export function storyLinkUrl(origin: string, setId: string, startSeconds: number): string {
-  return `${origin}/sets/${setId}?t=${Math.floor(startSeconds)}&ref=story`;
+  return withRef(`${origin}/sets/${setId}?t=${Math.floor(startSeconds)}`, "story");
 }
 
 export function storyFileName(setId: string, startSeconds: number): string {

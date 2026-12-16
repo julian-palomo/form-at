@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { parseSetId } from "./r2Keys";
 
 export type SetStats = {
   playCount: number;
@@ -59,7 +60,7 @@ export function bucketByWeek(daily: number[], bucketDays: number): number[] {
 }
 
 export const fetchSetStats = createServerFn({ method: "GET" })
-  .inputValidator((setId: string) => setId)
+  .inputValidator(parseSetId)
   .handler(async ({ data: setId, context }) => {
     try {
       const cf = (context as unknown as Record<string, unknown>).cloudflare as

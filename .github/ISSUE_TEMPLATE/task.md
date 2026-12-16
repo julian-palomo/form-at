@@ -8,7 +8,7 @@ assignees: julian-palomo
 <!--
 The issue is the spec: the agent that implements it reads nothing else about
 what to build. Fill in every section; write "None" instead of deleting one.
-CLAUDE.md section 2 and the implement-issue skill say how an issue is worked on.
+AGENTS.md section 2 and the implement-issue skill say how an issue is worked on.
 The issue is public: nothing private in it.
 -->
 

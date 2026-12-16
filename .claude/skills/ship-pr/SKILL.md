@@ -23,8 +23,9 @@ git status --porcelain --untracked-files=all
   rewrites no history.
 - Visual work (anything a user sees) → the renders must have been approved in
   this conversation (`/visual-review`). If not, stop and ask.
-- Uncommitted task files → stage them by name and commit (see `/handoff`);
-  unrelated files stay as they are and are mentioned in the report.
+- Uncommitted task files → run `/handoff` for them, so they are checked and
+  reviewed before the push; unrelated files stay as they are and are mentioned
+  in the report.
 - No issue number for `Closes #N` → ask for it. Work that started from an
   issue closes it from the PR body; work without one says so in the body.
 
@@ -60,7 +61,7 @@ gh pr checks <number> --watch
 `--watch` replaces any `timeout`-based wait (macOS has no `timeout`). Report
 `e2e-story-video (macOS)` first, then the rest. A failure: fetch the log
 (`gh run view <run-id> --log-failed`), say what failed, and fix it on the same
-branch with a new commit.
+branch with a new commit, through `/handoff` so the fix is reviewed.
 
 ## 5. Hand over
 

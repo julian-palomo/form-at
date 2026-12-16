@@ -88,10 +88,65 @@ Sub-directory docs: [`scripts/`](scripts/README.md) for every build and ops
 script, [`tests/`](tests/README.md) for test conventions,
 [`images-source/`](images-source/README.md) for the image pipeline.
 
+## Tagged links
+
+To see where visitors come from, share links with a tag: add `?ref=<tag>` to
+any page's address, or `&ref=<tag>` when it already has a `?`.
+
+```
+https://formatglasgow.com/?ref=ig-bio
+https://formatglasgow.com/sets/set-003-iona-violet?ref=wa-community
+```
+
+A tag is letters, digits, `-` and `_`, up to 32 characters, stored in
+lowercase; any other value is ignored. One tag per place a link is posted
+keeps the answers readable. The official tags, each with the place it is
+for, are one list: `REF_TAGS` in `packages/data/src/refTags.ts`. Use a tag
+from it, and add a new place there first.
+
+The list marks who puts each tag on a link. The ones marked `hand` are typed
+by whoever posts the link (`ig-bio`, `wa-community`, `qr-poster`, ...). The
+ones marked `app` are added by the code that builds the link, through
+`withRef` (defined in `packages/data/src/refTags.ts`), and nobody types them:
+
+| Tag | Added to |
+|---|---|
+| `share-copy`, `share-apps`, `share-wa`, `share-tg` | The link each button of the share modal hands over, for a set, a DJ and an event (`shareUrl` in `app/utils/shareTarget.ts`) |
+| `dj-story` | The DJ page link copied for a DJ Story's link sticker |
+| `story` | The set link copied for a Story video's link sticker |
+| `email` | The site link in the ticket email's signature |
+| `calendar` | The event link inside a downloaded calendar file |
+| `push` | The link a push opens, when it leads to the site (added by admin, `apps/admin/app/utils/pushUrl.ts`) |
+
+A link that already has a `ref` keeps it. A ticket's own link is never
+tagged.
+
+Each new arrival writes one row to `visit_sources` (see `schema.sql`),
+except a direct arrival in the installed app: the
+tag, the host of the site that linked here, and which part of the site it
+landed on, with the hour it arrived. No cookie and no id for the person or
+device. A reload, the back button and moving around inside the site write
+nothing.
+
+An arrival with no tag and no linking site is a **direct arrival**: both are
+empty in its row. A typed address, a bookmark, a printed QR code without a
+tag and an app that hides where the link was all look the same, so the group
+is a ceiling for any one of them, never a count; the landing narrows it (a QR
+code that points at the site's address lands on `home`). Opening the
+installed app with no tag and no linking site writes no row; it is counted
+as `app_launch` instead. A tagged or linked arrival in the app is still
+recorded. Two more things can land in the group. Not checked against a real
+payment: whether the return from Stripe Checkout carries a referrer; if it
+doesn't, each return is a direct arrival that lands on `tickets`. And a
+ticket's page sends no referrer, so a full page load that starts from one
+looks direct too.
+Code: `app/utils/visitSource.ts`, `app/components/VisitSourceTracker.tsx`,
+`app/routes/api/visit-source.ts`.
+
 ## Things that break quietly
 
 These have each cost a debugging session; the full list is in
-[`CLAUDE.md`](../../CLAUDE.md) §1, and the reasoning for each in the
+[`AGENTS.md`](../../AGENTS.md) §1, and the reasoning for each in the
 [`.claude/rules/`](../../.claude/rules/) file it names.
 
 - **Never add `self.skipWaiting()` to `app/sw.ts`.** It prunes the previous

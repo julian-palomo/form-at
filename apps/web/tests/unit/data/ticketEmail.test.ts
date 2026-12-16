@@ -40,12 +40,23 @@ describe("ticketEmailContent", () => {
     const { text, html } = ticketEmailContent(EMAIL);
     expect(html).toContain('src="https://formatglasgow.com/email/wordmark.png"');
     expect(html).toContain('alt="Form:at"');
-    expect(html).toContain('href="https://formatglasgow.com"');
+    expect(html).toContain('href="https://formatglasgow.com/?ref=email"');
+    expect(html).toContain(">formatglasgow.com</a>");
     expect(html).toContain('href="https://www.instagram.com/form.at_glasgow/"');
     expect(html).toContain("reply to this email");
     expect(text).toContain("Form:at — Glasgow");
-    expect(text).toContain("https://formatglasgow.com");
+    expect(text.split("\n")).toContain("https://formatglasgow.com/?ref=email");
     expect(text).toContain("@form.at_glasgow");
+  });
+
+  it("never tags a ticket's own link", () => {
+    const { text, html } = ticketEmailContent(EMAIL);
+    for (const t of EMAIL.tickets) {
+      expect(text).toContain(`: ${t.url}\n`);
+      expect(html).toContain(`href="${t.url}"`);
+    }
+    expect(text.match(/[?&]ref=/g)).toHaveLength(1);
+    expect(html.match(/[?&]ref=/g)).toHaveLength(1);
   });
 
   it("trims the name Stripe gave, and greets plainly without one", () => {

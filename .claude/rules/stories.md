@@ -33,7 +33,7 @@ precisely so ShareModal doesn't import `recorder.ts`.
 - **Entry and gate:** `apps/web/app/components/story/StoryEntry.tsx`, `StoryInstallGate.tsx`.
 - **Flow:** `StoryFlowHost.tsx` (lazy), `StoryVideoFlow.tsx` (picker + create), `StoryCreateScreens.tsx`.
 - **Logic:** `app/utils/storyVideo/`:
-  - `mp3Excerpt`: byte-range excerpt, CBR only.
+  - `mp3Excerpt`: byte-range excerpt, CBR only. Its first-frame reading (frame header, ID3 tag, `Info`/`Xing` tag) is `packages/data/src/mp3Header.ts`, shared with the admin upload form's CBR warning.
   - `excerptWindow`: picker arithmetic, incl. `finePeaksStrip`. The zoomed strip draws from the set's `peaks-fine.bin` when it has one and from the decoded slice otherwise; fetched bare and never saved offline.
   - `renderer`/`spectrum`/`layout`: the frame. `layout` also places the background artwork so its colon sits behind the card.
   - `canvas`: canvas, image and font helpers shared with the DJ Story image, including `drawWordmark`. It may import only `layout`, which holds the shared `WORDMARK` and `SITE`.
@@ -51,7 +51,7 @@ precisely so ShareModal doesn't import `recorder.ts`.
 
 ## DJ Story image
 
-- **Entry:** the share modal's `instagram:` section on a DJ page (`components/ShareModal.tsx`, `[ image_story ]`, first in the modal; the DJ share target carries the DJ and their next night). It copies the page link in the tap and calls the store's `openDjStory`.
+- **Entry:** the share modal's `instagram:` section on a DJ page (`components/ShareModal.tsx`, `[ image_story ]`, first in the modal; the DJ share target carries the DJ and their next night). It copies the DJ page link, tagged `?ref=dj-story` through `shareUrl` (`utils/shareTarget.ts`), in the tap and calls the store's `openDjStory`.
 - **Host and sheet:** `apps/web/app/components/djStory/DjStoryHost.tsx` (mounted at the root, lazy-loads the sheet), `DjStorySheet.tsx` (canvas preview, treatment chips, share / download).
 - **Renderer:** `app/utils/djStory/renderDjStory.ts`:
   - Layout `DJ_STORY`: the shared wordmark, a card across the content width, then name, line and site as one block, all inside `SAFE_ZONE`.

@@ -66,7 +66,7 @@ export const Route = createFileRoute("/dashboard")({
 // Reuses the app's established terminal/gold design system (PageTitle) and
 // owns tab-selection + the per-set-picker state; each tab's own content
 // lives in GrowthTab/UsageTab/SetsTab (~/components/) — this file exceeded
-// CLAUDE.md's ~150-line extraction threshold once, splitting it out.
+// AGENTS.md's ~150-line extraction threshold once, splitting it out.
 function AdminDashboard() {
   const { stats, setsPageData, edgeTraffic, rumVisits, rumHistory } = Route.useLoaderData();
   // `usage` is the landing tab — the headline totals answer "how is it doing?"

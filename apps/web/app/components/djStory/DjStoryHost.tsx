@@ -4,7 +4,7 @@ import { useStore } from "~/store";
 
 // The sheet, and the canvas renderer only it imports, are their own lazy
 // chunk: this host is mounted at the root, so a static import would put them
-// in every visitor's main bundle (CLAUDE.md §1's lazy rule). A failed load (a
+// in every visitor's main bundle (AGENTS.md §1's lazy rule). A failed load (a
 // deploy since the page loaded) shows nothing instead of reaching the root
 // error boundary, as StoryFlowHost's does.
 const SheetUnavailable = (_: DjStorySheetProps) => null;

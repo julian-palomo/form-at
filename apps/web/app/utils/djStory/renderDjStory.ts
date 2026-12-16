@@ -4,7 +4,7 @@
 // still, so no audio and no recording.
 //
 // Its own lazy chunk: only DjStorySheet imports it, and DjStorySheet is
-// lazy (DjStoryHost). Never import it from always-loaded code (CLAUDE.md
+// lazy (DjStoryHost). Never import it from always-loaded code (AGENTS.md
 // §1's lazy rule). It shares storyVideo/layout.ts and storyVideo/canvas.ts
 // with the set Story's renderer, and nothing else.
 
