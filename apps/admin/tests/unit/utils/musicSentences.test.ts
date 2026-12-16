@@ -168,7 +168,7 @@ describe("whenSentence", () => {
         ],
       ),
     );
-    expect(text(parts)).toBe("Most listens start on Sunday, and around 9pm.");
+    expect(text(parts)).toBe("Listens start most often on Sunday, and around 9pm.");
     expect(strongs(parts)).toEqual(["Sunday", "9pm"]);
   });
 
@@ -185,7 +185,9 @@ describe("whenSentence", () => {
         ],
       ),
     );
-    expect(text(parts)).toBe("Most listens start on Saturday and Sunday, and around 9pm and 10pm.");
+    expect(text(parts)).toBe(
+      "Listens start most often on Saturday and Sunday, and around 9pm and 10pm.",
+    );
   });
 
   it("names no day or hour when more than two tie", () => {
@@ -204,16 +206,16 @@ describe("whenSentence", () => {
       ),
     );
     expect(text(parts)).toBe(
-      "Most listens start on no day in particular, and at no hour in particular.",
+      "Listens start on no day in particular, and at no hour in particular.",
     );
   });
 
   it("says midnight and noon in words", () => {
     expect(text(whenSentence(times([[SUN, 20]], [[0, 20]])))).toBe(
-      "Most listens start on Sunday, and around midnight.",
+      "Listens start most often on Sunday, and around midnight.",
     );
     expect(text(whenSentence(times([[SUN, 20]], [[12, 20]])))).toBe(
-      "Most listens start on Sunday, and around noon.",
+      "Listens start most often on Sunday, and around noon.",
     );
     expect(text(whenSentence(times([[SUN, 20]], [[1, 20]])))).toContain("around 1am");
     expect(text(whenSentence(times([[SUN, 20]], [[23, 20]])))).toContain("around 11pm");

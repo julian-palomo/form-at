@@ -122,10 +122,10 @@ export function whenSentence(times: ListeningTimes | null): Part[] {
       plain(" so far."),
     ];
   }
-  const days = named(tops(times.byWeekday), (day) => WEEKDAY_NAMES[day] ?? "", "on ");
+  const days = named(tops(times.byWeekday), (day) => WEEKDAY_NAMES[day] ?? "", "most often on ");
   const hours = named(tops(times.byHour), hourName, "around ");
   return [
-    plain("Most listens start "),
+    plain("Listens start "),
     ...(days.length > 0 ? days : [plain("on no day in particular")]),
     plain(", and "),
     ...(hours.length > 0 ? hours : [plain("at no hour in particular")]),

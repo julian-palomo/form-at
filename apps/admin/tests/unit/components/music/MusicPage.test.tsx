@@ -106,7 +106,7 @@ describe("MusicPage", () => {
     expect(hours).toHaveLength(24);
     expect(days[6]?.getAttribute("aria-label")).toBe("Sunday: 22 listens");
     expect(hours[21]?.getAttribute("aria-label")).toBe("21:00 to 21:59: 9 listens");
-    expect(sentences()).toContain("Most listens start on Sunday, and around 9pm.");
+    expect(sentences()).toContain("Listens start most often on Sunday, and around 9pm.");
     const sunday = days[6];
     if (!sunday) throw new Error("no bar for Sunday");
     await userEvent.hover(sunday);

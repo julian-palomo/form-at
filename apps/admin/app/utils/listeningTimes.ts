@@ -1,11 +1,12 @@
 const HOUR_MS = 3_600_000;
-const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-
-// Built once: the day of the week and the hour, 0 to 23, in Glasgow.
+// Built once: the date and the hour, 0 to 23, in Glasgow, as numbers only, so
+// nothing rests on how a runtime spells a day's name.
 const GLASGOW = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Europe/London",
-  weekday: "short",
-  hour: "2-digit",
+  year: "numeric",
+  month: "numeric",
+  day: "numeric",
+  hour: "numeric",
   hourCycle: "h23",
 });
 
@@ -30,9 +31,12 @@ export function toListeningTimes(rows: { hour: number; n: number }[]): Listening
   let listens = 0;
   for (const row of rows) {
     const parts = GLASGOW.formatToParts(new Date(row.hour * HOUR_MS));
-    const weekday = WEEKDAYS.indexOf(parts.find((part) => part.type === "weekday")?.value ?? "");
-    const hour = Number(parts.find((part) => part.type === "hour")?.value);
-    if (weekday === -1 || !(hour >= 0 && hour <= 23)) {
+    const part = (type: string) => Number(parts.find((found) => found.type === type)?.value);
+    const hour = part("hour");
+    // Monday first: getUTCDay counts from Sunday.
+    const weekday =
+      (new Date(Date.UTC(part("year"), part("month") - 1, part("day"))).getUTCDay() + 6) % 7;
+    if (Number.isNaN(weekday) || !(hour >= 0 && hour <= 23)) {
       throw new Error("a listen's hour could not be read in Glasgow time");
     }
     byWeekday[weekday] = (byWeekday[weekday] ?? 0) + row.n;
