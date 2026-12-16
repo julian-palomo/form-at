@@ -2,7 +2,7 @@
 
 The internal dashboard — `admin.formatglasgow.com`. Analytics the collective can
 actually read, plus set upload, set restore, push sending, and for ticketed
-nights the sales list and the door, and a page that builds a tagged link and
+nights the Nights page (how a night sold and went, and its orders) and the door, and a page that builds a tagged link and
 its QR code for a place to post (`/links`).
 
 A **separate** Cloudflare Pages project rather than a route inside the public
@@ -22,7 +22,8 @@ No Cloudflare credentials needed locally — with no Cloudflare env (so no D1 bi
 Overview renders `app/data/sample-overview.ts`, Music `app/data/sample-music.ts`, People `app/data/sample-people.ts` (and `app/data/sample-stats.ts` for its earlier charts) and Push `app/data/sample-push.ts`, each with a
 `sample data` marker, so a wrong number can't be mistaken for a real one. `/door`
 does the same with made-up buyers and door sales from `app/data/door.ts`, and
-`/tickets` with made-up orders and tiers from `app/data/sales.ts`.
+`/tickets` with two made-up nights: Form:at 004 with its sale open, from
+`app/data/sales.ts`, and a past Form:at 003 from `app/data/sample-nights.ts`.
 
 ## Layout
 
@@ -34,7 +35,7 @@ does the same with made-up buyers and door sales from `app/data/door.ts`, and
 | `app/routes/notifications.tsx` | Push: how many devices a push reaches, then "Do pushes bring people back?" (`components/push/PushResults.tsx`), then the send form. For each of the ten most recent pushes: its push opens (arrivals tagged `push` in the 48 whole hours from the hour it was sent, or up to the hour of the next push that carries the tag) against the devices it reached, and the listens started after it against the same length of time before. A push whose link stores no such arrival says why instead of showing a number (`utils/pushWindow.ts`, `utils/pushSentences.ts`); `data/push-opens.ts` reads it, and with no D1 outside Cloudflare the page shows sample results |
 | `app/routes/people.tsx` | People (`components/people/PeoplePage.tsx`): three questions on the Overview's period. Is the app being installed (visits, install offers, not-nows and installs of the last four weeks, as counts of times that are not steps of one path); do people who install turn on push (times asked, yes, not now, and the devices that get a push today against 28 days ago; a percentage only from 10 asks); do they come back (opens of the installed app, by week or by day). `data/people.ts` reads it, each block on its own (`null`, never `0`, when a read fails); sentences and notes are in `utils/peopleSentences.ts`. Below, behind a fold closed on load, the earlier dashboard's three tabs (usage, growth, sets) as they were (`components/people/EarlierCharts.tsx`, tab content in `components/*Tab.tsx`); their data loads with the page |
 | `app/routes/door.tsx` | the door, built for a phone (below `sm` it sits in the bottom bar with Overview, Music and Nights): inside against the venue capacity, room left, `+1 cash` / `+1 card` / `−1` for people paying at the door, the door price and the cash expected in the box; then the paid online tickets, search by name or email, one-tap check-in, a refresh button and a CSV download; a `scan` strip fixed above the phone's bottom bar (at the bottom edge when there is none), right of the sidebar, opens the QR scanner over the page (with a `barcode` column, the signed token, so RA Scan can import it as a fallback). Counter in `components/DoorSales.tsx` (queries in `data/door-sales.ts`), list and search in `components/DoorList.tsx`, the block tap buttons in `components/BlockButton.tsx`, the scanner in `components/DoorScanner.tsx` (lazy; camera and jsQR decoding in `utils/useQrCamera.ts`), the loader in `data/door.ts` |
-| `app/routes/tickets.tsx` | the sales list: tickets sold, left online and gross, each tier against its cap with what open checkouts hold, then every order newest first (pending ones muted, "holding until HH:MM" or "lapsed"). All counts are tickets, not orders. Totals in `components/SalesTotals.tsx`, orders in `components/OrdersList.tsx`, the loader and `salesTotals` in `data/sales.ts` |
+| `app/routes/tickets.tsx` | Nights (`components/nights/`): one night at a time, picked from the nights that have tiers in D1 (`?night=<event id>`; the newest by default, and for an id with no tiers). A past night: who came in (tickets sold, scanned, paid at the door, never scanned); the money online per tier and at the door by cash and card, before fees; tickets paid for each day with a mark on the first day of each later tier; people let in each half hour, scans and door sales together, within the night's own hours (`nightWindow`); and how many buyers had bought for an earlier night, counted by email and shown only as numbers. A night to come shows its sale in place of who came in (each tier against its cap with what open checkouts hold) and has no half hours. No share or busiest moment is named under 20. Then every order newest first behind a fold closed on load (`components/OrdersList.tsx`; pending ones muted, "holding until HH:MM" or "lapsed"). All counts are tickets, not orders. The loader in `data/sales.ts` verifies the Access identity and reads each block on its own (`null`, never `0`, when a read fails) through `data/nights.ts`; days and half hours are counted on the server in Glasgow time (`utils/nightTimes.ts`), which night in `utils/nights.ts`, sentences and notes in `utils/nightSentences.ts` |
 | `app/routes/links.tsx` | the tagged link for a page of the site and the place it will be posted, with a copy button and its QR code to download as SVG or PNG (`components/LinkBuilder.tsx`). Built from `REF_TAGS` and the catalogue in `packages/data` by `utils/taggedLink.ts`; no loader, nothing read from D1 and nothing stored. `uqr` draws the QR and stays in this route's chunk |
 | `app/routes/api/` | the seven mutating endpoints — upload, presign, restore, send-push, `tickets/check-in` (by `ticketId` from a tap, or by the signed `token` from a scan, whose signature is checked before any D1 access), `tickets/door-sales` (`+1` and `−1`), `tickets/door-price` — and `tickets/door-csv` |
 | `app/data/` | aggregate D1 queries, Cloudflare Analytics reads, the RUM archive reader |
@@ -56,7 +57,7 @@ makes the dashboard public.
 the edge, not individual endpoint calls, so each writer verifies the Access
 identity server-side. All seven do. There is deliberately no dev-mode bypass, and
 only the read-only aggregate queries may skip it. The door list's loader, its
-CSV and the sales list's loader aren't aggregates (every buyer's name and
+CSV and the Nights page's loader aren't aggregates (every buyer's name and
 email), so they verify it too, through `utils/accessIdentity.ts`.
 
 ## Admins and door-only people

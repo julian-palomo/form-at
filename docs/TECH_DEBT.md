@@ -1070,7 +1070,7 @@ queues it on the phone, so it is lost unless someone taps again. Sales recorded
 while trying the page before the night are real rows: clear them with
 `DELETE FROM door_sales WHERE event_id = '<the night's event id>'` before that night's doors open.
 
-The sales list (`apps/admin/app/routes/tickets.tsx`) has no CSV download. Its
+The Nights page's order list (`apps/admin/app/routes/tickets.tsx`) has no CSV download. Its
 rows need the same cell escaping as the door CSV
 (`routes/api/tickets/door-csv.ts`'s `csvCell`: formula defusing, RFC 4180
 quoting), and there must be one implementation of it, not two: the first

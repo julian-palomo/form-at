@@ -16,6 +16,18 @@ vi.mock("~/utils/verifyAccessJwt", async (importOriginal) => ({
 }));
 
 const NOW = 1_800_000_000_000;
+/** What a request that may not read the page gets: no night, no count, no order. */
+const NOTHING = {
+  nights: [],
+  night: null,
+  went: null,
+  tiers: null,
+  money: null,
+  soldDays: null,
+  cameIn: null,
+  repeat: null,
+  orders: null,
+};
 const MINUTE = 60_000;
 const HOLD = 35 * MINUTE;
 
@@ -79,7 +91,7 @@ beforeEach(async () => {
 
 describe("salesTotals on a seeded database", () => {
   it("counts tickets, not orders, and grosses only paid orders", async () => {
-    const { orders, tiers } = await readSales(request(), env, NOW);
+    const { orders, tiers } = await readSales(request(), env, NOW, undefined);
 
     expect(tiers?.map((t) => ({ name: t.name, paid: t.paid, held: t.held, left: t.left }))).toEqual(
       [
@@ -97,7 +109,7 @@ describe("salesTotals on a seeded database", () => {
   });
 
   it("lists every order newest first, one row per order", async () => {
-    const { orders } = await readSales(request(), env, NOW);
+    const { orders } = await readSales(request(), env, NOW, undefined);
     expect(orders?.map((o) => [o.orderId, o.status, o.quantity, o.ticketsIn])).toEqual([
       ["o2", "pending", 2, 0],
       ["o3", "refunded", 1, 0],
@@ -111,10 +123,67 @@ describe("salesTotals on a seeded database", () => {
   });
 });
 
+describe("readSales and the night", () => {
+  // Form:at 004 was on 5 Dec 2026 and NOW is in January 2027: a past night.
+  it("shows the newest night that has tiers when none is asked for", async () => {
+    const read = await readSales(request(), env, NOW, undefined);
+    expect(read.nights.map((night) => night.id)).toEqual(["format-004"]);
+    expect(read.night).toMatchObject({ id: "format-004", label: "004 · 5 Dec", isPast: true });
+  });
+
+  it("falls back to the default night for one that has no tiers", async () => {
+    const read = await readSales(request(), env, NOW, "format-999");
+    expect(read.night?.id).toBe("format-004");
+  });
+
+  it("reads the night asked for, and only its orders", async () => {
+    db.raw
+      .prepare(
+        "INSERT INTO ticket_tiers (id, event_id, name, price_pence, cap, sort_order) VALUES ('format-003-early', 'format-003', 'early', 700, 50, 1)",
+      )
+      .run();
+    await buy("format-003-early", "old1", 2, NOW - 200 * 24 * 60 * MINUTE);
+    const read = await readSales(request(), env, NOW, "format-003");
+    expect(read.nights.map((night) => night.id)).toEqual(["format-004", "format-003"]);
+    expect(read.night?.id).toBe("format-003");
+    expect(read.orders?.map((order) => order.orderId)).toEqual(["old1"]);
+    expect(read.money?.onlinePence).toBe(1400);
+    expect(read.repeat).toEqual({ kind: "first" });
+  });
+
+  it("answers each question of a past night", async () => {
+    const read = await readSales(request(), env, NOW, undefined);
+    expect(read.went).toMatchObject({ paid: 3, checkedIn: 1, door: { cash: 0, card: 0 } });
+    expect(read.money?.onlinePence).toBe(2400);
+    expect(read.soldDays?.tickets).toBe(3);
+    // The one scan is in January, weeks after the night: not someone coming in.
+    expect(read.cameIn).toEqual({ slots: [], people: 0 });
+    expect(read.repeat).toEqual({ kind: "first" });
+  });
+
+  it("reads no door hours for a night still to come", async () => {
+    const before = Date.UTC(2026, 10, 14);
+    const read = await readSales(request(), env, before, undefined);
+    expect(read.night?.isPast).toBe(false);
+    expect(read.went).toBeNull();
+    expect(read.cameIn).toBeNull();
+    expect(read.tiers).not.toBeNull();
+  });
+
+  it("keeps the other blocks when one read fails", async () => {
+    db.raw.exec("DROP TABLE door_sales");
+    const read = await readSales(request(), env, NOW, undefined);
+    expect(read.money).toBeNull();
+    expect(read.cameIn).toBeNull();
+    expect(read.soldDays?.tickets).toBe(3);
+    expect(read.orders).toHaveLength(4);
+  });
+});
+
 describe("readSales", () => {
   it("reads nothing without an Access JWT", async () => {
     const prepare = vi.spyOn(db, "prepare");
-    expect(await readSales(request(null), env, NOW)).toEqual({ orders: null, tiers: null });
+    expect(await readSales(request(null), env, NOW, undefined)).toEqual(NOTHING);
     expect(verifyAccessJwt).not.toHaveBeenCalled();
     expect(prepare).not.toHaveBeenCalled();
   });
@@ -122,12 +191,12 @@ describe("readSales", () => {
   it("reads nothing for a door-only identity", async () => {
     vi.mocked(verifyAccessJwt).mockResolvedValue({ email: "friend@example.com" });
     const prepare = vi.spyOn(db, "prepare");
-    expect(await readSales(request(), env, NOW)).toEqual({ orders: null, tiers: null });
+    expect(await readSales(request(), env, NOW, undefined)).toEqual(NOTHING);
     expect(prepare).not.toHaveBeenCalled();
   });
 
   it("reads nothing when the JWT doesn't verify", async () => {
     vi.mocked(verifyAccessJwt).mockResolvedValue(null);
-    expect(await readSales(request(), env, NOW)).toEqual({ orders: null, tiers: null });
+    expect(await readSales(request(), env, NOW, undefined)).toEqual(NOTHING);
   });
 });

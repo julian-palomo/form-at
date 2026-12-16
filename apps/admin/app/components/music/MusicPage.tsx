@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { SetsList } from "~/components/SetsList";
 import { UploadSetForm } from "~/components/UploadSetForm";
+import { type CountBar, CountBars } from "~/components/overview/CountBars";
 import { type Granularity, GranularitySwitch } from "~/components/overview/GranularitySwitch";
 import { PeriodBars } from "~/components/overview/PeriodBars";
 import { Caption, QuestionBlock, Unavailable } from "~/components/overview/QuestionBlock";
@@ -17,10 +18,10 @@ import {
 } from "~/utils/musicSentences";
 import { fmtDay, fmtHours } from "~/utils/overviewSentences";
 import { halves } from "~/utils/period";
-import { type CountBar, CountBars } from "./CountBars";
 import { LeavingCurve } from "./LeavingCurve";
 import { SetRows } from "./SetRows";
 
+const LISTENS = ["listen", "listens"] as const;
 const twoDigits = (hour: number) => String(hour).padStart(2, "0");
 
 const toDayBars = (byWeekday: number[]): CountBar[] =>
@@ -158,11 +159,11 @@ function Questions({ music }: { music: Music }) {
           <div className="mt-4 grid min-w-0 gap-6 lg:grid-cols-[1fr_2fr]">
             <div className="min-w-0">
               <Caption>By day of the week · Glasgow time · last 8 weeks</Caption>
-              <CountBars label="Listens by day of the week" bars={dayBars} />
+              <CountBars label="Listens by day of the week" bars={dayBars} unit={LISTENS} />
             </div>
             <div className="min-w-0">
               <Caption>By hour of the day · Glasgow time · last 8 weeks</Caption>
-              <CountBars label="Listens by hour of the day" bars={hourBars} />
+              <CountBars label="Listens by hour of the day" bars={hourBars} unit={LISTENS} />
             </div>
           </div>
         )}
