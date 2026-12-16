@@ -57,14 +57,19 @@ export function setsSentence(rows: SetRow[] | null): Part[] {
   ];
 }
 
-const NOT_A_COUNTRY = new Set(["Elsewhere", "Unknown"]);
+const NOT_A_COUNTRY = new Set(["Elsewhere", "Unknown", "Tor network"]);
 
 export function countriesSentence(countries: CountryShare[] | null): Part[] {
   if (!countries) return [plain("The countries couldn't be read just now.")];
   if (countries.length === 0) return [plain("Nothing was listened to in the last 4 weeks.")];
   const [first, second] = countries.filter((country) => !NOT_A_COUNTRY.has(country.label));
   if (!first) return [plain("Where the listening comes from isn't known.")];
-  if (!second) return [plain("All the listening is from "), strong(first.label), plain(".")];
+  if (!second) {
+    // With listening that has no country beside it, "all" would claim too much.
+    const lead =
+      countries.length > 1 ? "The listening we can place is from " : "All the listening is from ";
+    return [plain(lead), strong(first.label), plain(".")];
+  }
   return [
     plain("Most listening is from "),
     strong(first.label),

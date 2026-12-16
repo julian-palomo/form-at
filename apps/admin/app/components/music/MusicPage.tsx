@@ -29,8 +29,8 @@ function LeavingCurves({ curves }: { curves: SetCurve[] | null }) {
     <>
       {drawn.length === 0 && (
         <Unavailable>
-          Counting since 15 Dec. A set's chart appears here once {LEAVING_CURVE_MIN_LISTENS} of its
-          listens are counted.
+          Where a listen ends is stored since 15 Dec. A set's chart appears here once{" "}
+          {LEAVING_CURVE_MIN_LISTENS} of its listens are counted.
         </Unavailable>
       )}
       {drawn.length > 0 && (

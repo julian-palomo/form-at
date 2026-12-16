@@ -117,6 +117,17 @@ describe("countriesSentence", () => {
     );
   });
 
+  it("never names the Tor network as a country", () => {
+    expect(
+      text(
+        countriesSentence([
+          { label: "Tor network", seconds: 900 },
+          { label: "Spain", seconds: 100 },
+        ]),
+      ),
+    ).toBe("The listening we can place is from Spain.");
+  });
+
   it("says nothing was listened to", () => {
     expect(text(countriesSentence([]))).toBe("Nothing was listened to in the last 4 weeks.");
   });

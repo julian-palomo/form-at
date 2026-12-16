@@ -18,7 +18,7 @@ pnpm -C apps/admin test:e2e
 pnpm -C apps/admin diagnose-visits   # why is the visits card empty?
 ```
 
-No Cloudflare credentials needed locally — with no D1 binding present the
+No Cloudflare credentials needed locally — with no Cloudflare env (so no D1 binding) the
 Overview renders `app/data/sample-overview.ts`, Music `app/data/sample-music.ts` and People `app/data/sample-stats.ts`, each with a
 `sample data` marker, so a wrong number can't be mistaken for a real one. `/door`
 does the same with made-up buyers and door sales from `app/data/door.ts`, and
