@@ -72,10 +72,12 @@ test.describe("visit source", () => {
     await expect(page).not.toHaveURL(/ref=/);
   });
 
-  test("a direct visit records nothing", async ({ page }) => {
+  test("a direct arrival records one row with no tag and no host", async ({ page }) => {
     await recordBeacons(page);
-    await gotoAndHydrate(page, "/sets");
-    await page.waitForTimeout(500);
-    expect(await visitSources(page)).toEqual([]);
+    await gotoAndHydrate(page, "/");
+
+    await expect
+      .poll(() => visitSources(page))
+      .toEqual([{ ref: null, referrerHost: null, landing: "home" }]);
   });
 });

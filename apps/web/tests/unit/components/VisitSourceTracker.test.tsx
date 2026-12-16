@@ -19,6 +19,18 @@ function stubPageLoad(opts: { url: string; referrer?: string; navigationType?: s
   );
 }
 
+function stubStandalone() {
+  vi.spyOn(window, "matchMedia").mockImplementation(
+    (query) =>
+      ({
+        matches: query === "(display-mode: standalone)",
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }) as unknown as MediaQueryList,
+  );
+}
+
 async function freshTracker() {
   vi.resetModules();
   return (await import("~/components/VisitSourceTracker")).VisitSourceTracker;
@@ -72,13 +84,38 @@ describe("VisitSourceTracker", () => {
     ]);
   });
 
-  it("sends nothing for a direct visit", async () => {
-    stubPageLoad({ url: "/sets", navigationType: "navigate" });
+  it("sends a direct arrival from a browser tab", async () => {
+    stubPageLoad({ url: "/", navigationType: "navigate" });
+    const VisitSourceTracker = await freshTracker();
+
+    render(<VisitSourceTracker />);
+
+    expect(await beaconBodies(beaconSpy, "/api/visit-source")).toEqual([
+      { ref: null, referrerHost: null, landing: "home" },
+    ]);
+  });
+
+  // Opening the installed app is an app launch, counted on its own.
+  it("sends nothing for a direct arrival in the installed app", async () => {
+    stubStandalone();
+    stubPageLoad({ url: "/", navigationType: "navigate" });
     const VisitSourceTracker = await freshTracker();
 
     render(<VisitSourceTracker />);
 
     expect(beaconSpy).not.toHaveBeenCalled();
+  });
+
+  it("still sends a tagged arrival in the installed app", async () => {
+    stubStandalone();
+    stubPageLoad({ url: "/sets?ref=push", navigationType: "navigate" });
+    const VisitSourceTracker = await freshTracker();
+
+    render(<VisitSourceTracker />);
+
+    expect(await beaconBodies(beaconSpy, "/api/visit-source")).toEqual([
+      { ref: "push", referrerHost: null, landing: "sets" },
+    ]);
   });
 
   it.each(["reload", "back_forward"])("sends nothing on a %s", async (navigationType) => {

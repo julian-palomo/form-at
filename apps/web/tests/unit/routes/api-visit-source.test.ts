@@ -92,10 +92,26 @@ describe("POST /api/visit-source", () => {
     expect(insert?.bound.slice(0, 3)).toEqual(["whatsapp", null, "home"]);
   });
 
-  it("stores nothing with neither a valid tag nor a valid host", async () => {
-    expect(await insertOf({ ref: null, referrerHost: null, landing: "home" })).toBeNull();
-    expect(await insertOf({ ref: "no good", referrerHost: "a/b", landing: "home" })).toBeNull();
+  it("stores a direct arrival, with no tag and no host, under its landing", async () => {
+    const explicit = await insertOf({ ref: null, referrerHost: null, landing: "home" });
+    expect(explicit?.bound.slice(0, 3)).toEqual([null, null, "home"]);
+    const missing = await insertOf({ landing: "sets" });
+    expect(missing?.bound.slice(0, 3)).toEqual([null, null, "sets"]);
+    const invalidTag = await insertOf({ ref: "no good", referrerHost: null, landing: "home" });
+    expect(invalidTag?.bound.slice(0, 3)).toEqual([null, null, "home"]);
   });
+
+  it("stores nothing when the host was sent but isn't one to store, and there is no valid tag", async () => {
+    expect(await insertOf({ ref: "no good", referrerHost: "a/b", landing: "home" })).toBeNull();
+    expect(await insertOf({ ref: null, referrerHost: 42, landing: "home" })).toBeNull();
+  });
+
+  it.each(["text", 42, null, []])(
+    "stores nothing for a body that isn't an object (%j)",
+    async (body) => {
+      expect(await insertOf(body)).toBeNull();
+    },
+  );
 
   it("stores nothing for the site's own host", async () => {
     expect(

@@ -864,12 +864,12 @@ CREATE TABLE IF NOT EXISTS ticket_email_sends (
 CREATE INDEX IF NOT EXISTS idx_ticket_email_sends_ip_created ON ticket_email_sends (ip_hash, created_at);
 CREATE INDEX IF NOT EXISTS idx_ticket_email_sends_order_created ON ticket_email_sends (order_id, created_at);
 
--- Visit sources: where an arrival from outside came from. One row per page
--- load that came with a `?ref=` tag or from another site's link, written by
--- routes/api/visit-source.ts (the browser side is utils/visitSource.ts and
--- components/VisitSourceTracker.tsx). A move inside the site, a reload, the
--- back button and a direct visit write nothing: Cloudflare Web Analytics
--- counts visits; this table says where the outside ones came from.
+-- Visit sources: where a new arrival came from. One row per page load that
+-- came with a `?ref=` tag, from another site's link, or with neither (a
+-- direct arrival), written by routes/api/visit-source.ts (the browser side
+-- is utils/visitSource.ts and components/VisitSourceTracker.tsx). A move
+-- inside the site, a reload, the back button, the return from the payment
+-- page and a direct arrival in the installed app write nothing.
 --
 -- The same rule as `events` above: no identifier of a person or device of
 -- any kind, no IP, no User-Agent, no country. Each row stands alone.
@@ -883,8 +883,12 @@ CREATE INDEX IF NOT EXISTS idx_ticket_email_sends_order_created ON ticket_email_
 --   - `created_at`: the hour the visit arrived, not the moment, so a row
 --     can't be matched by its time to a `plays` or `events` row written in
 --     the same instant (a story link writes one of each).
--- At least one of `ref` and `referrer_host` is set. The endpoint is public
--- and can't tell a bot from a person, so the rows are a guide, not a count.
+-- A row with both `ref` and `referrer_host` NULL is a direct arrival: a
+-- typed address, a bookmark, a printed QR code without a tag, or an app that
+-- hides where the link was. They can't be told apart; `landing` narrows it
+-- (a QR code that points at the site's address lands on `home`). The
+-- endpoint is public and can't tell a bot from a person, so the rows are a
+-- guide, not a count.
 --
 -- Apply before deploying the code that writes it (until then that endpoint's
 -- inserts fail and are swallowed; nothing else is affected):

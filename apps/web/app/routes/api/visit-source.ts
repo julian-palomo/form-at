@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { isKnownSetId } from "~/data/sets";
 import { type VisitSource, landingOf, parseRefTag, parseReferrerHost } from "~/utils/visitSource";
 
-// Records where a visit came from, one row per arrival from outside (see
+// Records where a visit came from, one row per new arrival (see
 // utils/visitSource.ts). The endpoint is public, so every field is checked
 // again here: the row holds a tag, a host and a label, or isn't written.
 
@@ -10,8 +10,11 @@ const HOUR_MS = 60 * 60 * 1000;
 
 /**
  * Narrows what the browser sent to a visit source, or null when there is
- * nothing worth a row. An invalid tag or host is dropped on its own; the row
- * needs at least one of the two. The landing is rebuilt from the label, so
+ * nothing worth a row. An invalid tag is dropped on its own. No host at all
+ * (null or missing) with no valid tag is a direct arrival. A host that was
+ * sent but isn't one to store (the site's own, the payment page, not a host)
+ * is dropped, and without a valid tag so is the row: that visitor didn't
+ * arrive directly. The landing is rebuilt from the label, so
  * anything that isn't one of the known labels is stored as `other`, and a
  * set's page is kept only for a set that exists.
  */
@@ -19,12 +22,13 @@ export async function validate(
   raw: unknown,
   db: D1Database | undefined,
 ): Promise<VisitSource | null> {
-  if (!raw || typeof raw !== "object") return null;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const r = raw as Record<string, unknown>;
 
   const ref = parseRefTag(r.ref);
   const referrerHost = parseReferrerHost(r.referrerHost);
-  if (ref === null && referrerHost === null) return null;
+  const hostSent = r.referrerHost !== null && r.referrerHost !== undefined;
+  if (ref === null && referrerHost === null && hostSent) return null;
 
   let landing = "other";
   if (typeof r.landing === "string" && r.landing.length <= 200) {

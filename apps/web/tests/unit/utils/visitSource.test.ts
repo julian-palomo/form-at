@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   externalReferrerHost,
+  isDirect,
   landingOf,
   parseRefTag,
   parseReferrerHost,
@@ -136,8 +137,34 @@ describe("readVisitSource", () => {
     ).toEqual({ ref: null, referrerHost: "t.co", landing: "home" });
   });
 
-  it("is null with no tag and no outside referrer: a direct visit or one from inside the site", () => {
-    expect(readVisitSource({ ...base, href: "https://formatglasgow.com/sets" })).toBeNull();
+  it("is a direct arrival with no tag and no referrer at all", () => {
+    const direct = readVisitSource({ ...base, href: "https://formatglasgow.com/sets" });
+    expect(direct).toEqual({ ref: null, referrerHost: null, landing: "sets" });
+    expect(direct && isDirect(direct)).toBe(true);
+  });
+
+  it("is a direct arrival when the only tag is invalid and there is no referrer", () => {
+    expect(
+      readVisitSource({ ...base, href: "https://formatglasgow.com/?ref=not%20valid" }),
+    ).toEqual({ ref: null, referrerHost: null, landing: "home" });
+  });
+
+  it("is not direct when it carries a tag or a host", () => {
+    expect(isDirect({ ref: "instagram", referrerHost: null, landing: "home" })).toBe(false);
+    expect(isDirect({ ref: null, referrerHost: "t.co", landing: "home" })).toBe(false);
+  });
+
+  it("is null with a referrer that isn't worth a row: the site itself, the payment page, not a web address", () => {
+    expect(
+      readVisitSource({
+        ...base,
+        href: "https://formatglasgow.com/tickets",
+        referrer: "https://checkout.stripe.com/c/pay/x",
+      }),
+    ).toBeNull();
+    expect(
+      readVisitSource({ ...base, href: "https://formatglasgow.com/", referrer: "not a url" }),
+    ).toBeNull();
     expect(
       readVisitSource({
         ...base,

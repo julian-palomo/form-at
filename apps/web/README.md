@@ -103,11 +103,21 @@ lowercase; any other value is ignored. One tag per place a link is posted (`inst
 `whatsapp`, `flyer-qr`) keeps the answers readable. `story` is taken: the
 Story video's link sticker already uses it.
 
-Each arrival from outside the site writes one row to `visit_sources` (see
-`schema.sql`): the tag, the host of the site that linked here, and which part
-of the site it landed on, with the hour it arrived. No cookie and no id for
-the person or device. A
-reload, the back button and moving around inside the site write nothing.
+Each new arrival writes one row to `visit_sources` (see `schema.sql`): the
+tag, the host of the site that linked here, and which part of the site it
+landed on, with the hour it arrived. No cookie and no id for the person or
+device. A reload, the back button and moving around inside the site write
+nothing.
+
+An arrival with no tag and no linking site is a **direct arrival**: both are
+empty in its row. A typed address, a bookmark, a printed QR code without a
+tag and an app that hides where the link was all look the same, so the group
+is a ceiling for any one of them, never a count; the landing narrows it (a QR
+code that points at the site's address lands on `home`). Opening the
+installed app is not a direct arrival: it is counted as `app_launch`. Not
+checked against a real payment: whether the return from Stripe Checkout
+carries a referrer. If it doesn't, each return is a direct arrival that
+lands on `tickets`.
 Code: `app/utils/visitSource.ts`, `app/components/VisitSourceTracker.tsx`,
 `app/routes/api/visit-source.ts`.
 

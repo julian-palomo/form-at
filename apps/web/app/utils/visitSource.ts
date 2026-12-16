@@ -1,5 +1,6 @@
 // Where a visit came from: the `?ref=` tag on the link that brought it, and
-// the host of the site that linked here. A row built from this stands alone:
+// the host of the site that linked here. With neither it is a direct
+// arrival. A row built from this stands alone:
 // no id for the person or the device, and nothing is stored on the device.
 // Shared by the browser, which reads it, and `routes/api/visit-source.ts`,
 // which checks every field again before storing it.
@@ -77,10 +78,21 @@ export function landingOf(pathname: string): string {
 }
 
 /**
- * The visit source of a page load, or null when there is none to record: no
- * valid tag and no outside referrer (a direct visit, a move inside the site,
- * the installed app), or a load that isn't a new arrival (a reload, the back
- * button). A browser that reports no navigation type is taken as arriving.
+ * A direct arrival: no tag and no host. A typed address, a bookmark, a
+ * printed QR code without a tag, and any app that hides where the link was
+ * all look the same.
+ */
+export function isDirect(source: VisitSource): boolean {
+  return source.ref === null && source.referrerHost === null;
+}
+
+/**
+ * The visit source of a page load, or null when there is none to record: a
+ * load that isn't a new arrival (a reload, the back button), or one with no
+ * valid tag whose referrer isn't worth a row (a move inside the site, the
+ * return from the payment page, something that isn't a web address). With no
+ * valid tag and no referrer at all it is a direct arrival. A browser that
+ * reports no navigation type is taken as arriving.
  */
 export function readVisitSource(input: {
   href: string;
@@ -92,7 +104,9 @@ export function readVisitSource(input: {
   const url = new URL(input.href);
   const ref = parseRefTag(url.searchParams.get("ref"));
   const referrerHost = externalReferrerHost(input.referrer, input.ownHosts);
-  if (ref === null && referrerHost === null) return null;
+  // A referrer that yields no host is not the same as no referrer: only the
+  // second is a direct arrival.
+  if (ref === null && referrerHost === null && input.referrer !== "") return null;
   return { ref, referrerHost, landing: landingOf(url.pathname) };
 }
 

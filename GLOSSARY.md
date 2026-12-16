@@ -88,13 +88,14 @@ _Avoid_: PWA (as the name of one side), mobile, native.
 **Push**: A notification sent to a device that opted in (`notify_me`).\
 _Avoid_: alert, message.
 
-**Visit source**: Where an arrival from outside the site came from, stored as
-one row of `visit_sources`: a **tag**, a **referrer host**, or both, and the
-part of the site it landed on. The **tag** is the `ref` value on a link the
-collective shares (`?ref=instagram`); the **referrer host** is the host of
-the site that linked here, never its path.\
+**Visit source**: Where a new arrival at the site came from, stored as one
+row of `visit_sources`: a **tag**, a **referrer host**, both or neither, and
+the part of the site it landed on. The **tag** is the `ref` value on a link
+the collective shares (`?ref=instagram`); the **referrer host** is the host
+of the site that linked here, never its path. With neither it is a **direct
+arrival**: a typed address, a bookmark, a printed QR code without a tag.\
 _Avoid_: campaign, UTM, origin, channel (for the row); source tag, ref code
-(for the tag).
+(for the tag); direct visit, organic (for a direct arrival).
 
 ## Tickets
 
