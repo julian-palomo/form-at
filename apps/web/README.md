@@ -94,14 +94,32 @@ To see where visitors come from, share links with a tag: add `?ref=<tag>` to
 any page's address, or `&ref=<tag>` when it already has a `?`.
 
 ```
-https://formatglasgow.com/?ref=instagram
-https://formatglasgow.com/sets/set-003-iona-violet?ref=whatsapp
+https://formatglasgow.com/?ref=ig-bio
+https://formatglasgow.com/sets/set-003-iona-violet?ref=wa-community
 ```
 
 A tag is letters, digits, `-` and `_`, up to 32 characters, stored in
-lowercase; any other value is ignored. One tag per place a link is posted (`instagram`,
-`whatsapp`, `flyer-qr`) keeps the answers readable. `story` is taken: the
-Story video's link sticker already uses it.
+lowercase; any other value is ignored. One tag per place a link is posted
+keeps the answers readable. The official tags, each with the place it is
+for, are one list: `REF_TAGS` in `packages/data/src/refTags.ts`. Use a tag
+from it, and add a new place there first.
+
+The list marks who puts each tag on a link. The ones marked `hand` are typed
+by whoever posts the link (`ig-bio`, `wa-community`, `qr-poster`, ...). The
+ones marked `app` are added by the code that builds the link, through
+`withRef` in the same file, and nobody types them:
+
+| Tag | Added to |
+|---|---|
+| `share-copy`, `share-apps`, `share-wa`, `share-tg` | The link each button of the share modal hands over, for a set, a DJ and an event (`shareUrl` in `app/utils/shareTarget.ts`) |
+| `dj-story` | The DJ page link copied for a DJ Story's link sticker |
+| `story` | The set link copied for a Story video's link sticker |
+| `email` | The site link in the ticket email's signature |
+| `calendar` | The event link inside a downloaded calendar file |
+| `push` | The link a push opens, when it leads to the site (added by admin, `apps/admin/app/utils/pushUrl.ts`) |
+
+A link that already has a `ref` keeps it. A ticket's own link is never
+tagged.
 
 Each new arrival writes one row to `visit_sources` (see `schema.sql`),
 except a direct arrival in the installed app: the

@@ -91,8 +91,10 @@ _Avoid_: alert, message.
 **Visit source**: Where a new arrival at the site came from, stored as one
 row of `visit_sources`: a **tag**, a **referrer host**, both or neither, and
 the part of the site it landed on. The **tag** is the `ref` value on a link
-the collective shares (`?ref=instagram`); the **referrer host** is the host
-of the site that linked here, never its path. With neither it is a **direct
+to the site (`?ref=ig-bio`), typed by whoever posts the link or added by
+the app to a link it builds; the official tags are `REF_TAGS` in
+`packages/data/src/refTags.ts`. The **referrer host** is the host of the
+site that linked here, never its path. With neither it is a **direct
 arrival**: a typed address, a bookmark, a printed QR code without a tag
 (not stored when it opens the installed app).\
 _Avoid_: campaign, UTM, origin, channel (for the row); source tag, ref code

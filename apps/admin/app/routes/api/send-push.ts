@@ -1,6 +1,7 @@
 import { type SendPushResult, sendWebPush } from "@form-at/data/webPush";
 import { createFileRoute } from "@tanstack/react-router";
 import { recordPushSend } from "~/data/push-sends";
+import { tagPushUrl } from "~/utils/pushUrl";
 import { extractAccessToken, verifyAccessJwt } from "~/utils/verifyAccessJwt";
 
 // The first mutating admin endpoint. docs/PWA_PROGRESS.md's admin-migration note
@@ -68,7 +69,8 @@ export function validate(raw: unknown): SendPushBody | null {
   return {
     title: r.title,
     body: r.body,
-    url: r.url as string | undefined,
+    // Tagged here, so the link that is sent and the one recorded are the same.
+    url: tagPushUrl(r.url as string | undefined),
     image: r.image as string | undefined,
   };
 }

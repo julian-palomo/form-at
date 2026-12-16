@@ -197,7 +197,7 @@ describe("ShareModal", () => {
     render(<ShareModal />);
     const href = screen.getByRole("link", { name: /whatsapp/ }).getAttribute("href") ?? "";
     expect(href).toContain("wa.me");
-    expect(href).toContain(encodeURIComponent(`/sets/${testSet.id}`));
+    expect(href).toContain(encodeURIComponent(`/sets/${testSet.id}?ref=share-wa`));
   });
 
   it("Telegram link href points at t.me/share/url with the set URL embedded", () => {
@@ -205,7 +205,46 @@ describe("ShareModal", () => {
     render(<ShareModal />);
     const href = screen.getByRole("link", { name: /telegram/ }).getAttribute("href") ?? "";
     expect(href).toMatch(/t\.me\/share\/url/);
-    expect(href).toContain(encodeURIComponent(`/sets/${testSet.id}`));
+    expect(href).toContain(encodeURIComponent(`/sets/${testSet.id}?ref=share-tg`));
+  });
+
+  // fireEvent, not userEvent: userEvent.setup() swaps in its own clipboard.
+  it("copies the set's link tagged as copied from the app", async () => {
+    useStore.setState({ shareTarget: setShareTarget(testSet) });
+    render(<ShareModal />);
+    fireEvent.click(screen.getByRole("button", { name: /copy_link/ }));
+    await waitFor(() => expect(useStore.getState().shareTarget).toBeNull());
+    expect(clipboardSpy).toHaveBeenCalledWith(
+      `${window.location.origin}/sets/${testSet.id}?ref=share-copy`,
+    );
+  });
+
+  it("hands the device's share sheet the link tagged as shared through apps", async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "share", { configurable: true, writable: true, value: share });
+    useStore.setState({ shareTarget: setShareTarget(testSet) });
+    render(<ShareModal />);
+    fireEvent.click(screen.getByRole("button", { name: /apps/ }));
+    await waitFor(() => expect(useStore.getState().shareTarget).toBeNull());
+    expect(share).toHaveBeenCalledWith(
+      expect.objectContaining({
+        url: `${window.location.origin}/sets/${testSet.id}?ref=share-apps`,
+      }),
+    );
+  });
+
+  it("copies a ticket's link with no tag", async () => {
+    const token = "aaaaaaaa-0000-4000-8000-000000000003.sig";
+    useStore.setState({
+      shareTarget: ticketShareTarget({ token, eventId: "format-004" }, "https://example.test"),
+    });
+    render(<ShareModal />);
+    expect(screen.getByRole("link", { name: /whatsapp/ }).getAttribute("href")).not.toContain(
+      "ref",
+    );
+    fireEvent.click(screen.getByRole("button", { name: /copy_link/ }));
+    await waitFor(() => expect(useStore.getState().shareTarget).toBeNull());
+    expect(clipboardSpy).toHaveBeenCalledWith(`https://example.test/tickets/${token}`);
   });
 
   it("closes the modal when the close button is clicked", async () => {
@@ -285,10 +324,10 @@ describe("ShareModal for a DJ or an event", () => {
     expect(screen.getByText(`${label}: ${subject}`, { exact: false })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /copy_link/ })).toBeInTheDocument();
     const wa = screen.getByRole("link", { name: /whatsapp/ }).getAttribute("href") ?? "";
-    expect(wa).toContain(encodeURIComponent(path));
+    expect(wa).toContain(encodeURIComponent(`${path}?ref=share-wa`));
     expect(wa).toContain(encodeURIComponent(text));
     const tg = screen.getByRole("link", { name: /telegram/ }).getAttribute("href") ?? "";
-    expect(tg).toContain(encodeURIComponent(path));
+    expect(tg).toContain(encodeURIComponent(`${path}?ref=share-tg`));
   });
 
   it("has no copy @ for a DJ, even with a set playing", () => {
@@ -323,7 +362,7 @@ describe("ShareModal for a DJ or an event", () => {
     // fireEvent, not userEvent: userEvent.setup() swaps in its own clipboard.
     fireEvent.click(screen.getByRole("button", { name: "[ image_story ]" }));
 
-    expect(clipboardSpy).toHaveBeenCalledWith(`${window.location.origin}/djs/test-dj`);
+    expect(clipboardSpy).toHaveBeenCalledWith(`${window.location.origin}/djs/test-dj?ref=dj-story`);
     await waitFor(() =>
       expect(useStore.getState().djStory).toEqual({ dj, nextEvent: event, linkCopied: true }),
     );
