@@ -70,7 +70,7 @@ export function sampleMusic(now: Date): Music {
     ],
     tapPlaces: {
       shares: { card: 14, "set-page": 5, player: 3 },
-      saves: { card: 2, "set-page": 6, player: 1 },
+      saves: { card: 2, "set-page": 7, player: 1 },
     },
     curves: [
       {

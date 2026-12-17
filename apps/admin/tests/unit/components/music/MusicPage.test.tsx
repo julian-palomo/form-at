@@ -181,6 +181,8 @@ describe("MusicPage", () => {
     expect(MUSIC_HOW_TO_READ.tapPlaces).toContain("taps from before have none and are left out");
     expect(MUSIC_HOW_TO_READ.tapPlaces).toContain("These are taps, not people");
     expect(MUSIC_HOW_TO_READ.tapPlaces).toContain("also counts this week so far");
+    expect(MUSIC_HOW_TO_READ.tapPlaces).toContain("only from 10 taps of that kind");
+    expect(within(block).getByText(/Too few saves to say from where: 4 so far\./)).toBeTruthy();
   });
 
   it("shows figures for the tap places with the sample data", () => {
@@ -210,7 +212,8 @@ describe("MusicPage", () => {
       "The places of shares and saves couldn't be read just now.",
     );
     expect(within(block).queryByRole("list")).toBeNull();
-    expect(block.textContent).not.toContain("0");
+    const besidesTheNote = (block.textContent ?? "").replace(MUSIC_HOW_TO_READ.tapPlaces, "");
+    expect(besidesTheNote).not.toContain("0");
   });
 
   it("keeps the list and the form when the questions have no data at all", () => {
