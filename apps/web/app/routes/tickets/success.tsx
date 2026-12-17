@@ -60,7 +60,7 @@ function TicketSuccess() {
 export function OrderState({ order, sessionId }: { order: OrderView; sessionId: string }) {
   const router = useRouter();
   useStoreOrderTickets(order);
-  useRecheckWhilePending(order.status === "pending", () => router.invalidate());
+  useRecheckWhilePending(order.status === "pending", router);
   const { celebrating, endCelebration } = useCelebration(sessionId, order.status === "paid");
   const rows: Array<[string, string]> = [
     ["event", order.eventTitle],
@@ -225,10 +225,8 @@ function UnknownOrder() {
  * order; it stops on unmount and once the order is no longer pending.
  * `check again` stays for a webhook slower than the last try.
  */
-function useRecheckWhilePending(pending: boolean, invalidate: () => unknown) {
+function useRecheckWhilePending(pending: boolean, router: { invalidate: () => unknown }) {
   const tries = useRef(0);
-  const invalidateRef = useRef(invalidate);
-  invalidateRef.current = invalidate;
   useEffect(() => {
     if (!pending) return;
     const id = setInterval(() => {
@@ -237,8 +235,8 @@ function useRecheckWhilePending(pending: boolean, invalidate: () => unknown) {
         return;
       }
       tries.current += 1;
-      void invalidateRef.current();
+      void router.invalidate();
     }, RECHECK_MS);
     return () => clearInterval(id);
-  }, [pending]);
+  }, [pending, router]);
 }

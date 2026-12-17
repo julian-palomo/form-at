@@ -212,8 +212,8 @@ export async function startCheckoutFor(
 }
 
 /**
- * One row in `events` per hold cap refusal, so the admin can see how often a
- * shared connection turns buyers away. No IP and no hash: only that it
+ * One row in `events` per hold cap refusal, so a D1 query can show how often a
+ * shared connection turns buyers away (no admin page reads it). No IP and no hash: only that it
  * happened, and when. The browser can't send this type (it isn't in
  * `TRACKABLE_EVENT_TYPES`); only this server code writes it.
  */
