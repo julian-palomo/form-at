@@ -4,6 +4,7 @@ import {
   type Milestone,
   STATIC_MILESTONES,
   markerPositions,
+  saleMilestones,
   trendWindowStartDay,
 } from "~/utils/milestones";
 
@@ -63,5 +64,31 @@ describe("markerPositions", () => {
       kind: "event",
       label: "form:at 004",
     });
+  });
+});
+
+describe("saleMilestones", () => {
+  const night = (onSaleDay?: string) => ({ title: "Form:at 009", onSaleDay });
+
+  it("marks the on-sale day of a night that has one", () => {
+    expect(saleMilestones([night("2027-01-20")])).toEqual([
+      { date: "2027-01-20", kind: "sale", label: "tickets on sale: form:at 009" },
+    ]);
+  });
+
+  it("gives nothing for a night without one", () => {
+    expect(saleMilestones([night()])).toEqual([]);
+  });
+
+  it("is in the static milestones for every night of the calendar that has the day", () => {
+    const withDay = events.filter((event) => event.onSaleDay);
+    expect(withDay.map((event) => event.id)).toContain("format-004");
+    expect(STATIC_MILESTONES.filter((s) => s.kind === "sale")).toEqual(
+      withDay.map((event) => ({
+        date: event.onSaleDay,
+        kind: "sale",
+        label: `tickets on sale: ${event.title.toLowerCase()}`,
+      })),
+    );
   });
 });

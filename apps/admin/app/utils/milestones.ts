@@ -6,13 +6,30 @@
 import { events } from "@form-at/data/events";
 import { TREND_WINDOW_DAYS } from "@form-at/data/set-stats";
 
-export type MilestoneKind = "launch" | "event" | "push" | "upload";
+export type MilestoneKind = "launch" | "event" | "sale" | "push" | "upload";
 
 export interface Milestone {
   /** YYYY-MM-DD, UTC — the same day boundary the trends bucket by. */
   date: string;
   kind: MilestoneKind;
   label: string;
+}
+
+/** One milestone for each night that has an on-sale day; none for the others. */
+export function saleMilestones(
+  nights: readonly { title: string; onSaleDay?: string }[],
+): Milestone[] {
+  return nights.flatMap((night) =>
+    night.onSaleDay
+      ? [
+          {
+            date: night.onSaleDay,
+            kind: "sale" as const,
+            label: `tickets on sale: ${night.title.toLowerCase()}`,
+          },
+        ]
+      : [],
+  );
 }
 
 export const STATIC_MILESTONES: readonly Milestone[] = [
@@ -30,6 +47,7 @@ export const STATIC_MILESTONES: readonly Milestone[] = [
       label: event.title.toLowerCase(),
     }),
   ),
+  ...saleMilestones(events),
 ];
 
 const DAY_MS = 86_400_000;
