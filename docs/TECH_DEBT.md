@@ -1153,8 +1153,8 @@ session id.
 **Status: open.** The search field and filters on `/sets` stay at the top
 through `position: sticky`, which works only while no ancestor is a scroll
 container: `SwipeNavigator`'s wrapper clips with `overflow-x: clip` for that.
-`tests/e2e/sets.spec.ts` checks the pinning, the tab swipe and a drag on the DJ
-row at 375px, and CI runs it in WebKit too. Not seen by anyone yet:
+`tests/e2e/sets.spec.ts` checks the pinning, a panel opened while the block is
+pinned, the tab swipe and a drag on the DJ row at 375px, and CI runs it in WebKit too. Not seen by anyone yet:
 
 - **An iPhone, in Safari and in the installed app.** The block sits at
   `top: env(safe-area-inset-top)`, and a strip above it covers the status bar
@@ -1176,6 +1176,11 @@ A `share_click` or `save_click` stored before the `place` column was added has
 bundle. A count split by place covers only the rows from that deploy on; the
 total across all rows is unaffected. NULL reads as "not known", never as one of
 the places.
+
+The admin's Music page reads the split ("Where do people share and save
+from?", `readTapPlaces` in `apps/admin/app/data/music.ts`): it leaves the NULL
+rows out and its note says so, and with no placed tap it says since when the
+place is stored instead of drawing bars.
 
 ---
 

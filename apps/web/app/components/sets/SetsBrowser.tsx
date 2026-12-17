@@ -2,6 +2,7 @@ import { getDJ } from "@form-at/data/djs";
 import { getEvent } from "@form-at/data/events";
 import type { MusicSet } from "@form-at/data/sets";
 import { Button } from "@form-at/ui";
+import { motion } from "@form-at/ui/tokens";
 import { useEffect, useState } from "react";
 import { SetCard } from "~/components/SetCard";
 import { NightHeading } from "~/components/sets/NightHeading";
@@ -26,6 +27,9 @@ const NIGHTS_SHOWN = 2;
 // A panel left open folds once the page has scrolled this far from where it
 // was opened, so it never rides down the list with the pinned block.
 const FOLD_AFTER_SCROLL_PX = 24;
+// Left after the unfolding animation before the page's place is read, so the
+// browser's last move of the scroll has landed.
+const FOLD_SETTLE_MS = 100;
 
 // The sets page under its three figures: the pinned search and filters, and
 // the list they narrow. The list is derived from the sets and the filter on
@@ -73,7 +77,7 @@ export function SetsBrowser({ sets }: { sets: MusicSet[] }) {
     .map((night) => getEvent(night.key)?.shortName ?? night.title)
     .join(" · ");
 
-  useFoldOnScroll(panel !== null, setPanel);
+  useFoldOnScroll(panel, setPanel);
 
   const clear = () => {
     setSetsView({ text: "", djId: null, eventId: null, savedOn: false });
@@ -191,17 +195,29 @@ export function SetsBrowser({ sets }: { sets: MusicSet[] }) {
   );
 }
 
-// Folds an open panel once the page scrolls away from where it was opened.
-// Takes the state setter itself, whose identity never changes, so the
-// listener is added once per opening.
-function useFoldOnScroll(open: boolean, setPanel: (panel: null) => void) {
+// Folds an open panel once the visitor scrolls away from where it was opened.
+// On a scrolled page that place is read only after the panel has finished
+// unfolding: the block grows as it opens, and a browser that anchors the
+// scroll moves the page by itself to keep the list where it was. Measured
+// from the tap, that move alone would fold the panel the moment it opened.
+// At the page's start nothing is anchored, so the place is known at once.
+// Runs again for each panel, since one unfolds as the other folds. Takes the
+// state setter itself, whose identity never changes.
+function useFoldOnScroll(panel: FilterPanel | null, setPanel: (panel: null) => void) {
   useEffect(() => {
-    if (!open) return;
-    const openedAt = window.scrollY;
+    if (panel === null) return;
+    let openedAt: number | null = window.scrollY === 0 ? 0 : null;
+    const settled = window.setTimeout(() => {
+      openedAt = window.scrollY;
+    }, motion.panelFoldMs + FOLD_SETTLE_MS);
     const onScroll = () => {
+      if (openedAt === null) return;
       if (Math.abs(window.scrollY - openedAt) > FOLD_AFTER_SCROLL_PX) setPanel(null);
     };
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, [open, setPanel]);
+    return () => {
+      window.clearTimeout(settled);
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, [panel, setPanel]);
 }

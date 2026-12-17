@@ -1,13 +1,16 @@
+import { events, type Event } from "@form-at/data/events";
 import { signTicketToken } from "@form-at/data/ticketToken";
 import type { PaidOrder } from "@form-at/data/tickets";
 import { createFileRoute } from "@tanstack/react-router";
-import { DOOR_EVENT_ID, readDoorOrders } from "~/data/door";
+import { readDoorOrders } from "~/data/door";
 import type { AccessEnv } from "~/utils/accessIdentity";
 import type { RoleEnv } from "~/utils/accessRole";
+import { noDoorNight, pickDoorNight } from "~/utils/doorNight";
 
 // The door list as a CSV, for printing or for a phone with no signal. The
 // path has no `.csv` extension on purpose: server.ts hands any path ending in
-// an extension to the static assets, which would answer 404.
+// an extension to the static assets, which would answer 404. It lists the
+// door night's tickets (utils/doorNight.ts) and is named after it.
 
 // One row per ticket; `ticket` is "2 of 3" for an order of several.
 // `barcode` is the signed token the ticket's QR holds, so RA Scan can import
@@ -63,16 +66,22 @@ export async function buildDoorCsv(
 export async function handleDoorCsv(
   request: Request,
   env: DoorCsvEnv | undefined,
+  now: number,
+  calendar: Event[] = events,
 ): Promise<Response> {
-  const read = await readDoorOrders(request, env);
+  const night = pickDoorNight(new Date(now), calendar);
+  // With no night the read lists nothing; it still runs first, so who is
+  // asking is checked before any answer about the calendar.
+  const read = await readDoorOrders(request, env, night?.id ?? "");
   if (!read.ok) return new Response(null, { status: read.reason === "unauthorized" ? 401 : 503 });
   // Every buyer's email is in the file: a door-only person gets the same
   // plain 404 server.ts answers on this path.
   if (read.role !== "admin") return new Response(null, { status: 404 });
+  if (!night) return noDoorNight();
   return new Response(await buildDoorCsv(read.orders, env?.TICKET_SIGNING_SECRET), {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="${DOOR_EVENT_ID}-door.csv"`,
+      "Content-Disposition": `attachment; filename="${night.id}-door.csv"`,
       // Every buyer's name and email: no cache may keep a copy.
       "Cache-Control": "no-store",
     },
@@ -86,7 +95,7 @@ export const Route = createFileRoute("/api/tickets/door-csv")({
         const cf = (context as unknown as Record<string, unknown>).cloudflare as
           | { env: DoorCsvEnv }
           | undefined;
-        return handleDoorCsv(request, cf?.env);
+        return handleDoorCsv(request, cf?.env, Date.now());
       },
     },
   },

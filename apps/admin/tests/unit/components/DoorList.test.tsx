@@ -4,7 +4,10 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DoorList } from "~/components/DoorList";
 import type { DoorScannerProps } from "~/components/DoorScanner";
+import type { DoorNight } from "~/data/door";
 import type { DoorSummary } from "~/data/door-sales";
+
+const NIGHT: DoorNight = { id: "format-004", title: "Form:at 004", date: "2026-12-05" };
 
 // 23:42 UTC on 5 Dec is 23:42 in Glasgow (GMT in winter).
 const CHECKED_IN_AT = Date.UTC(2026, 11, 5, 23, 42);
@@ -76,25 +79,33 @@ afterEach(() => {
 
 describe("DoorList", () => {
   it("filters by name, case-insensitive and by substring", async () => {
-    render(<DoorList orders={ORDERS} door={DOOR} capacity={300} onRefresh={noRefresh} />);
+    render(
+      <DoorList orders={ORDERS} door={DOOR} capacity={300} night={NIGHT} onRefresh={noRefresh} />,
+    );
     await userEvent.type(screen.getByLabelText(/search name or email/i), "REI");
     expect(rowNames()).toEqual(["Callum Reid"]);
   });
 
   it("filters by email", async () => {
-    render(<DoorList orders={ORDERS} door={DOOR} capacity={300} onRefresh={noRefresh} />);
+    render(
+      <DoorList orders={ORDERS} door={DOOR} capacity={300} night={NIGHT} onRefresh={noRefresh} />,
+    );
     await userEvent.type(screen.getByLabelText(/search name or email/i), "isla@");
     expect(rowNames()).toEqual(["Isla Grant"]);
   });
 
   it("finds an order with no name by its email", async () => {
-    render(<DoorList orders={ORDERS} door={DOOR} capacity={300} onRefresh={noRefresh} />);
+    render(
+      <DoorList orders={ORDERS} door={DOOR} capacity={300} night={NIGHT} onRefresh={noRefresh} />,
+    );
     await userEvent.type(screen.getByLabelText(/search name or email/i), "no-name");
     expect(rowNames()).toEqual(["no name"]);
   });
 
   it("shows the time on a checked-in row instead of the button", () => {
-    render(<DoorList orders={ORDERS} door={DOOR} capacity={300} onRefresh={noRefresh} />);
+    render(
+      <DoorList orders={ORDERS} door={DOOR} capacity={300} night={NIGHT} onRefresh={noRefresh} />,
+    );
     const ada = screen.getByText("Ada Morrison").closest("li");
     if (!ada) throw new Error("no row for Ada");
     expect(within(ada).getByText("in at 23:42")).toBeInTheDocument();
@@ -103,7 +114,9 @@ describe("DoorList", () => {
   });
 
   it("counts paid online, online in and to come, and adds the door to inside", () => {
-    render(<DoorList orders={ORDERS} door={DOOR} capacity={300} onRefresh={noRefresh} />);
+    render(
+      <DoorList orders={ORDERS} door={DOOR} capacity={300} night={NIGHT} onRefresh={noRefresh} />,
+    );
     expect(screen.getByText("paid online").nextSibling?.textContent).toBe("4");
     expect(screen.getByText("online in").nextSibling?.textContent).toBe("1");
     expect(screen.getByText("to come").nextSibling?.textContent).toBe("3");
@@ -113,11 +126,59 @@ describe("DoorList", () => {
   });
 
   it("shows placeholders, never 0, when the list couldn't be read", () => {
-    render(<DoorList orders={null} door={null} capacity={300} onRefresh={noRefresh} />);
+    render(
+      <DoorList orders={null} door={null} capacity={300} night={NIGHT} onRefresh={noRefresh} />,
+    );
     for (const label of ["paid online", "online in", "to come", "door cash", "room left"]) {
       expect(screen.getByText(label).nextSibling?.textContent).toBe("—");
     }
     expect(screen.getByText(/couldn't load the door list/i)).toBeInTheDocument();
+  });
+
+  it("names the night it is the door for", () => {
+    render(
+      <DoorList orders={ORDERS} door={DOOR} capacity={300} night={NIGHT} onRefresh={noRefresh} />,
+    );
+    expect(screen.getByText("Form:at 004 · 5 Dec")).toBeInTheDocument();
+  });
+
+  it("says there is no night to run the door for, and shows no list", () => {
+    render(
+      <DoorList orders={null} door={null} capacity={null} night={null} onRefresh={noRefresh} />,
+    );
+    expect(screen.getByText("no night to run the door for")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "door sales" })).toBeNull();
+  });
+
+  it("says a ticket is for another night, from the 409, and doesn't count it in", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json(
+          {
+            status: "other_night",
+            eventId: "format-003",
+            eventTitle: "Form:at 003",
+            name: "Isla Grant",
+            seq: 0,
+            quantity: 1,
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    render(
+      <DoorList orders={ORDERS} door={DOOR} capacity={300} night={NIGHT} onRefresh={noRefresh} />,
+    );
+    const isla = screen.getByText("Isla Grant").closest("li");
+    if (!isla) throw new Error("no row for Isla");
+    const inBefore = screen.getByText("online in").nextSibling?.textContent;
+
+    await userEvent.click(within(isla).getByRole("button", { name: /check in/i }));
+
+    expect(await within(isla).findByText("another night")).toBeInTheDocument();
+    expect(within(isla).getByText("ticket for Form:at 003")).toBeInTheDocument();
+    expect(screen.getByText("online in").nextSibling?.textContent).toBe(inBefore);
   });
 
   it("says when a ticket was already used, from the 409", async () => {
@@ -130,7 +191,9 @@ describe("DoorList", () => {
         ),
       ),
     );
-    render(<DoorList orders={ORDERS} door={DOOR} capacity={300} onRefresh={noRefresh} />);
+    render(
+      <DoorList orders={ORDERS} door={DOOR} capacity={300} night={NIGHT} onRefresh={noRefresh} />,
+    );
     const isla = screen.getByText("Isla Grant").closest("li");
     if (!isla) throw new Error("no row for Isla");
 
@@ -152,7 +215,9 @@ describe("DoorList", () => {
         amountPence: 3600,
       }),
     );
-    render(<DoorList orders={group} door={DOOR} capacity={300} onRefresh={noRefresh} />);
+    render(
+      <DoorList orders={group} door={DOOR} capacity={300} night={NIGHT} onRefresh={noRefresh} />,
+    );
     expect(screen.getByText("general · 1 of 3")).toBeInTheDocument();
     expect(screen.getByText("general · 3 of 3")).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: /check in/i })).toHaveLength(3);
@@ -161,13 +226,23 @@ describe("DoorList", () => {
 
   it("counts every seat of a paid order whose tickets are missing", () => {
     const missing = order({ orderId: "m", ticketId: null, seq: null, quantity: 4 });
-    render(<DoorList orders={[missing]} door={DOOR} capacity={300} onRefresh={noRefresh} />);
+    render(
+      <DoorList
+        orders={[missing]}
+        door={DOOR}
+        capacity={300}
+        night={NIGHT}
+        onRefresh={noRefresh}
+      />,
+    );
     expect(screen.getByText("paid online").nextSibling?.textContent).toBe("4");
     expect(screen.getByText("general · 4 tickets")).toBeInTheDocument();
   });
 
   it("opens the scanner on demand and shows a scanned ticket on its row", async () => {
-    render(<DoorList orders={ORDERS} door={DOOR} capacity={300} onRefresh={noRefresh} />);
+    render(
+      <DoorList orders={ORDERS} door={DOOR} capacity={300} night={NIGHT} onRefresh={noRefresh} />,
+    );
     expect(screen.queryByTestId("door-scanner")).toBeNull();
 
     await userEvent.click(screen.getByRole("button", { name: /\bscan\b/ }));
@@ -193,6 +268,7 @@ describe("DoorList", () => {
           orders={NO_EMAILS}
           door={DOOR}
           capacity={300}
+          night={NIGHT}
           onRefresh={noRefresh}
         />,
       );
@@ -203,7 +279,9 @@ describe("DoorList", () => {
     });
 
     it("keeps the CSV download and the email line for an admin", () => {
-      render(<DoorList orders={ORDERS} door={DOOR} capacity={300} onRefresh={noRefresh} />);
+      render(
+        <DoorList orders={ORDERS} door={DOOR} capacity={300} night={NIGHT} onRefresh={noRefresh} />,
+      );
       expect(screen.getByText(/download csv/i)).toBeInTheDocument();
       expect(screen.getByText("callum.reid@example.com")).toBeInTheDocument();
     });
@@ -218,6 +296,7 @@ describe("DoorList", () => {
           orders={NO_EMAILS}
           door={DOOR}
           capacity={300}
+          night={NIGHT}
           onRefresh={noRefresh}
           searchEmails={searchEmails}
         />,
@@ -241,6 +320,7 @@ describe("DoorList", () => {
           orders={NO_EMAILS}
           door={DOOR}
           capacity={300}
+          night={NIGHT}
           onRefresh={noRefresh}
           searchEmails={searchEmails}
         />,
@@ -258,6 +338,7 @@ describe("DoorList", () => {
           orders={NO_EMAILS}
           door={DOOR}
           capacity={300}
+          night={NIGHT}
           onRefresh={noRefresh}
           searchEmails={searchEmails}
         />,
@@ -283,6 +364,7 @@ describe("DoorList", () => {
           orders={NO_EMAILS}
           door={DOOR}
           capacity={300}
+          night={NIGHT}
           onRefresh={noRefresh}
         />,
       );
@@ -300,6 +382,7 @@ describe("DoorList", () => {
           orders={NO_EMAILS}
           door={DOOR}
           capacity={300}
+          night={NIGHT}
           onRefresh={noRefresh}
         />,
       );

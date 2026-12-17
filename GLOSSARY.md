@@ -185,13 +185,16 @@ _Avoid_: slot, spot, reservation.
 
 **Door**: The admin page used at the venue's entrance to let people in
 (`/door`). **Check-in** is letting one ticket in, once: `checked_in`,
-`already_used` or `not_valid`.\
+`already_used`, `other_night` (a ticket of another night, never let in) or
+`not_valid`. The **door night** is the night the door works on: the soonest
+one that hasn't ended, else the latest, picked from the calendar.\
 _Avoid_: scan (that is how, not what), validation, entry.
 
 **Door sale**: One person who pays at the door, by cash or card, counted on
 `/door` next to the online buyers (`door_sales`). It is not a ticket, an
 order or a check-in. Each sale keeps the **door price** it was made at; the
-night's door price is set on the page (`door_settings`).\
+night's door price is set on the page (`door_settings`); the first one set
+for a night creates its row.\
 _Avoid_: walk-in ticket, cash ticket.
 
 **Buyer**: One email among a night's paid orders, compared without case or

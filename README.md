@@ -8,7 +8,36 @@ Live at **[formatglasgow.com](https://formatglasgow.com)**.
 
 ![The sets listing with the persistent player bar](apps/web/public/screenshots/wide.png)
 
-<img src="apps/web/public/screenshots/narrow.png" width="320" alt="Mobile layout">
+## What it looks like
+
+On a phone, the public site (top row) and the admin dashboard (bottom row). The admin shots show its sample data, never real figures or buyers, and the ticket is made up. `pnpm -C apps/web readme-screenshots` takes all eight again ([how](apps/web/scripts/README.md)).
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/web-home.png" width="180" alt="Home page: the collective's manifesto, a play latest button and links to the community and Instagram"></td>
+    <td><img src="docs/screenshots/web-sets.png" width="180" alt="Sets page with the DJ filter open, showing resident and guest DJs above the sets of Form:at 003"></td>
+    <td><img src="docs/screenshots/web-player.png" width="180" alt="Full-screen player: set artwork, the DJ and night, the waveform at 30 minutes, and play controls"></td>
+    <td><img src="docs/screenshots/web-ticket.png" width="180" alt="Your tickets page: a sample ticket for Form:at 004 with its QR code, saved on the device"></td>
+  </tr>
+  <tr>
+    <td align="center">home</td>
+    <td align="center">sets</td>
+    <td align="center">player</td>
+    <td align="center">ticket</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/admin-overview.png" width="180" alt="Admin Overview: visits, app opens, push devices and hours listened, each against the four weeks before"></td>
+    <td><img src="docs/screenshots/admin-music.png" width="180" alt="Admin Music: hours listened each week, as a bar chart, with how to read it"></td>
+    <td><img src="docs/screenshots/admin-nights.png" width="180" alt="Admin Nights: how the sale of Form:at 004 is going, tickets sold at each price and the money taken"></td>
+    <td><img src="docs/screenshots/admin-door.png" width="180" alt="Admin Door: people inside, room left, cash and card counters and the QR scan button"></td>
+  </tr>
+  <tr>
+    <td align="center">overview</td>
+    <td align="center">music</td>
+    <td align="center">nights</td>
+    <td align="center">door</td>
+  </tr>
+</table>
 
 ---
 
@@ -35,7 +64,7 @@ It ships **raw `.tsx`/`.css` with no build step**, consumed straight through the
 
 **`packages/data`** holds what both apps genuinely share: the sets catalogue and its types (`sets.ts`), the DJ and event rosters (`djs.ts`, `events.ts` — plain hand-maintained arrays, not D1-backed; see [`docs/TECH_DEBT.md`](docs/TECH_DEBT.md) item 24), the per-set analytics query (`set-stats.ts`), Web Push sending (`webPush.ts`), and the ticket-sales queries, signed ticket token and Stripe calls (`tickets.ts`, `ticketToken.ts`, `stripe.ts`; see [`docs/adr/`](docs/adr/)). A set's `djId`/`eventId` are foreign keys into the DJ/event arrays' ids, picked from a dropdown in the admin upload/edit forms rather than inferred from free text. Queries used by only one app deliberately stay in that app — the admin dashboard's aggregate queries live in `apps/admin/app/data/admin-stats.ts` and have never had a second consumer, so they were never promoted. Ticket queries are the exception: every query that reserves, confirms or lists seats lives in `tickets.ts`, including admin-only ones such as the door list and the order list, so the rules that stop overselling sit in one file. Admin's read-only sums over the same tables (the Overview's last night, the Nights page's money, days, half hours and repeat buyers) stay in `apps/admin/app/data/`.
 
-**What the admin shows:** its Nights page (`/tickets`) takes one night at a time and answers how it sold, who came in, the money, when tickets were bought and whether buyers repeat, with its orders behind a fold. Its Overview (`/dashboard`) answers five questions from D1: visits from the archived Cloudflare Web Analytics beacon, the rest from our own records (app opens, time listened, push devices, taps, the last night), each with a sentence, a chart and a note on how to read it. Its People page (`/people`) answers three more (is the app being installed, do people who install turn on push, do they come back) and keeps, behind a fold, the per-metric charts — installs, plays, offline saves, push subscribers, per-set breakdowns — plus two live reads of Cloudflare's own analytics through the GraphQL Analytics API (`apps/admin/app/data/cf-analytics.ts`), shown side by side because the gap between them is the point.
+**What the admin shows:** its Nights page (`/tickets`) takes one night at a time and answers how it sold, who came in, the money, when tickets were bought and whether buyers repeat, with its orders behind a fold. Its Overview (`/dashboard`) answers five questions from D1: visits from the archived Cloudflare Web Analytics beacon, the rest from our own records (app opens, time listened, push devices, taps, and the last night: the latest that has ended, left out while none has), each with a sentence, a chart and a note on how to read it. Its People page (`/people`) answers three more (is the app being installed, do people who install turn on push, do they come back) and keeps, behind a fold, the per-metric charts — installs, plays, offline saves, push subscribers, per-set breakdowns — plus two live reads of Cloudflare's own analytics through the GraphQL Analytics API (`apps/admin/app/data/cf-analytics.ts`), shown side by side because the gap between them is the point.
 
 `edge_traffic` counts HTTP requests at Cloudflare's edge, bots included. `visits` comes from the Web Analytics beacon and counts real browsers, with bot-flagged rows removed by us — Cloudflare's RUM records bots too, confirmed in our own data. A visit there is a page load arriving from a different site or a direct link, so internal navigation doesn't add one, and it counts neither sessions nor people: Web Analytics stores no identifier, so it can't count distinct humans at all.
 

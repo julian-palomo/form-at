@@ -2,6 +2,9 @@
 // e2e): one push of every kind the page has words for.
 import type { PushResult } from "./push-opens";
 
+/** The sample page's device count. */
+export const SAMPLE_DEVICE_COUNT = 42;
+
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
 

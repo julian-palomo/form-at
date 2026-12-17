@@ -48,13 +48,13 @@ tests/
 │   ├── utils/         # fmt, appContext, deeplink, installCapability…
 │   ├── data/          # beacon-queue, sets, setsForRoute (the D1-fallback logic), tickets (real SQLite), ticketEmail (Resend request shape)
 │   ├── routes/        # API handlers — api-signal, api-event, api-event-insert (the INSERT on real SQLite), api-push-subscribe, api-stripe-webhook (real SQLite); pages — dj-detail, event-detail (page order, bracket actions), ticket-success (celebration once per order), ticket-page-head (Open Graph tags without personal data), tap-places (the set page and the full player send their own tap place)
-│   ├── scripts/       # build scripts (optimize-images, generate-peaks)
+│   ├── scripts/       # build scripts (optimize-images, generate-peaks, readmeScreenshots)
 │   ├── fakeIntersectionObserver.ts # a stand-in for jsdom's missing IntersectionObserver (pulse on view)
 │   └── invariants/    # silent-failure rules read from the source: no skipWaiting, the @source line, lazy imports, fetchSetForDetailPage's validator
 ├── fixtures/          # binary test inputs (mediarecorder-fragmented.mp4: a real Chrome recording, cut after 2 fragments)
 ├── e2e/
 │   ├── home.spec.ts        # Manifesto, CTA, social links
-│   ├── sets.spec.ts        # List under night headings, info → detail flow; at 375px the pinned search and filters, the tab swipe, a drag on the DJ row
+│   ├── sets.spec.ts        # List under night headings, info → detail flow; at 375px the pinned search and filters, a panel opened while they are pinned, the tab swipe, a drag on the DJ row
 │   ├── events.spec.ts      # List + lineup links
 │   ├── djs.spec.ts         # Residents/guests sections
 │   ├── player.spec.ts      # Audio + controls (mocks R2 with silent MP3)

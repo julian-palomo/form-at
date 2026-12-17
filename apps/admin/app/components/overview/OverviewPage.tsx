@@ -289,15 +289,17 @@ export function OverviewPage({ overview }: { overview: Overview | null }) {
         </div>
       </QuestionBlock>
 
-      <QuestionBlock
-        question="How did the last night go?"
-        answer={nightSentence(overview.lastNight)}
-        howToRead={HOW_TO_READ.night}
-      >
-        <Link to="/tickets" className="mt-3 inline-block text-sm text-gold">
-          More in Nights →
-        </Link>
-      </QuestionBlock>
+      {overview.lastNight !== undefined && (
+        <QuestionBlock
+          question="How did the last night go?"
+          answer={nightSentence(overview.lastNight)}
+          howToRead={HOW_TO_READ.night}
+        >
+          <Link to="/tickets" className="mt-3 inline-block text-sm text-gold">
+            More in Nights →
+          </Link>
+        </QuestionBlock>
+      )}
     </div>
   );
 }

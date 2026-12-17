@@ -38,6 +38,19 @@ describe("SendPushForm", () => {
     expect(screen.getByText(/devices/i)).toBeInTheDocument();
   });
 
+  it("says it sends to every device with notifications on when the count couldn't be read", async () => {
+    const user = userEvent.setup();
+    render(<SendPushForm subscriberCount={null} onSent={vi.fn()} />);
+
+    await fillForm(user);
+    await user.click(screen.getByRole("button", { name: /^send$/i }));
+
+    expect(
+      screen.getByText("This will send to every device with notifications on."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /confirm send/i })).toBeEnabled();
+  });
+
   it("cancel closes the modal without firing a request", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);

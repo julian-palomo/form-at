@@ -3,7 +3,8 @@ import { useState } from "react";
 import { PushPreview } from "./PushPreview";
 
 interface SendPushFormProps {
-  subscriberCount: number;
+  /** How many devices a push reaches; null when it couldn't be read. */
+  subscriberCount: number | null;
   onSent: () => void;
 }
 
@@ -161,8 +162,14 @@ export function SendPushForm({ subscriberCount, onSent }: SendPushFormProps) {
       >
         <div className="space-y-3">
           <p className="t-body sm:t-body-md text-grey">
-            This will send to <span className="text-white">{subscriberCount}</span>{" "}
-            {subscriberCount === 1 ? "device" : "devices"}.
+            {subscriberCount == null ? (
+              "This will send to every device with notifications on."
+            ) : (
+              <>
+                This will send to <span className="text-white">{subscriberCount}</span>{" "}
+                {subscriberCount === 1 ? "device" : "devices"}.
+              </>
+            )}
           </p>
           <PushPreview title={title} body={body} url={url || undefined} />
           <div className="flex gap-4">

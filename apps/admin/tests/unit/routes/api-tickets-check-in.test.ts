@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { handleCheckIn } from "~/routes/api/tickets/check-in";
 import { verifyAccessJwt } from "~/utils/verifyAccessJwt";
 import { type TestD1, createTestD1 } from "../../../../../packages/data/tests/helpers/sqliteD1";
+import { DOOR_CALENDAR, NIGHT_TO_COME } from "./doorCalendar";
 
 // The endpoint against real SQLite built from apps/web/schema.sql, so the
 // once-only check-in is the real conditional UPDATE, not a mock's answer.
@@ -87,7 +88,12 @@ describe("POST /api/tickets/check-in", () => {
   it("returns 401 and writes nothing without an Access JWT", async () => {
     const ticketId = await paidTicket("o1");
 
-    const response = await handleCheckIn(checkInRequest({ ticketId }, null), env, NOW);
+    const response = await handleCheckIn(
+      checkInRequest({ ticketId }, null),
+      env,
+      NOW,
+      DOOR_CALENDAR,
+    );
 
     expect(response.status).toBe(401);
     expect(verifyAccessJwt).not.toHaveBeenCalled();
@@ -98,7 +104,7 @@ describe("POST /api/tickets/check-in", () => {
     const ticketId = await paidTicket("o1");
     vi.mocked(verifyAccessJwt).mockResolvedValue(null);
 
-    const response = await handleCheckIn(checkInRequest({ ticketId }), env, NOW);
+    const response = await handleCheckIn(checkInRequest({ ticketId }), env, NOW, DOOR_CALENDAR);
 
     expect(response.status).toBe(401);
     expect(checkedInRow(ticketId).checked_in_at).toBeNull();
@@ -107,7 +113,12 @@ describe("POST /api/tickets/check-in", () => {
   it("returns 401 when the Access config is missing, even with a token", async () => {
     const ticketId = await paidTicket("o1");
 
-    const response = await handleCheckIn(checkInRequest({ ticketId }), { DB: db }, NOW);
+    const response = await handleCheckIn(
+      checkInRequest({ ticketId }),
+      { DB: db },
+      NOW,
+      DOOR_CALENDAR,
+    );
 
     expect(response.status).toBe(401);
     expect(verifyAccessJwt).not.toHaveBeenCalled();
@@ -117,7 +128,7 @@ describe("POST /api/tickets/check-in", () => {
   it("records the check-in with the Access identity's email", async () => {
     const ticketId = await paidTicket("o1");
 
-    const response = await handleCheckIn(checkInRequest({ ticketId }), env, NOW);
+    const response = await handleCheckIn(checkInRequest({ ticketId }), env, NOW, DOOR_CALENDAR);
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
@@ -132,10 +143,15 @@ describe("POST /api/tickets/check-in", () => {
 
   it("doesn't tell a door-only person who checked the ticket in", async () => {
     const ticketId = await paidTicket("o1");
-    await handleCheckIn(checkInRequest({ ticketId }), env, NOW);
+    await handleCheckIn(checkInRequest({ ticketId }), env, NOW, DOOR_CALENDAR);
     vi.mocked(verifyAccessJwt).mockResolvedValue({ email: "friend@example.com" });
 
-    const response = await handleCheckIn(checkInRequest({ ticketId }), env, NOW + 5 * 60_000);
+    const response = await handleCheckIn(
+      checkInRequest({ ticketId }),
+      env,
+      NOW + 5 * 60_000,
+      DOOR_CALENDAR,
+    );
 
     expect(response.status).toBe(409);
     expect(await response.json()).toEqual({
@@ -150,10 +166,15 @@ describe("POST /api/tickets/check-in", () => {
 
   it("answers a second check-in with 409, the first time and who", async () => {
     const ticketId = await paidTicket("o1");
-    await handleCheckIn(checkInRequest({ ticketId }), env, NOW);
+    await handleCheckIn(checkInRequest({ ticketId }), env, NOW, DOOR_CALENDAR);
     vi.mocked(verifyAccessJwt).mockResolvedValue({ email: "other-door@example.com" });
 
-    const response = await handleCheckIn(checkInRequest({ ticketId }), env, NOW + 5 * 60_000);
+    const response = await handleCheckIn(
+      checkInRequest({ ticketId }),
+      env,
+      NOW + 5 * 60_000,
+      DOOR_CALENDAR,
+    );
 
     expect(response.status).toBe(409);
     expect(await response.json()).toEqual({
@@ -167,8 +188,41 @@ describe("POST /api/tickets/check-in", () => {
     expect(checkedInRow(ticketId)).toEqual({ checked_in_at: NOW, checked_in_by: DOOR_EMAIL });
   });
 
+  it("answers 409 other_night for a ticket of another night, names it, and doesn't check it in", async () => {
+    const ticketId = await paidTicket("o1");
+    const response = await handleCheckIn(checkInRequest({ ticketId }), env, NOW, [
+      ...DOOR_CALENDAR,
+      NIGHT_TO_COME,
+    ]);
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({
+      status: "other_night",
+      eventId: "format-004",
+      eventTitle: "Form:at 004",
+      name: "Buyer o1",
+      seq: 0,
+      quantity: 1,
+    });
+    expect(checkedInRow(ticketId).checked_in_at).toBeNull();
+  });
+
+  it("answers 409 no_door_night with no night in the calendar", async () => {
+    const ticketId = await paidTicket("o1");
+    const response = await handleCheckIn(checkInRequest({ ticketId }), env, NOW, []);
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ error: "no_door_night" });
+    expect(checkedInRow(ticketId).checked_in_at).toBeNull();
+  });
+
   it("returns 404 for a ticket that doesn't exist", async () => {
-    const response = await handleCheckIn(checkInRequest({ ticketId: "no-such-ticket" }), env, NOW);
+    const response = await handleCheckIn(
+      checkInRequest({ ticketId: "no-such-ticket" }),
+      env,
+      NOW,
+      DOOR_CALENDAR,
+    );
     expect(response.status).toBe(404);
   });
 
@@ -182,7 +236,7 @@ describe("POST /api/tickets/check-in", () => {
     { ticketId: "a", token: "b" },
     null,
   ])("returns 400 for a malformed body: %j", async (body) => {
-    const response = await handleCheckIn(checkInRequest(body), env, NOW);
+    const response = await handleCheckIn(checkInRequest(body), env, NOW, DOOR_CALENDAR);
     expect(response.status).toBe(400);
   });
 });
@@ -199,7 +253,7 @@ describe("POST /api/tickets/check-in with a scanned token", () => {
     const [, second] = await paidTickets("o1", 3);
     const token = await signTicketToken(second as string, SECRET);
 
-    const first = await handleCheckIn(checkInRequest({ token }), tokenEnv, NOW);
+    const first = await handleCheckIn(checkInRequest({ token }), tokenEnv, NOW, DOOR_CALENDAR);
     expect(first.status).toBe(200);
     expect(await first.json()).toEqual({
       status: "checked_in",
@@ -209,7 +263,12 @@ describe("POST /api/tickets/check-in with a scanned token", () => {
       quantity: 3,
     });
 
-    const again = await handleCheckIn(checkInRequest({ token }), tokenEnv, NOW + 60_000);
+    const again = await handleCheckIn(
+      checkInRequest({ token }),
+      tokenEnv,
+      NOW + 60_000,
+      DOOR_CALENDAR,
+    );
     expect(again.status).toBe(409);
     expect(await again.json()).toMatchObject({ status: "already_used", checkedInAt: NOW });
   });
@@ -219,7 +278,12 @@ describe("POST /api/tickets/check-in with a scanned token", () => {
     const forged = await signTicketToken(ticketId, "another-secret-of-the-right-length-000");
     const prepare = vi.spyOn(db, "prepare");
 
-    const response = await handleCheckIn(checkInRequest({ token: forged }), tokenEnv, NOW);
+    const response = await handleCheckIn(
+      checkInRequest({ token: forged }),
+      tokenEnv,
+      NOW,
+      DOOR_CALENDAR,
+    );
 
     expect(response.status).toBe(404);
     expect(prepare).not.toHaveBeenCalled();
@@ -228,7 +292,7 @@ describe("POST /api/tickets/check-in with a scanned token", () => {
 
   it("returns 404 for a well-signed token whose ticket doesn't exist", async () => {
     const token = await signTicketToken("no-such-ticket", SECRET);
-    const response = await handleCheckIn(checkInRequest({ token }), tokenEnv, NOW);
+    const response = await handleCheckIn(checkInRequest({ token }), tokenEnv, NOW, DOOR_CALENDAR);
     expect(response.status).toBe(404);
   });
 
@@ -242,6 +306,7 @@ describe("POST /api/tickets/check-in with a scanned token", () => {
         checkInRequest({ token }),
         { ...env, TICKET_SIGNING_SECRET: secret },
         NOW,
+        DOOR_CALENDAR,
       );
 
       expect(response.status).toBe(503);

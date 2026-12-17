@@ -135,9 +135,7 @@ describe("undoLastDoorSale", () => {
 describe("setDoorPrice", () => {
   it("changes the price after sales have started, keeping earlier sales' prices", async () => {
     await sell("cash");
-    expect(
-      await setDoorPrice(db, { eventId: EVENT, pricePence: 1500, by: OTHER, now: NOW + 1 }),
-    ).toBe(true);
+    await setDoorPrice(db, { eventId: EVENT, pricePence: 1500, by: OTHER, now: NOW + 1 });
 
     expect(
       db.raw
@@ -149,9 +147,14 @@ describe("setDoorPrice", () => {
     ]);
   });
 
-  it("returns false for an event with no door price", async () => {
-    expect(
-      await setDoorPrice(db, { eventId: "format-999", pricePence: 1500, by: ME, now: NOW }),
-    ).toBe(false);
+  it("creates the door price of a night that has none, so its sales can start", async () => {
+    await setDoorPrice(db, { eventId: "format-999", pricePence: 1500, by: ME, now: NOW });
+
+    expect(await readDoorSummary(db, "format-999")).toEqual({
+      pricePence: 1500,
+      cash: 0,
+      card: 0,
+      expectedCashPence: 0,
+    });
   });
 });

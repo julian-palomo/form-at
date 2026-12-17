@@ -20,6 +20,7 @@ neighbouring entries:
 | `date` | ISO |
 | `onSaleDay` | optional, ISO: the day its tickets go on sale on the site, before `date`. Ask the owner; leave it out for a night sold elsewhere or at the door only. The admin's charts mark it |
 | `venue` | the full venue text |
+| `capacity` | optional: how many people the venue holds. Ask the owner. The admin door shows room left against it, and the counts alone without it |
 | `city` | short and display-safe, e.g. "Glasgow" |
 | `lineupIds` | DJ ids, headline first; `[]` until announced |
 | `audio` | the genres line |
@@ -38,6 +39,11 @@ description. Use it for what the structured fields can't say.
 event in `events.ts`, and each `onSaleDay` to a `sale` line of its own
 (`saleMilestones`), so nothing to edit there. `milestones.test.ts` compares
 against `events` itself and needs no change either.
+
+**The admin door:** `/door` works on the soonest night that hasn't ended
+(`apps/admin/app/utils/doorNight.ts`), so the new night takes over the door
+from noon the day after the previous one. Its door price is set on the page
+the first time, by an admin; no D1 command is needed.
 
 ## 3. Manual pieces
 
