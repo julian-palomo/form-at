@@ -225,6 +225,8 @@ export function FullPlayer({
             type="button"
             onClick={onPrev}
             disabled={!hasPrev || loading}
+            // No interface sound: the music answers.
+            data-ui-sound="off"
             aria-label="Previous track"
             className="text-grey hover:text-white disabled:opacity-20 disabled:cursor-not-allowed cursor-pointer text-xl transition-colors"
           >
@@ -245,6 +247,7 @@ export function FullPlayer({
             type="button"
             onClick={onNext}
             disabled={!hasNext || loading}
+            data-ui-sound="off"
             aria-label="Next track"
             className="text-grey hover:text-white disabled:opacity-20 disabled:cursor-not-allowed cursor-pointer text-xl transition-colors"
           >

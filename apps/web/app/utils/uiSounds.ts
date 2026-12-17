@@ -3,9 +3,12 @@
 // through their own gain, to the context's destination. Never connect them to
 // a media element or the player's output (an invariant test reads this file).
 //
-// - tick: the nav tab. A closed hi-hat: noise through a 7kHz high-pass, ~35ms.
-// - key: a bracket control. A mechanical key: a filtered noise click and a
-//   low thock, ~25ms.
+// - tick: changing section. A closed hi-hat: noise through a 7kHz
+//   high-pass, ~35ms.
+// - key: any other control the site answers. A mechanical key: a filtered
+//   noise click and a low thock, ~25ms.
+// The tick's and the key's pitch wander by ±3% on each play; the chime's
+// doesn't.
 // - chime: a set saved for offline. Three rising square beeps, 55ms apart.
 export type UiSound = "tick" | "key" | "chime";
 
@@ -15,6 +18,10 @@ const NOISE_SECONDS = 0.05;
 const CHIME_HZ = [660, 880, 1320];
 const CHIME_STEP_S = 0.055;
 const CHIME_BEEP_S = 0.035;
+/** How far the tick's and the key's pitch wander, each way, on every play:
+ *  a sound heard often stays alive when no two plays are quite the same
+ *  (Material's sound guidance; Apple, WWDC 2023 session 10271). */
+const PITCH_VARIATION = 0.03;
 
 let context: AudioContext | null = null;
 let output: GainNode | null = null;
@@ -98,15 +105,19 @@ function noiseBurst(
   src.stop(at + length);
 }
 
+// A pitch factor within ±PITCH_VARIATION, new for every play.
+const wander = () => 1 + (Math.random() * 2 - 1) * PITCH_VARIATION;
+
 function tick(ctx: AudioContext, out: AudioNode, buffer: AudioBuffer, at: number) {
-  noiseBurst(ctx, out, buffer, "highpass", 7000, at, 0.035);
+  noiseBurst(ctx, out, buffer, "highpass", 7000 * wander(), at, 0.035);
 }
 
 function key(ctx: AudioContext, out: AudioNode, buffer: AudioBuffer, at: number) {
-  noiseBurst(ctx, out, buffer, "bandpass", 2500, at, 0.012);
+  const pitch = wander();
+  noiseBurst(ctx, out, buffer, "bandpass", 2500 * pitch, at, 0.012);
   const thock = ctx.createOscillator();
   thock.type = "sine";
-  thock.frequency.value = 140;
+  thock.frequency.value = 140 * pitch;
   thock.connect(envelope(ctx, 0.8, at, 0.025)).connect(out);
   thock.start(at);
   thock.stop(at + 0.025);

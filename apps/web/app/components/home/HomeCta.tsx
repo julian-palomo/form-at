@@ -29,6 +29,8 @@ type Shared = {
   pulseDelay?: string;
   pulseOnView?: boolean;
   ripple?: boolean;
+  /** It plays or pauses the music, which answers: no interface sound. */
+  playsMusic?: boolean;
   onClick?: () => void;
 };
 
@@ -42,6 +44,7 @@ export function HomeCta({
   pulseDelay = "0s",
   pulseOnView = false,
   ripple = false,
+  playsMusic = false,
   onClick,
   to,
   params,
@@ -73,6 +76,7 @@ export function HomeCta({
         ref={press.ref}
         {...press.props}
         onClick={handleClick}
+        data-ui-sound={playsMusic ? "off" : undefined}
         className={cn(ctaClass, pulseClass, className)}
         style={ctaStyle}
         suppressHydrationWarning
@@ -87,6 +91,7 @@ export function HomeCta({
       ref={press.ref}
       {...press.props}
       onClick={handleClick}
+      data-ui-sound={playsMusic ? "off" : undefined}
       className={cn(ctaClass, pulseClass, className)}
       style={ctaStyle}
       suppressHydrationWarning

@@ -144,4 +144,36 @@ describe("uiSounds", () => {
     prepareSounds();
     expect(context.resume).toHaveBeenCalled();
   });
+
+  it.each(["tick", "key"] as const)(
+    "varies %s's pitch by about 3% each time, never the chime's",
+    async (sound) => {
+      const { prepareSounds, playSound } = await import("~/utils/uiSounds");
+      prepareSounds();
+      const random = vi.spyOn(Math, "random");
+      const frequencies = (n: number) =>
+        (contexts[0]?.nodes ?? []).slice(n).flatMap((node) => {
+          const f = (node as unknown as { frequency?: { value: number } }).frequency;
+          return f ? [f.value] : [];
+        });
+      const before = contexts[0]?.nodes.length ?? 0;
+      random.mockReturnValue(0);
+      playSound(sound);
+      const mid = contexts[0]?.nodes.length ?? 0;
+      random.mockReturnValue(1);
+      playSound(sound);
+      const low = frequencies(before).slice(
+        0,
+        frequencies(before).length - frequencies(mid).length,
+      );
+      const high = frequencies(mid);
+      expect(low.length).toBeGreaterThan(0);
+      low.forEach((f, i) => {
+        const other = high[i] ?? 0;
+        expect(other).not.toBe(f);
+        expect(other / f).toBeLessThanOrEqual(1.07);
+        expect(other / f).toBeGreaterThanOrEqual(1.05);
+      });
+    },
+  );
 });

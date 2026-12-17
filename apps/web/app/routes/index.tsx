@@ -143,6 +143,7 @@ function ListeningHome({ style, pulseDelay }: { style: CSSProperties; pulseDelay
         style={style}
         pulseDelay={pulseDelay}
         ripple={!isPlaying}
+        playsMusic
         onClick={handleListenClick}
       >
         {listenLabel}

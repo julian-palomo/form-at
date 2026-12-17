@@ -38,6 +38,8 @@ export function Header() {
     <header className="flex items-center justify-center px-6 md:px-0 pt-[max(var(--fit-header-pt),calc(env(safe-area-inset-top)_+_8px))] mb-(--fit-header-mb) sm:pt-10 sm:mb-12 sm:justify-between max-w-2xl mx-auto w-full">
       <Link
         to="/"
+        // UiSounds: going home changes section, so it ticks like a nav tab.
+        data-sound="tick"
         className="block h-[40px] sm:h-[44px] hover:opacity-70 transition-opacity shrink-0"
       >
         {/* The wordmark entrance: an old monitor switching on, on the first
