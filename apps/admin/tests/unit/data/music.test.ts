@@ -210,6 +210,23 @@ describe("readMusic", () => {
     expect(music.isSampleData).toBe(false);
   });
 
+  it("reads the tap places from the last four weeks up to now, this week included", async () => {
+    const { db, calls } = fakeD1([
+      ["GROUP BY event_type, place", [{ event_type: "share_click", place: "card", n: 3 }]],
+    ]);
+    const music = await readMusic(db, NOW);
+    expect(music.tapPlaces?.shares.card).toBe(3);
+    const call = calls.find(({ sql }) => sql.includes("GROUP BY event_type, place"));
+    expect(call?.params).toEqual([period.midMs, NOW.getTime()]);
+  });
+
+  it("has no tap places, and never zeros, when their read fails", async () => {
+    const { db } = fakeD1([], "GROUP BY event_type, place");
+    const music = await readMusic(db, NOW);
+    expect(music.tapPlaces).toBeNull();
+    expect(music.listening?.dailySeconds).toHaveLength(56);
+  });
+
   it("gives the period it read", async () => {
     const { db } = fakeD1([]);
     const music = await readMusic(db, NOW);

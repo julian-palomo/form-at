@@ -68,6 +68,10 @@ export function sampleMusic(now: Date): Music {
       { label: "Elsewhere", seconds: 1.1 * HOUR },
       { label: "Unknown", seconds: 0.5 * HOUR },
     ],
+    tapPlaces: {
+      shares: { card: 14, "set-page": 5, player: 3 },
+      saves: { card: 2, "set-page": 7, player: 1 },
+    },
     curves: [
       {
         setId: "s1",
