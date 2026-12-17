@@ -1,6 +1,7 @@
 // Read side of the Music page: how much is listened, which set, from where,
-// and where in a set people leave. Read-only aggregates over `plays` and
-// `events`; no row of `plays` leaves the server.
+// from which place a share or a save is tapped, and where in a set people
+// leave. Read-only aggregates over `plays` and `events`; no row of `plays`
+// leaves the server.
 //
 // Every read stands on its own, as on the Overview: a block that can't be
 // read is null, never 0 and never an empty list, and the rest still renders.
@@ -46,12 +47,23 @@ export type LeavingCurve = {
 
 export type SetCurve = LeavingCurve & { setId: string; name: string };
 
+// The places a share or a save can be tapped, as `events.place` stores them.
+// The web app holds the same list in `utils/trackableEvents.ts`; apps never
+// import each other, so a place added there is added here too.
+export const TAP_PLACES = ["card", "set-page", "player"] as const;
+export type TapPlace = (typeof TAP_PLACES)[number];
+export type TapPlaceCounts = Record<TapPlace, number>;
+/** Share taps and save taps, by the place each was tapped. */
+export type TapPlaces = { shares: TapPlaceCounts; saves: TapPlaceCounts };
+
 export type Music = {
   period: Pick<Period, "startDay" | "endDay" | "days">;
   listening: Listening | null;
   savedShare: SavedShare | null;
   setRows: SetRow[] | null;
   countries: CountryShare[] | null;
+  /** Taps of the last four weeks and of this week so far. */
+  tapPlaces: TapPlaces | null;
   curves: SetCurve[] | null;
   /** When listens of the whole period start, in Glasgow time. */
   listeningTimes: ListeningTimes | null;
@@ -241,14 +253,51 @@ export async function readListeningTimes(
   return result.results;
 }
 
+const isTapPlace = (value: string): value is TapPlace =>
+  (TAP_PLACES as readonly string[]).includes(value);
+
+/**
+ * Share taps and save taps from `fromMs` up to, and not including, `toMs`, by
+ * the place each was tapped. A tap stored with no place is left out: it
+ * could have been in any of them.
+ */
+export async function readTapPlaces(
+  db: D1Database,
+  fromMs: number,
+  toMs: number,
+): Promise<TapPlaces> {
+  const result = await db
+    .prepare(
+      `SELECT event_type, place, COUNT(*) AS n FROM events
+       WHERE event_type IN ('share_click', 'save_click') AND place IS NOT NULL
+         AND created_at >= ? AND created_at < ?
+       GROUP BY event_type, place`,
+    )
+    .bind(fromMs, toMs)
+    .all<{ event_type: string; place: string; n: number }>();
+  const tapPlaces: TapPlaces = {
+    shares: { card: 0, "set-page": 0, player: 0 },
+    saves: { card: 0, "set-page": 0, player: 0 },
+  };
+  for (const row of result.results) {
+    if (!isTapPlace(row.place)) continue;
+    const counts = row.event_type === "share_click" ? tapPlaces.shares : tapPlaces.saves;
+    counts[row.place] = row.n;
+  }
+  return tapPlaces;
+}
+
 export async function readMusic(db: D1Database, now: Date): Promise<Music> {
   const period = overviewPeriod(now);
-  const [listening, savedShare, setRows, countries, curves, listeningTimes, milestones] =
+  const [listening, savedShare, setRows, countries, tapPlaces, curves, listeningTimes, milestones] =
     await Promise.all([
       orNull(() => readDailyListening(db, period)),
       orNull(() => readSavedShare(db, period)),
       orNull(() => readSetRows(db, period)),
       orNull(() => readCountries(db, period)),
+      // A tap's place is stored only for recent taps, so this reads up to now
+      // as the curves do: the first tap with a place shows the day it happens.
+      orNull(() => readTapPlaces(db, period.midMs, now.getTime())),
       // Ends are stored only for recent listens, so the curve reads up to now
       // and not the period, which stops at the last whole week.
       orNull(() => readLeavingCurves(db, now.getTime())),
@@ -261,6 +310,7 @@ export async function readMusic(db: D1Database, now: Date): Promise<Music> {
     savedShare,
     setRows,
     countries,
+    tapPlaces,
     curves,
     listeningTimes,
     milestones: milestones ?? [],

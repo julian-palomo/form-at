@@ -1,7 +1,15 @@
 // The Music page's words: one sentence per question, returned as parts like
 // the Overview's. Every sentence has a form for "nothing listened" and one
 // for "couldn't be read", and the second never contains a figure.
-import type { CountryShare, SavedShare, SetRow } from "~/data/music";
+import {
+  type CountryShare,
+  type SavedShare,
+  type SetRow,
+  TAP_PLACES,
+  type TapPlace,
+  type TapPlaceCounts,
+  type TapPlaces,
+} from "~/data/music";
 import type { ListeningTimes } from "~/utils/listeningTimes";
 import { type Part, fmtHours, plain, plural, strong } from "~/utils/overviewSentences";
 
@@ -133,6 +141,69 @@ export function whenSentence(times: ListeningTimes | null): Part[] {
   ];
 }
 
+/** A tap place as a list's label. */
+export const TAP_PLACE_LABELS: Record<TapPlace, string> = {
+  card: "Set card",
+  "set-page": "Set page",
+  player: "Player",
+};
+
+// A tap place inside a sentence.
+const TAP_PLACE_IN_WORDS: Record<TapPlace, string> = {
+  card: "the set card in a list",
+  "set-page": "the set page",
+  player: "the full player",
+};
+
+/** The taps of a kind, all places together. */
+export const tapsTotal = (counts: TapPlaceCounts) =>
+  TAP_PLACES.reduce((total, place) => total + counts[place], 0);
+
+// One kind of tap: the place most of them come from, both places of a tie,
+// or no place when the three tie.
+function tapKindParts(counts: TapPlaceCounts, one: string, many: string): Part[] {
+  const total = tapsTotal(counts);
+  if (total === 0) return [plain(`No ${one} has been counted with its place yet.`)];
+  const most = Math.max(...TAP_PLACES.map((place) => counts[place]));
+  const top = TAP_PLACES.filter((place) => counts[place] === most);
+  const Many = many.charAt(0).toUpperCase() + many.slice(1);
+  if (top.length === TAP_PLACES.length) {
+    return [
+      plain(`${Many} come evenly from the three places: `),
+      strong(`${most} each`),
+      plain(` of ${total}.`),
+    ];
+  }
+  if (top.length === 2) {
+    return [
+      plain(`${Many} come as often from `),
+      strong(top.map((place) => TAP_PLACE_IN_WORDS[place]).join(" and ")),
+      plain(": "),
+      strong(`${most} each`),
+      plain(` of ${total}.`),
+    ];
+  }
+  return [
+    plain(`Most ${many} come from `),
+    strong(top.map((place) => TAP_PLACE_IN_WORDS[place]).join("")),
+    plain(": "),
+    strong(`${most} of ${total}`),
+    plain("."),
+  ];
+}
+
+export function tapPlacesSentence(tapPlaces: TapPlaces | null): Part[] {
+  if (!tapPlaces) return [plain("The places of shares and saves couldn't be read just now.")];
+  if (tapsTotal(tapPlaces.shares) + tapsTotal(tapPlaces.saves) === 0) {
+    return [plain("No share or save has been counted with its place yet.")];
+  }
+  return [
+    ...tapKindParts(tapPlaces.shares, "share", "shares"),
+    plain(" "),
+    ...tapKindParts(tapPlaces.saves, "save", "saves"),
+  ];
+}
+
 export const MUSIC_HOW_TO_READ = {
   howMuch:
     "Each bar is the time people spent listening, all sets together. A listen is one go at a set, from pressing play until it stops or they move to another set. Played from a saved set means the set was kept on the phone, so it plays with no signal. A few listens don't say whether they were, and are left out of that percentage.",
@@ -142,6 +213,8 @@ export const MUSIC_HOW_TO_READ = {
   leaving:
     "The first bar is everyone who pressed play; each bar after it is who was still listening a tenth of the set later. Where the bars drop steeply, many people left at that point of the set; bars that stay tall mean people stay to the end. A set gets its chart once 20 listens are counted, because with fewer one person moves it too much.",
   when: "A listen is counted at the moment it starts, on the day and in the hour it was in Glasgow, even when the listener is abroad. The bars add up the same eight weeks as the rest of the page, so each day of the week is in them eight times. Around 9pm means the hour from 9:00 to 9:59. With few listens a quiet day or hour may just be chance, not a pattern.",
+  tapPlaces:
+    "A share or a save can be tapped in three places: a set's card in a list, the set's own page, or the full-screen player. Each tap is stored with its place since 16 Dec; taps from before have none and are left out. These are taps, not people: one person sharing twice counts twice. Unlike the blocks above, this one also counts this week so far.",
   countedBetter:
     "Listens are counted more completely since 16 Dec, so numbers before that day are a little low.",
 } as const;

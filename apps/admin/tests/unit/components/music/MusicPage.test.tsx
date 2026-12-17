@@ -20,15 +20,27 @@ const show = (music: Music | null) =>
   render(<MusicPage music={music} sets={[]} recentDeletions={[]} onChanged={() => {}} />);
 const bars = (name: string) => within(screen.getByRole("group", { name })).getAllByRole("button");
 const sentences = () => screen.getAllByTestId("answer").map((p) => p.textContent);
+const tapPlacesBlock = () => {
+  const block = screen
+    .getByRole("heading", { level: 2, name: "Where do people share and save from?" })
+    .closest("section");
+  if (!block) throw new Error("no block for the tap places");
+  return block;
+};
+const rowsOf = (list: string) =>
+  within(screen.getByRole("list", { name: list }))
+    .getAllByRole("listitem")
+    .map((row) => row.textContent);
 
 describe("MusicPage", () => {
-  it("asks the five questions, says the period and marks sample data", () => {
+  it("asks the six questions, says the period and marks sample data", () => {
     show(sample());
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Music");
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
       "How much is listened?",
       "Which set is liked most?",
       "Where is it listened from?",
+      "Where do people share and save from?",
       "When do people listen?",
       "At which minute do people leave a set?",
     ]);
@@ -84,11 +96,13 @@ describe("MusicPage", () => {
       countries: null,
       curves: null,
       listeningTimes: null,
+      tapPlaces: null,
     });
     expect(sentences()).toEqual([
       "The listening numbers couldn't be read just now.",
       "The sets couldn't be read just now.",
       "The countries couldn't be read just now.",
+      "The places of shares and saves couldn't be read just now.",
       "When people listen couldn't be read just now.",
     ]);
     expect(screen.queryByRole("group", { name: /Listens by/ })).toBeNull();
@@ -148,6 +162,55 @@ describe("MusicPage", () => {
     });
     expect(sentences()).toContain("No listens started in these eight weeks.");
     expect(screen.queryByRole("group", { name: /Listens by/ })).toBeNull();
+  });
+
+  it("lists the three tap places for shares and for saves, largest first, a place with no taps at 0", () => {
+    show({
+      ...sample(),
+      tapPlaces: {
+        shares: { card: 3, "set-page": 0, player: 9 },
+        saves: { card: 2, "set-page": 2, player: 0 },
+      },
+    });
+    const block = tapPlacesBlock();
+    expect(rowsOf("Shares by place")).toEqual(["Player9", "Set card3", "Set page0"]);
+    expect(rowsOf("Saves by place")).toEqual(["Set card2", "Set page2", "Player0"]);
+    expect(within(block).getByText("Shares · 12 taps · last 4 weeks and this week")).toBeTruthy();
+    expect(within(block).getByText("Saves · 4 taps · last 4 weeks and this week")).toBeTruthy();
+    expect(block.textContent).toContain(MUSIC_HOW_TO_READ.tapPlaces);
+    expect(MUSIC_HOW_TO_READ.tapPlaces).toContain("taps from before have none and are left out");
+    expect(MUSIC_HOW_TO_READ.tapPlaces).toContain("These are taps, not people");
+    expect(MUSIC_HOW_TO_READ.tapPlaces).toContain("also counts this week so far");
+  });
+
+  it("shows figures for the tap places with the sample data", () => {
+    show(sample());
+    for (const list of ["Shares by place", "Saves by place"]) {
+      const first = rowsOf(list)[0] ?? "";
+      expect(Number(first.replace(/\D/g, ""))).toBeGreaterThan(0);
+    }
+  });
+
+  it("says since when a tap's place is stored while no tap has one, and draws no bars", () => {
+    const none = { card: 0, "set-page": 0, player: 0 };
+    show({ ...sample(), tapPlaces: { shares: none, saves: none } });
+    const block = tapPlacesBlock();
+    expect(
+      within(block).getByText(
+        "The place of a tap is stored since 16 Dec. The bars appear here with the first share or save.",
+      ),
+    ).toBeTruthy();
+    expect(within(block).queryByRole("list")).toBeNull();
+  });
+
+  it("says the tap places couldn't be read, with no bars and no 0", () => {
+    show({ ...sample(), tapPlaces: null });
+    const block = tapPlacesBlock();
+    expect(within(block).getByTestId("answer").textContent).toBe(
+      "The places of shares and saves couldn't be read just now.",
+    );
+    expect(within(block).queryByRole("list")).toBeNull();
+    expect(block.textContent).not.toContain("0");
   });
 
   it("keeps the list and the form when the questions have no data at all", () => {

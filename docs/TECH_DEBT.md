@@ -1177,6 +1177,11 @@ bundle. A count split by place covers only the rows from that deploy on; the
 total across all rows is unaffected. NULL reads as "not known", never as one of
 the places.
 
+The admin's Music page reads the split ("Where do people share and save
+from?", `readTapPlaces` in `apps/admin/app/data/music.ts`): it leaves the NULL
+rows out and its note says so, and with no placed tap it says since when the
+place is stored instead of drawing bars.
+
 ---
 
 ## Resolved and invalid
