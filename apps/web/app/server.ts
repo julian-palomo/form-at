@@ -77,7 +77,7 @@ export default {
     const hasCloudflareEnv = env !== undefined;
 
     // What server functions need from the request itself: the buyer's IP for
-    // the ticket-hold limit (`cf-connecting-ip`, set by Cloudflare; absent
+    // the hold cap (`cf-connecting-ip`, set by Cloudflare; absent
     // under plain vite) and the origin to build Stripe's return URLs from,
     // so a preview deployment returns to the preview, not to production.
     const requestInfo = {

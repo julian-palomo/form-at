@@ -212,9 +212,9 @@ export async function startCheckoutFor(
 }
 
 /**
- * One row in `events` per hold cap refusal, so a D1 query can show how often a
- * shared connection turns buyers away (no admin page reads it). No IP and no hash: only that it
- * happened, and when. The browser can't send this type (it isn't in
+ * One row in `events` per hold cap refusal, so a D1 query can show how often
+ * a shared connection turns buyers away (no admin page reads it). No IP and
+ * no hash: only that it happened, and when. The browser can't send this type (it isn't in
  * `TRACKABLE_EVENT_TYPES`); only this server code writes it.
  */
 async function recordHoldCapRefusal(db: D1Database, now: number): Promise<void> {
