@@ -18,11 +18,12 @@ interface TrendChartInnerProps {
   markers?: MarkerPosition[];
 }
 
-// The launch and the event stand out; pushes and uploads are context. White,
+// The launch, the event and its on-sale day stand out; pushes and uploads are context. White,
 // not gold: a gold line vanishes against the gold bars it crosses.
 const MARKER_STYLE: Record<MilestoneKind, { stroke: string; dash?: string }> = {
   launch: { stroke: "#ffffff" },
   event: { stroke: "#ffffff", dash: "4 3" },
+  sale: { stroke: "#ffffff", dash: "8 3" },
   push: { stroke: colors.grey, dash: "2 3" },
   upload: { stroke: colors.grey, dash: "1 2" },
 };

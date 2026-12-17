@@ -16,6 +16,11 @@ export type Event = {
   // initials and the year otherwise.
   shortName: string;
   date: string; // ISO: "2026-02-06"
+  // The day this night's tickets went on sale on the site, ISO like `date`.
+  // A fact the repo owner gives: never work it out from the orders, since a
+  // sale can open days before anyone buys. A night sold elsewhere, or at the
+  // door only, has none. Always before `date`.
+  onSaleDay?: string;
   venue: string;
   // Short, display-safe location — "Glasgow", "Edinburgh". Separate from
   // `venue` (a full free-text address/description, e.g. "Seafield road beach
@@ -49,6 +54,7 @@ export const events: Event[] = [
     title: "Form:at 004",
     shortName: "004",
     date: "2026-12-05",
+    onSaleDay: "2026-11-10",
     venue: "Stereo, City Centre, Glasgow",
     city: "Glasgow",
     lineupIds: ["dzeko", "julz-lever", "hubey"],

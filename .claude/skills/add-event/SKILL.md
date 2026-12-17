@@ -18,6 +18,7 @@ neighbouring entries:
 | `title` | `Form:at 00N` |
 | `shortName` | `00N`; initials and the year for a night with a name, e.g. `SS26`. Shown under the flyer in the sets page's filter |
 | `date` | ISO |
+| `onSaleDay` | optional, ISO: the day its tickets go on sale on the site, before `date`. Ask the owner; leave it out for a night sold elsewhere or at the door only. The admin's charts mark it |
 | `venue` | the full venue text |
 | `city` | short and display-safe, e.g. "Glasgow" |
 | `lineupIds` | DJ ids, headline first; `[]` until announced |
@@ -34,14 +35,18 @@ description. Use it for what the structured fields can't say.
 ## 2. What follows automatically
 
 **The admin trend marker:** `apps/admin/app/utils/milestones.ts` maps every
-event in `events.ts`, so nothing to edit there. `milestones.test.ts` compares
+event in `events.ts`, and each `onSaleDay` to a `sale` line of its own
+(`saleMilestones`), so nothing to edit there. `milestones.test.ts` compares
 against `events` itself and needs no change either.
 
 ## 3. Manual pieces
 
 - **Sample data:** `apps/admin/app/data/sample-stats.ts` has a hand-written
-  milestone per event for the dev dashboard. Add or rename the matching line, and
-  update `admin-stats.test.ts` if it asserts on it.
+  milestone per event for the dev dashboard, plus a `sale` line for a night
+  with an `onSaleDay`. Add or rename the matching lines, and update
+  `admin-stats.test.ts` (it lists the milestones one by one, on-sale days
+  included) and `sample-stats.test.ts` (its list of kinds) if they assert on
+  them.
 - **Flyer** (optional `flyer`): the original goes in
   `apps/web/images-source/events/<name>.jpg` and the entry gets
   `flyer: "events/<name>"`, like 001–003. Ask first, then
