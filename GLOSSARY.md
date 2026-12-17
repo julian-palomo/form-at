@@ -240,6 +240,17 @@ first paint of a page load: a line across the middle, then the wordmark opens
 out (`wordmark-on`). Never on in-app navigation.\
 _Avoid_: logo animation, intro, splash.
 
+**Interface sound**: One of the web's three short sounds, each a quiet double
+of something already on screen (`UiSounds`, `utils/uiSounds.ts`): the
+**tick** for changing section (the nav, the logo, a completed swipe), the
+**key** for any other control a tap activates and the site answers, and the
+chime of a set saved for offline. On by default, with no visible toggle: a
+device opts out with `?sounds=off`, and `UI_SOUNDS_FOR_EVERYONE`
+(`utils/uiSoundsFlag.ts`) is the kill switch for everyone. Silent
+while a set plays, for whatever starts, stops or seeks the music, and for
+links that leave the site.\
+_Avoid_: sound effect, SFX, UI audio.
+
 ## Admin
 
 **Admin**: The internal dashboard at `admin.formatglasgow.com`, behind

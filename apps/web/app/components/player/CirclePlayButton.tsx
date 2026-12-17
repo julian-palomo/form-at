@@ -31,6 +31,8 @@ export function CirclePlayButton({ isThisPlaying, onClick, className }: CirclePl
         if (!isThisPlaying) ripple.trigger();
         onClick(e);
       }}
+      // No interface sound: the music answers (UiSounds).
+      data-ui-sound="off"
       aria-label={isThisPlaying ? "Pause set" : "Play set"}
     >
       <span>{isThisPlaying ? <PauseIcon /> : <PlayIcon />}</span>

@@ -172,15 +172,18 @@ function SetDetail() {
           {set.date && ` · ${set.date}`}
         </p>
 
-        {/* Primary action */}
-        <Button
-          variant="primary"
-          onClick={() => playTrack(set, playTrackOptions)}
-          className="w-full sm:min-w-[280px] mb-6!"
-        >
-          <span className="text-gold">{isThisPlaying ? <PauseIcon /> : <PlayIcon />}</span>
-          {playButtonLabel}
-        </Button>
+        {/* Primary action. No interface sound: the music answers. The
+            wrapper only carries the mark (display: contents). */}
+        <div className="contents" data-ui-sound="off">
+          <Button
+            variant="primary"
+            onClick={() => playTrack(set, playTrackOptions)}
+            className="w-full sm:min-w-[280px] mb-6!"
+          >
+            <span className="text-gold">{isThisPlaying ? <PauseIcon /> : <PlayIcon />}</span>
+            {playButtonLabel}
+          </Button>
+        </div>
 
         {/* Stack save-for-offline + share vertically — the two bracket
             labels don't fit in a single row at iPhone SE 375 without

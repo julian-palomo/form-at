@@ -15,6 +15,7 @@ import { PageLeave } from "~/components/PageLeave";
 import { ShareModal } from "~/components/ShareModal";
 import { SwipeNavigator } from "~/components/SwipeNavigator";
 import { Toast } from "~/components/Toast";
+import { UiSounds } from "~/components/UiSounds";
 import { VisitSourceTracker } from "~/components/VisitSourceTracker";
 import { DjStoryHost } from "~/components/djStory/DjStoryHost";
 import { PlaybackErrorToast, Player } from "~/components/player";
@@ -60,6 +61,7 @@ function Root() {
         <VisitSourceTracker />
         <Header />
         <PageLeave />
+        <UiSounds />
         <SwipeNavigator />
         <Player />
         <PlaybackErrorToast />

@@ -38,6 +38,8 @@ export const PlayerControls = memo(function PlayerControls({
         type="button"
         onClick={onPrev}
         disabled={!hasPrev || loading}
+        // No interface sound: the music answers.
+        data-ui-sound="off"
         aria-label="Previous track"
         className={skipBtnClass}
         suppressHydrationWarning
@@ -50,6 +52,7 @@ export const PlayerControls = memo(function PlayerControls({
         type="button"
         onClick={onToggle}
         disabled={loading || hasError}
+        data-ui-sound="off"
         aria-label={isPlaying ? "Pause" : "Play"}
         className="shrink-0 inline-flex items-center justify-center w-7 text-xl sm:w-10 sm:h-10 text-gold disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
         suppressHydrationWarning
@@ -62,6 +65,7 @@ export const PlayerControls = memo(function PlayerControls({
         type="button"
         onClick={onNext}
         disabled={!hasNext || loading}
+        data-ui-sound="off"
         aria-label="Next track"
         className={skipBtnClass}
         suppressHydrationWarning
