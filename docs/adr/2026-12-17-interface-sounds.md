@@ -29,8 +29,37 @@ They're short (under 150 ms), quiet, and follow the device's volume. On
 iPhone, Web Audio's ambient session also follows the silent switch; the check
 on a real iPhone is #144.
 
+Which control makes which sound follows one rule, so the same kind of action
+sounds the same everywhere (owner, 2026-12-17, after hearing a first version
+that sounded only for bracket labels):
+
+- **tick:** changing section. The nav tabs, the desktop nav, the header logo,
+  the 404's link home, and a completed tab swipe.
+- **key:** every other control a tap activates and the site answers. That
+  covers buttons, cards, icon buttons, the filter toggles and chips, the
+  search's ×, and the dialogs' options and close (by button, a click outside
+  or Escape).
+- **chime:** a set saved for offline, finished while the page is in view.
+- **Silent:**
+  - anything while a set plays;
+  - every control that starts, stops or seeks the music (▶, `play_set`,
+    `play_latest`, the players' transport, the progress bar) and the whole
+    Story flow, since the music answers them;
+  - typing, dragging and scrolling;
+  - links that leave the site or download;
+  - disabled controls.
+
+The tick's and the key's pitch wander by about ±3% on each play, as Material
+and Apple advise for sounds heard often. In code: the key is the default for
+any `a`, `button` or `[role=button]`; music controls opt out with
+`data-ui-sound="off"`; links that leave or download are detected; navigation
+opts in to the tick with `data-sound="tick"`.
+
 ## Alternatives considered
 
+- **Only bracket labels key** (the first version). Rejected after hearing it
+  on the Pixel: cards and icons stayed silent while chips spoke, which read as
+  random.
 - **Off by default, with a toggle in the home's link row and the desktop
   header.** Recommended in the plan, for Material's discretion guidance. The
   owner chose on, with no toggle.
@@ -47,3 +76,9 @@ on a real iPhone is #144.
   nothing.
 - A flow that plays a set's audio outside the player marks its root
   `data-ui-sound="off"`. The Story flows do.
+- A new control that starts, stops or seeks the music must carry
+  `data-ui-sound="off"`. Without it, the default key would sound over the
+  set's start.
+- Escape doesn't count as a gesture that starts audio (HTML's
+  activation-triggering input events). So it keys only once an earlier press
+  has started the sound context.

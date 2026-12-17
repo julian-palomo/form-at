@@ -232,9 +232,12 @@ out (`wordmark-on`). Never on in-app navigation.\
 _Avoid_: logo animation, intro, splash.
 
 **Interface sound**: One of the web's three short sounds, each a quiet double
-of something already on screen: the nav tab's tick, a bracket control's key
-and the chime of a set saved for offline (`UiSounds`, `utils/uiSounds.ts`). On
-for everyone, with no toggle, and never while a set plays.\
+of something already on screen (`UiSounds`, `utils/uiSounds.ts`): the
+**tick** for changing section (the nav, the logo, a completed swipe), the
+**key** for any other control a tap activates and the site answers, and the
+chime of a set saved for offline. On for everyone, with no toggle. Silent
+while a set plays, for whatever starts, stops or seeks the music, and for
+links that leave the site.\
 _Avoid_: sound effect, SFX, UI audio.
 
 ## Admin
