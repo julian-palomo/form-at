@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it } from "vitest";
-import { readPushResults } from "~/data/push-opens";
+import { readDeviceCount, readPushPage, readPushResults } from "~/data/push-opens";
 import { type TestD1, createTestD1 } from "../../../../../packages/data/tests/helpers/sqliteD1";
 
 // Push opens and listens per push, against real SQLite built from
@@ -127,5 +127,50 @@ describe("readPushResults on SQLite", () => {
 
   it("returns no rows when nothing was sent", async () => {
     expect(await readPushResults(db, NOW)).toEqual([]);
+  });
+});
+
+describe("readDeviceCount", () => {
+  function device(endpoint: string) {
+    db.raw
+      .prepare(
+        "INSERT INTO push_subscriptions (endpoint, p256dh, auth, is_standalone, created_at) VALUES (?, 'k', 'a', 1, 0)",
+      )
+      .run(endpoint);
+  }
+
+  it("counts the devices with notifications on", async () => {
+    device("https://push.example/1");
+    device("https://push.example/2");
+    expect(await readDeviceCount(db)).toBe(2);
+  });
+
+  it("is 0 for an empty table, a real zero", async () => {
+    expect(await readDeviceCount(db)).toBe(0);
+  });
+
+  it("throws when the count answers no row: that is a failed read, not 0", async () => {
+    const noRow = {
+      prepare: () => ({ first: async () => null }),
+    } as unknown as D1Database;
+    await expect(readDeviceCount(noRow)).rejects.toThrow();
+  });
+});
+
+describe("readPushPage", () => {
+  it("keeps the results and gives a null count when the count can't be read", async () => {
+    const failing = new Proxy(db, {
+      get(target, key, receiver) {
+        if (key !== "prepare") return Reflect.get(target, key, receiver);
+        return (sql: string) => {
+          if (sql.includes("FROM push_subscriptions")) throw new Error("D1 down");
+          return target.prepare(sql);
+        };
+      },
+    });
+    const page = await readPushPage(failing, NOW);
+    expect(page.subscriberCount).toBeNull();
+    expect(page.results).toEqual([]);
+    expect(page.isSampleData).toBe(false);
   });
 });

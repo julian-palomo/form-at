@@ -1,12 +1,13 @@
-// What each recent push was followed by: its push opens and the listens
-// started after it against those before it. Read-only.
+// The Push page's reads: how many devices a push reaches, and what each recent
+// push was followed by (its push opens and the listens started after it
+// against those before it). Read-only.
 import { createServerFn } from "@tanstack/react-start";
 import { assertAdminRole } from "~/utils/accessRole";
 import { type LinkMeasure, linkMeasure, pushWindow } from "~/utils/pushWindow";
-import { DISTINCT_PLAYS, fetchPushSubscriberStats } from "./admin-stats";
+import { DISTINCT_PLAYS } from "./admin-stats";
 import { orNull } from "./overview";
 import { fetchRecentPushSends } from "./push-sends";
-import { samplePushResults } from "./sample-push";
+import { SAMPLE_DEVICE_COUNT, samplePushResults } from "./sample-push";
 
 /** How many of the most recent pushes the page shows. */
 const RECENT_PUSHES = 10;
@@ -99,15 +100,35 @@ export async function readPushResults(db: D1Database, now: Date): Promise<PushRe
 }
 
 export type PushPageData = {
-  subscriberCount: number;
+  /** How many devices a push reaches; null when it couldn't be read, never a 0. */
+  subscriberCount: number | null;
   /** Null when the results couldn't be read: the page says so, never a 0. */
   results: PushResult[] | null;
   isSampleData: boolean;
 };
 
+/** How many devices have notifications on. A COUNT always answers one row, so none is a failed read. */
+export async function readDeviceCount(db: D1Database): Promise<number> {
+  const row = await db
+    .prepare("SELECT COUNT(*) AS n FROM push_subscriptions")
+    .first<{ n: number }>();
+  if (!row) throw new Error("push_subscriptions count returned no row");
+  return row.n;
+}
+
+/** The page from D1, each half read on its own: one failing leaves the other. */
+export async function readPushPage(db: D1Database, now: Date): Promise<PushPageData> {
+  const [subscriberCount, results] = await Promise.all([
+    orNull(() => readDeviceCount(db)),
+    orNull(() => readPushResults(db, now)),
+  ]);
+  return { subscriberCount, results, isSampleData: false };
+}
+
 // The Push page's loader data. With no D1 outside Cloudflare (local dev, e2e)
-// the results are sample data; with a Cloudflare env and no D1 they are null,
-// never a fake. The send itself is the POST handler in routes/api/send-push.ts.
+// the count and the results are sample data; with a Cloudflare env and no D1
+// both are null, never a fake. The send itself is the POST handler in
+// routes/api/send-push.ts.
 export const fetchPushPage = createServerFn({ method: "GET" }).handler(
   async ({ context }): Promise<PushPageData> => {
     assertAdminRole(context);
@@ -119,15 +140,11 @@ export const fetchPushPage = createServerFn({ method: "GET" }).handler(
     if (!db) {
       const sample = !cf?.hasCloudflareEnv;
       return {
-        subscriberCount: 0,
+        subscriberCount: sample ? SAMPLE_DEVICE_COUNT : null,
         results: sample ? samplePushResults(now) : null,
         isSampleData: sample,
       };
     }
-    const [subscriberStats, results] = await Promise.all([
-      fetchPushSubscriberStats(db),
-      orNull(() => readPushResults(db, now)),
-    ]);
-    return { subscriberCount: subscriberStats.total, results, isSampleData: false };
+    return readPushPage(db, now);
   },
 );
