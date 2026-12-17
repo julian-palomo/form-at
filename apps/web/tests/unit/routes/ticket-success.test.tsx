@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OrderView } from "~/data/tickets";
 import { OrderState } from "~/routes/tickets/success";
 import { useStore } from "~/store";
@@ -9,9 +9,12 @@ import { useStore } from "~/store";
 // session in the persisted store, and never replays; the tickets are drawn
 // in their frames regardless.
 
+// One router for every render, so the calls to `invalidate` can be counted.
+const router = vi.hoisted(() => ({ invalidate: vi.fn() }));
+
 vi.mock("@tanstack/react-router", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@tanstack/react-router")>()),
-  useRouter: () => ({ invalidate: vi.fn() }),
+  useRouter: () => router,
   Link: ({ to, children }: { to: string; children: unknown }) => (
     <a href={to}>{children as never}</a>
   ),
@@ -33,6 +36,7 @@ const paid: OrderView = {
 };
 
 beforeEach(async () => {
+  router.invalidate.mockClear();
   localStorage.clear();
   useStore.setState({ tickets: {}, celebratedOrders: [] });
   await useStore.persist.rehydrate();
@@ -66,5 +70,40 @@ describe("ticket success page", () => {
     expect(await screen.findByText(/confirming/)).toBeInTheDocument();
     expect(screen.queryByTestId("celebration")).not.toBeInTheDocument();
     expect(useStore.getState().celebratedOrders).toEqual([]);
+  });
+});
+
+describe("ticket success page while the payment is confirming", () => {
+  const pending: OrderView = { ...paid, status: "pending", tickets: [] };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("asks again every 3 seconds without a tap, at most 10 times", () => {
+    render(<OrderState order={pending} sessionId="cs_test_p" />);
+    expect(router.invalidate).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(3000);
+    expect(router.invalidate).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(60_000);
+    expect(router.invalidate).toHaveBeenCalledTimes(10);
+  });
+
+  it("stops asking when the page closes", () => {
+    const view = render(<OrderState order={pending} sessionId="cs_test_p" />);
+    vi.advanceTimersByTime(3000);
+    view.unmount();
+    vi.advanceTimersByTime(30_000);
+    expect(router.invalidate).toHaveBeenCalledTimes(1);
+  });
+
+  it("never asks again for a paid order", () => {
+    render(<OrderState order={paid} sessionId="cs_test_q" />);
+    vi.advanceTimersByTime(60_000);
+    expect(router.invalidate).not.toHaveBeenCalled();
   });
 });

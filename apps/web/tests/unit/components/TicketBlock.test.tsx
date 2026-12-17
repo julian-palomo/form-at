@@ -119,7 +119,9 @@ describe("TicketBlock", () => {
     render(<TicketBlock eventId={EVENT} />);
     const button = await screen.findByRole("button", { name: /buy ticket/i });
     await userEvent.setup().click(button);
-    expect(await screen.findByRole("status")).toHaveTextContent(/checkouts open/);
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "too many checkouts are open on this connection right now. try again in a few minutes, or use mobile data.",
+    );
     expect(screen.getByRole("button", { name: /buy ticket/i })).toBeEnabled();
   });
 

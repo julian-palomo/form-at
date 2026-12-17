@@ -1,13 +1,14 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
-  MAX_LIVE_HOLDS_PER_IP,
+  MAX_LIVE_HELD_SEATS_PER_IP,
   MAX_TICKETS_PER_ORDER,
   attachStripeSession,
   checkIn,
   confirmOrder,
-  countLiveHoldsForIp,
+  countLiveHeldSeatsForIp,
   countRecoverRequests,
   expireOrder,
+  findOpenSession,
   findPaidOrdersByEmail,
   getActiveTier,
   getOrderBySession,
@@ -190,21 +191,42 @@ describe("reserveSeat with several tickets", () => {
   });
 });
 
-describe("reserveSeat per-IP hold cap", () => {
-  it("refuses a hold once one IP hash has the maximum unpaid holds open", async () => {
+describe("reserveSeat hold cap", () => {
+  it("lets one IP hash hold up to the cap in unpaid seats, and no more", async () => {
     addTier("a", 50, 1);
-    for (let i = 0; i < MAX_LIVE_HOLDS_PER_IP; i++) {
-      expect(await reserve("a", `o${i}`, NOW, "same-ip")).not.toBeNull();
-    }
+    expect(await reserve("a", "o1", NOW, "same-ip", 6)).not.toBeNull();
+    expect(await reserve("a", "o2", NOW, "same-ip", 4)).not.toBeNull();
+    expect(await countLiveHeldSeatsForIp(db, "same-ip", NOW)).toBe(MAX_LIVE_HELD_SEATS_PER_IP);
     expect(await reserve("a", "one-too-many", NOW, "same-ip")).toBeNull();
-    expect(await countLiveHoldsForIp(db, "same-ip", NOW)).toBe(MAX_LIVE_HOLDS_PER_IP);
     expect(await reserve("a", "other-ip", NOW, "another-ip")).not.toBeNull();
+  });
+
+  it("counts seats, not orders: ten single tickets from one wifi all pass", async () => {
+    addTier("a", 50, 1);
+    for (let i = 0; i < MAX_LIVE_HELD_SEATS_PER_IP; i++) {
+      expect(await reserve("a", `o${i}`, NOW, "venue-wifi")).not.toBeNull();
+    }
+    expect(await reserve("a", "eleventh", NOW, "venue-wifi")).toBeNull();
+  });
+
+  it("refuses an order that would take the IP hash past the cap", async () => {
+    addTier("a", 50, 1);
+    await reserve("a", "o1", NOW, "same-ip", 8);
+    expect(await reserve("a", "o2", NOW, "same-ip", 3)).toBeNull();
+    expect(await reserve("a", "o3", NOW, "same-ip", 2)).not.toBeNull();
+  });
+
+  it("leaves five seats of a 15-seat tier to others", async () => {
+    addTier("a", 15, 1);
+    await reserve("a", "o1", NOW, "same-ip", 10);
+    expect(await reserve("a", "o2", NOW, "same-ip", 1)).toBeNull();
+    expect(await reserve("a", "o3", NOW, "another-ip", 5)).not.toBeNull();
   });
 
   it("stops counting a hold once it expires or is paid", async () => {
     addTier("a", 50, 1);
-    for (let i = 0; i < MAX_LIVE_HOLDS_PER_IP; i++) await reserve("a", `o${i}`, NOW, "same-ip");
-    expect(await reserve("a", "later", NOW + HOLD, "same-ip")).not.toBeNull();
+    await reserve("a", "o1", NOW, "same-ip", MAX_LIVE_HELD_SEATS_PER_IP);
+    expect(await reserve("a", "later", NOW + HOLD, "same-ip", 2)).not.toBeNull();
 
     await attachStripeSession(db, "later", "cs_later");
     await confirmOrder(db, {
@@ -213,7 +235,33 @@ describe("reserveSeat per-IP hold cap", () => {
       name: null,
       paidAt: NOW + HOLD,
     });
-    expect(await countLiveHoldsForIp(db, "same-ip", NOW + HOLD)).toBe(0);
+    expect(await countLiveHeldSeatsForIp(db, "same-ip", NOW + HOLD)).toBe(0);
+  });
+});
+
+describe("findOpenSession", () => {
+  it("gives the Checkout Session of a pending order that hasn't expired", async () => {
+    addTier("a", 5, 1);
+    await reserve("a", "o1");
+    await attachStripeSession(db, "o1", "cs_o1");
+    expect(await findOpenSession(db, "o1", NOW)).toBe("cs_o1");
+  });
+
+  it("gives null for a paid, expired, lapsed, sessionless or unknown order", async () => {
+    addTier("a", 5, 1);
+    await buyMany("a", "paid", 1);
+    await reserve("a", "expired");
+    await attachStripeSession(db, "expired", "cs_expired");
+    await expireOrder(db, "cs_expired");
+    await reserve("a", "lapsed");
+    await attachStripeSession(db, "lapsed", "cs_lapsed");
+    await reserve("a", "no-session");
+
+    expect(await findOpenSession(db, "paid", NOW)).toBeNull();
+    expect(await findOpenSession(db, "expired", NOW)).toBeNull();
+    expect(await findOpenSession(db, "lapsed", NOW + HOLD)).toBeNull();
+    expect(await findOpenSession(db, "no-session", NOW)).toBeNull();
+    expect(await findOpenSession(db, "unknown", NOW)).toBeNull();
   });
 });
 

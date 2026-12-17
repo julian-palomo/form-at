@@ -4,6 +4,7 @@ import {
   STRIPE_API_VERSION,
   checkoutSessionBody,
   createCheckoutSession,
+  expireCheckoutSession,
   verifyStripeSignature,
 } from "~/stripe";
 
@@ -142,5 +143,34 @@ describe("createCheckoutSession", () => {
   it("throws when a 200 response has no url", async () => {
     const fetchImpl = vi.fn(async () => Response.json({ id: "cs_test_1" }));
     await expect(createCheckoutSession("sk_test_x", PARAMS, fetchImpl)).rejects.toThrow();
+  });
+});
+
+describe("expireCheckoutSession", () => {
+  it("POSTs to the session's expire endpoint with the key and pinned API version", async () => {
+    const fetchImpl = vi.fn(async () => Response.json({ id: "cs_test_1", status: "expired" }));
+    expect(await expireCheckoutSession("sk_test_x", "cs_test_1", fetchImpl)).toBe(true);
+
+    const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("https://api.stripe.com/v1/checkout/sessions/cs_test_1/expire");
+    expect(init.method).toBe("POST");
+    expect(init.headers).toMatchObject({
+      Authorization: "Bearer sk_test_x",
+      "Stripe-Version": STRIPE_API_VERSION,
+    });
+  });
+
+  it("answers false when Stripe refuses, such as for a session already complete", async () => {
+    const fetchImpl = vi.fn(async () =>
+      Response.json({ error: { message: "Only open sessions can be expired." } }, { status: 400 }),
+    );
+    expect(await expireCheckoutSession("sk_test_x", "cs_test_1", fetchImpl)).toBe(false);
+  });
+
+  it("answers false when the request never gets an answer", async () => {
+    const fetchImpl = vi.fn(async () => {
+      throw new TypeError("network down");
+    });
+    expect(await expireCheckoutSession("sk_test_x", "cs_test_1", fetchImpl)).toBe(false);
   });
 });

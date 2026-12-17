@@ -91,22 +91,46 @@ export async function getActiveTier(
   return { active: tiers.find((t) => t.left > 0) ?? null, tiers };
 }
 
-/** Unpaid holds one connection may have open at once. */
-export const MAX_LIVE_HOLDS_PER_IP = 3;
+/**
+ * The hold cap: unpaid seats one connection may hold at once, summed over its
+ * pending orders. Seats, not orders, so a venue's shared wifi lets ten people
+ * pay at the same time, while one connection still can't hold more than ten
+ * seats of a 15-seat tier.
+ */
+export const MAX_LIVE_HELD_SEATS_PER_IP = 10;
 
-/** Unpaid holds this connection still has open. Only for telling the buyer why a reservation was refused. */
-export async function countLiveHoldsForIp(
+/** Unpaid seats this connection still holds. Only for telling the buyer why a reservation was refused. */
+export async function countLiveHeldSeatsForIp(
   db: D1Database,
   ipHash: string,
   now: number,
 ): Promise<number> {
   const row = await db
     .prepare(
-      "SELECT COUNT(*) AS n FROM ticket_orders WHERE ip_hash = ? AND status = 'pending' AND expires_at > ?",
+      "SELECT COALESCE(SUM(quantity), 0) AS n FROM ticket_orders WHERE ip_hash = ? AND status = 'pending' AND expires_at > ?",
     )
     .bind(ipHash, now)
     .first<{ n: number }>();
   return row?.n ?? 0;
+}
+
+/**
+ * The Checkout Session of an order that still holds seats: pending, not yet
+ * expired, with a session attached. Null for any other order, so a cancel
+ * only ever expires a session that is still open.
+ */
+export async function findOpenSession(
+  db: D1Database,
+  orderId: string,
+  now: number,
+): Promise<string | null> {
+  const row = await db
+    .prepare(
+      "SELECT stripe_session_id FROM ticket_orders WHERE id = ? AND status = 'pending' AND expires_at > ? AND stripe_session_id IS NOT NULL",
+    )
+    .bind(orderId, now)
+    .first<{ stripe_session_id: string }>();
+  return row?.stripe_session_id ?? null;
 }
 
 export type ReservedSeat = {
@@ -129,15 +153,16 @@ export type ReservedSeat = {
  * handed on while its first buyer can still pay.
  *
  * `ipHash` identifies the buyer's connection without storing the IP (the
- * caller HMACs it). Unpaid holds per hash are capped at MAX_LIVE_HOLDS_PER_IP,
- * because each abandoned checkout keeps a seat in a tier of 15 for its whole
- * hold. Use `countLiveHoldsForIp` to tell that refusal apart from a full tier.
+ * caller HMACs it). The unpaid seats one hash holds are capped at
+ * MAX_LIVE_HELD_SEATS_PER_IP, because each abandoned checkout keeps its seats
+ * for its whole hold. Use `countLiveHeldSeatsForIp` to tell that refusal apart
+ * from a full tier.
  *
  * Returns null when the tier has fewer than `quantity` free seats, doesn't
  * exist, the hash is at its cap, or `quantity` is outside
  * 1..MAX_TICKETS_PER_ORDER. One INSERT … SELECT whose WHERE sums the tier's
- * held seats and counts the hash's live holds, so two requests can't both
- * take the last seats or the last allowed hold.
+ * held seats and the hash's held seats, so two requests can't both take the
+ * last seats or the last seats the cap allows.
  */
 export async function reserveSeat(
   db: D1Database,
@@ -163,8 +188,8 @@ export async function reserveSeat(
        WHERE t.id = ?
          AND (SELECT COALESCE(SUM(quantity), 0) FROM ticket_orders
               WHERE tier_id = t.id AND ${SEAT_HELD}) + ? <= t.cap
-         AND (SELECT COUNT(*) FROM ticket_orders
-              WHERE ip_hash = ? AND status = 'pending' AND expires_at > ?) < ${MAX_LIVE_HOLDS_PER_IP}`,
+         AND (SELECT COALESCE(SUM(quantity), 0) FROM ticket_orders
+              WHERE ip_hash = ? AND status = 'pending' AND expires_at > ?) + ? <= ${MAX_LIVE_HELD_SEATS_PER_IP}`,
     )
     .bind(
       input.orderId,
@@ -178,6 +203,7 @@ export async function reserveSeat(
       quantity,
       input.ipHash,
       input.now,
+      quantity,
     )
     .run();
   if (result.meta.changes !== 1) return null;

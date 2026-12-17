@@ -97,6 +97,34 @@ export async function createCheckoutSession(
   throw new Error("Stripe returned a Checkout Session without id or url");
 }
 
+/**
+ * Expires an open Checkout Session, so its order's hold is released as soon as
+ * Stripe sends `checkout.session.expired` instead of when the session lapses.
+ * Returns false, never throws, when Stripe refuses (the session is already
+ * complete or expired) or can't be reached: the hold then lapses on its own.
+ */
+export async function expireCheckoutSession(
+  secretKey: string,
+  sessionId: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<boolean> {
+  try {
+    const response = await fetchImpl(
+      `${STRIPE_API}/checkout/sessions/${encodeURIComponent(sessionId)}/expire`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${secretKey}`,
+          "Stripe-Version": STRIPE_API_VERSION,
+        },
+      },
+    );
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
 const encoder = new TextEncoder();
 const HEX_SHA256 = /^[0-9a-f]{64}$/;
 

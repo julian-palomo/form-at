@@ -1,12 +1,13 @@
 import { signTicketToken } from "@form-at/data/ticketToken";
 // @vitest-environment node
-import { confirmOrder, listOrderTickets } from "@form-at/data/tickets";
+import { MAX_LIVE_HELD_SEATS_PER_IP, confirmOrder, listOrderTickets } from "@form-at/data/tickets";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   CHECKOUT_SESSION_SECONDS,
   MAX_RECOVER_REQUESTS_PER_HOUR,
   RECOVER_COOLDOWN_MS,
   type TicketEnv,
+  cancelCheckoutFor,
   deliverOrderTickets,
   loadAvailability,
   loadOrderView,
@@ -101,7 +102,12 @@ describe("startCheckoutFor", () => {
     expect(body.get("success_url")).toBe(
       `${ORIGIN}/tickets/success?session_id={CHECKOUT_SESSION_ID}`,
     );
-    expect(body.get("cancel_url")).toBe(`${ORIGIN}/events/${EVENT}`);
+    // Cancel goes through the route that releases the hold, with this order's id.
+    const cancelUrl = new URL(String(body.get("cancel_url")));
+    expect(`${cancelUrl.origin}${cancelUrl.pathname}`).toBe(`${ORIGIN}/tickets/cancel`);
+    expect(cancelUrl.searchParams.get("event")).toBe(EVENT);
+    const orderId = db.raw.prepare("SELECT id FROM ticket_orders").get() as { id: string };
+    expect(cancelUrl.searchParams.get("order")).toBe(orderId.id);
     expect(body.get("line_items[0][price_data][unit_amount]")).toBe("800");
   });
 
@@ -123,18 +129,48 @@ describe("startCheckoutFor", () => {
     expect(orders()[0]?.status).toBe("expired");
   });
 
-  it("answers too_many_holds once one connection has three unpaid checkouts", async () => {
-    for (let i = 0; i < 3; i++) {
+  it("lets ten people on one wifi check out at once, and refuses the eleventh seat", async () => {
+    for (let i = 0; i < MAX_LIVE_HELD_SEATS_PER_IP; i++) {
       const result = await checkout(stripeOk(`cs_test_${i}`) as unknown as typeof fetch);
       expect(result.status).toBe("redirect");
     }
-    expect(await checkout(stripeOk("cs_test_4") as unknown as typeof fetch)).toEqual({
+    expect(await checkout(stripeOk("cs_test_x") as unknown as typeof fetch)).toEqual({
       status: "too_many_holds",
     });
     // Another connection still gets a seat.
     expect(
-      (await checkout(stripeOk("cs_test_5") as unknown as typeof fetch, "198.51.100.1")).status,
+      (await checkout(stripeOk("cs_test_y") as unknown as typeof fetch, "198.51.100.1")).status,
     ).toBe("redirect");
+  });
+
+  it("answers too_many_holds, not sold_out, when an order would take the connection past its hold cap", async () => {
+    setCap("format-004-early", 20);
+    expect(
+      (await checkout(stripeOk("cs_a") as unknown as typeof fetch, "203.0.113.7", 8)).status,
+    ).toBe("redirect");
+    expect(await checkout(stripeOk("cs_b") as unknown as typeof fetch, "203.0.113.7", 3)).toEqual({
+      status: "too_many_holds",
+    });
+    expect(
+      (await checkout(stripeOk("cs_c") as unknown as typeof fetch, "203.0.113.7", 2)).status,
+    ).toBe("redirect");
+  });
+
+  it("records each hold cap refusal in events, with no IP or hash", async () => {
+    setCap("format-004-early", 20);
+    await checkout(stripeOk("cs_a") as unknown as typeof fetch, "203.0.113.7", 10);
+    await checkout(stripeOk("cs_b") as unknown as typeof fetch, "203.0.113.7", 1);
+    const rows = db.raw.prepare("SELECT * FROM events").all();
+    expect(rows.map((r) => ({ ...r }))).toEqual([
+      {
+        id: expect.any(Number),
+        event_type: "checkout_refused_holds",
+        set_id: null,
+        is_standalone: 0,
+        created_at: NOW,
+        place: null,
+      },
+    ]);
   });
 
   it("answers unavailable when a secret is missing or the event is unknown", async () => {
@@ -182,6 +218,75 @@ describe("startCheckoutFor", () => {
     });
     expect(fetchImpl).not.toHaveBeenCalled();
     expect(orders()).toHaveLength(0);
+  });
+});
+
+describe("cancelCheckoutFor", () => {
+  function expireCalls(fetchImpl: ReturnType<typeof vi.fn>) {
+    return fetchImpl.mock.calls.filter(([url]) => String(url).endsWith("/expire"));
+  }
+
+  function orderId(sessionId: string) {
+    return (
+      db.raw.prepare("SELECT id FROM ticket_orders WHERE stripe_session_id = ?").get(sessionId) as {
+        id: string;
+      }
+    ).id;
+  }
+
+  it("asks Stripe to expire a pending order's session", async () => {
+    await checkout(stripeOk("cs_test_pending") as unknown as typeof fetch);
+    const fetchImpl = vi.fn(async () =>
+      Response.json({ id: "cs_test_pending", status: "expired" }),
+    );
+    await cancelCheckoutFor(
+      env,
+      orderId("cs_test_pending"),
+      NOW,
+      fetchImpl as unknown as typeof fetch,
+    );
+    const calls = expireCalls(fetchImpl);
+    expect(calls).toHaveLength(1);
+    expect(String(calls[0]?.[0])).toBe(
+      "https://api.stripe.com/v1/checkout/sessions/cs_test_pending/expire",
+    );
+  });
+
+  it("calls nothing for a paid, expired or unknown order", async () => {
+    await checkout(stripeOk("cs_test_paid") as unknown as typeof fetch);
+    await confirmOrder(db, {
+      stripeSessionId: "cs_test_paid",
+      email: "buyer@example.com",
+      name: "Buyer",
+      paidAt: NOW,
+    });
+    await checkout(stripeDown() as unknown as typeof fetch);
+    const expired = (
+      db.raw.prepare("SELECT id FROM ticket_orders WHERE status = 'expired'").get() as {
+        id: string;
+      }
+    ).id;
+
+    const fetchImpl = vi.fn(async () => Response.json({}));
+    await cancelCheckoutFor(
+      env,
+      orderId("cs_test_paid"),
+      NOW,
+      fetchImpl as unknown as typeof fetch,
+    );
+    await cancelCheckoutFor(env, expired, NOW, fetchImpl as unknown as typeof fetch);
+    await cancelCheckoutFor(env, crypto.randomUUID(), NOW, fetchImpl as unknown as typeof fetch);
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("never throws when Stripe can't be reached", async () => {
+    await checkout(stripeOk("cs_test_down") as unknown as typeof fetch);
+    const fetchImpl = vi.fn(async () => {
+      throw new TypeError("network down");
+    });
+    await expect(
+      cancelCheckoutFor(env, orderId("cs_test_down"), NOW, fetchImpl as unknown as typeof fetch),
+    ).resolves.toBe(false);
   });
 });
 

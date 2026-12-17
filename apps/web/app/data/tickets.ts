@@ -1,14 +1,15 @@
 import { type Event, getEvent, hasEnded } from "@form-at/data/events";
-import { createCheckoutSession } from "@form-at/data/stripe";
+import { createCheckoutSession, expireCheckoutSession } from "@form-at/data/stripe";
 import { signTicketToken, verifyTicketToken } from "@form-at/data/ticketToken";
 import {
-  MAX_LIVE_HOLDS_PER_IP,
+  MAX_LIVE_HELD_SEATS_PER_IP,
   MAX_TICKETS_PER_ORDER,
   type OrderTicket,
   type TicketEmailKind,
   attachStripeSession,
-  countLiveHoldsForIp,
+  countLiveHeldSeatsForIp,
   countRecoverRequests,
+  findOpenSession,
   findPaidOrdersByEmail,
   getActiveTier,
   getOrderBySession,
@@ -176,7 +177,11 @@ export async function startCheckoutFor(
       now: input.now,
       expiresAt: holdExpiresAt,
     });
-    if (!seat && (await countLiveHoldsForIp(db, ipHash, input.now)) >= MAX_LIVE_HOLDS_PER_IP) {
+    if (
+      !seat &&
+      (await countLiveHeldSeatsForIp(db, ipHash, input.now)) + quantity > MAX_LIVE_HELD_SEATS_PER_IP
+    ) {
+      await recordHoldCapRefusal(db, input.now);
       return { status: "too_many_holds" };
     }
   }
@@ -192,7 +197,7 @@ export async function startCheckoutFor(
         quantity: seat.quantity,
         expiresAt: sessionExpiresAt,
         successUrl: `${input.origin}/tickets/success?session_id={CHECKOUT_SESSION_ID}`,
-        cancelUrl: `${input.origin}/events/${input.eventId}`,
+        cancelUrl: `${input.origin}/tickets/cancel?${new URLSearchParams({ event: input.eventId, order: orderId })}`,
       },
       fetchImpl,
     );
@@ -203,6 +208,50 @@ export async function startCheckoutFor(
   } catch {
     await releaseUnstartedOrder(db, orderId);
     return { status: "error" };
+  }
+}
+
+/**
+ * One row in `events` per hold cap refusal, so the admin can see how often a
+ * shared connection turns buyers away. No IP and no hash: only that it
+ * happened, and when. The browser can't send this type (it isn't in
+ * `TRACKABLE_EVENT_TYPES`); only this server code writes it.
+ */
+async function recordHoldCapRefusal(db: D1Database, now: number): Promise<void> {
+  try {
+    await db
+      .prepare(
+        "INSERT INTO events (event_type, set_id, is_standalone, created_at, place) VALUES ('checkout_refused_holds', NULL, 0, ?, NULL)",
+      )
+      .bind(now)
+      .run();
+  } catch (error) {
+    console.error("[tickets] hold cap refusal not recorded:", error);
+  }
+}
+
+/**
+ * The buyer left Stripe Checkout with its back arrow: expire the order's
+ * session so the webhook's `checkout.session.expired` releases its seats now,
+ * not when the hold lapses. A paid, expired or unknown order calls nothing.
+ * Returns whether Stripe expired a session; never throws, so the cancel page
+ * always takes the buyer back to the event.
+ */
+export async function cancelCheckoutFor(
+  env: TicketEnv | undefined,
+  orderId: string,
+  now: number,
+  fetchImpl: typeof fetch = fetch,
+): Promise<boolean> {
+  const config = salesConfig(env);
+  if (!config) return false;
+  try {
+    const sessionId = await findOpenSession(config.db, orderId, now);
+    if (!sessionId) return false;
+    return await expireCheckoutSession(config.stripeKey, sessionId, fetchImpl);
+  } catch (error) {
+    console.error(`[tickets] cancel of order ${orderId} failed:`, error);
+    return false;
   }
 }
 
@@ -504,6 +553,19 @@ function parseRecoverInput(raw: unknown): { email: string } {
   return { email: email.trim() };
 }
 
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/** The cancel page's search values: a known event, and an order id shaped like the UUIDs `startCheckoutFor` makes. */
+function parseCancelInput(raw: unknown): { eventId: string; orderId: string } {
+  if (!raw || typeof raw !== "object") throw new Error("Invalid cancel input");
+  const { eventId, orderId } = raw as Record<string, unknown>;
+  if (typeof orderId !== "string" || !UUID_PATTERN.test(orderId))
+    throw new Error("Invalid order id");
+  const id = parseEventId(eventId);
+  if (!getEvent(id)) throw new Error("Unknown event");
+  return { eventId: id, orderId };
+}
+
 export const fetchTicketAvailability = createServerFn({ method: "POST" })
   .inputValidator(parseEventId)
   .handler(async ({ data: eventId, context }) => {
@@ -566,5 +628,15 @@ export const recoverTickets = createServerFn({ method: "POST" })
       });
     } catch {
       return { status: "unavailable" };
+    }
+  });
+
+export const cancelCheckout = createServerFn({ method: "POST" })
+  .inputValidator(parseCancelInput)
+  .handler(async ({ data: { orderId }, context }): Promise<boolean> => {
+    try {
+      return await cancelCheckoutFor(readContext(context).cloudflare?.env, orderId, Date.now());
+    } catch {
+      return false;
     }
   });

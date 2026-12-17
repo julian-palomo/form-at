@@ -37,6 +37,23 @@ test.describe("tickets", () => {
     await expect(page.getByRole("button", { name: /send my tickets/i })).toHaveCount(0);
   });
 
+  test("leaving Stripe with its back arrow lands on the event page, or on the events list for an unknown event", async ({
+    page,
+  }) => {
+    // A full page load, as Stripe's redirect is. An unknown order calls
+    // nothing, so this needs no Stripe; it proves the route wins over
+    // `/tickets/$token` and that the redirect works on the server.
+    await gotoAndHydrate(
+      page,
+      "/tickets/cancel?event=format-004&order=00000000-0000-4000-8000-000000000000",
+    );
+    await expect(page).toHaveURL(/\/events\/format-004$/);
+    await expect(page.getByRole("heading", { name: /form:at 004/i })).toBeVisible();
+
+    await gotoAndHydrate(page, "/tickets/cancel?event=no-such-night&order=x");
+    await expect(page).toHaveURL(/\/events$/);
+  });
+
   test("a ticket link that doesn't verify is a 404", async ({ page }) => {
     await gotoAndHydrate(
       page,

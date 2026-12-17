@@ -1,6 +1,6 @@
 import { Button, PageTitle, TerminalRow, cn } from "@form-at/ui";
 import { Link, createFileRoute, useRouter } from "@tanstack/react-router";
-import { Suspense, lazy, useCallback, useEffect, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { PageLayout } from "~/components/PageLayout";
 import { TicketCard } from "~/components/tickets/TicketCard";
 import { type OrderView, fetchOrderStatus } from "~/data/tickets";
@@ -20,6 +20,10 @@ import { formatPence } from "~/utils/money";
 // device remembers the session, so coming back here replays nothing.
 
 const Celebration = lazy(() => import("~/components/tickets/Celebration"));
+
+/** How often, and how many times, the pending page asks D1 again on its own. */
+const RECHECK_MS = 3000;
+const MAX_RECHECKS = 10;
 
 export const Route = createFileRoute("/tickets/success")({
   validateSearch: (search: Record<string, unknown>): { session_id?: string } =>
@@ -56,6 +60,7 @@ function TicketSuccess() {
 export function OrderState({ order, sessionId }: { order: OrderView; sessionId: string }) {
   const router = useRouter();
   useStoreOrderTickets(order);
+  useRecheckWhilePending(order.status === "pending", () => router.invalidate());
   const { celebrating, endCelebration } = useCelebration(sessionId, order.status === "paid");
   const rows: Array<[string, string]> = [
     ["event", order.eventTitle],
@@ -211,4 +216,29 @@ function UnknownOrder() {
       </Link>
     </>
   );
+}
+
+/**
+ * While the payment is confirming, reloads the order every RECHECK_MS, at
+ * most MAX_RECHECKS times, so "you're in" appears without a tap. The count
+ * lives in a ref because each reload renders this page again with a new
+ * order; it stops on unmount and once the order is no longer pending.
+ * `check again` stays for a webhook slower than the last try.
+ */
+function useRecheckWhilePending(pending: boolean, invalidate: () => unknown) {
+  const tries = useRef(0);
+  const invalidateRef = useRef(invalidate);
+  invalidateRef.current = invalidate;
+  useEffect(() => {
+    if (!pending) return;
+    const id = setInterval(() => {
+      if (tries.current >= MAX_RECHECKS) {
+        clearInterval(id);
+        return;
+      }
+      tries.current += 1;
+      void invalidateRef.current();
+    }, RECHECK_MS);
+    return () => clearInterval(id);
+  }, [pending]);
 }

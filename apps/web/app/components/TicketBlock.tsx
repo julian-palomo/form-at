@@ -22,7 +22,8 @@ import { formatPence } from "~/utils/money";
 const MESSAGES: Record<Exclude<StartCheckoutResult["status"], "redirect">, string> = {
   sold_out: "sold out.",
   fewer_left: "fewer tickets are left at this price now. pick again.",
-  too_many_holds: "you already have checkouts open. finish or close one, then try again.",
+  too_many_holds:
+    "too many checkouts are open on this connection right now. try again in a few minutes, or use mobile data.",
   unavailable: "ticket sales aren't open right now.",
   error: "something went wrong starting the checkout. try again.",
 };
