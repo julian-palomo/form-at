@@ -73,10 +73,10 @@ when sent on. `/tickets`, the fifth tab of the nav
 so it works offline. A ticket whose night has ended (`hasEnded`) loses its QR
 and moves into a `past nights` fold at the bottom
 (`components/tickets/PastNights.tsx`). With no ticket for a night still to
-come, the top of the page asks the server where the next night's sale stands
-(`hooks/useNextNightSale.ts`): no night announced, "go on sale soon", or the
-event page's buy block (`TicketBlock`, handed that answer) while the sale is
-open or sold out. The "recover my tickets" form shows only while that sale is
+come, the top of the page shows where the next night's sale stands, which the
+tab asks the server once it opens (`hooks/useNextNightSale.ts`): no night
+announced, "go on sale soon", or the event page's buy block (`TicketBlock`,
+handed that answer) while the sale is open or sold out. The "recover my tickets" form shows only while that sale is
 open or sold out, or while the device holds a ticket for a night still to
 come. Each card's `send to a friend` opens the share modal
 with the ticket's link, and once the share or copy completes the stored

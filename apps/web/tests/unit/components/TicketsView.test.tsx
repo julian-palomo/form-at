@@ -27,6 +27,7 @@ vi.mock("@tanstack/react-router", async (importOriginal) => ({
 
 const TOKEN_A = "aaaaaaaa-0000-4000-8000-000000000001.q1w2e3r4t5y6u7i8o9p0a1s2d3f4g5h6j7k8l9z0x1c";
 const TOKEN_B = "aaaaaaaa-0000-4000-8000-000000000002.q1w2e3r4t5y6u7i8o9p0a1s2d3f4g5h6j7k8l9z0x1c";
+const TOKEN_C = "aaaaaaaa-0000-4000-8000-000000000003.q1w2e3r4t5y6u7i8o9p0a1s2d3f4g5h6j7k8l9z0x1c";
 
 const ON_SALE = {
   eventId: "format-004",
@@ -230,6 +231,25 @@ describe("TicketsView", () => {
     expect(
       await screen.findByRole("button", { name: /show the QR code full screen/ }),
     ).toBeDisabled();
+  });
+
+  it("lists past nights latest first, each night's tickets in seat order", async () => {
+    vi.setSystemTime(AFTER_004);
+    useStore.getState().addTickets([
+      { ...ticket004(TOKEN_A, 0), name: "Ana" },
+      { ...ticket004(TOKEN_B, 1), name: "Ben" },
+      { ...ticket004(TOKEN_C, 0), eventId: "format-003", name: "Cal", quantity: 1, storedAt: 0 },
+    ]);
+    render(<TicketsView />);
+    await userEvent.setup().click(await screen.findByRole("button", { name: /past nights \(2\)/ }));
+    const lines = screen.getAllByText(/^(Form:at \d+|\w+ · early)$/).map((el) => el.textContent);
+    expect(lines).toEqual([
+      "Form:at 004",
+      "Ana · early",
+      "Ben · early",
+      "Form:at 003",
+      "Cal · early",
+    ]);
   });
 
   it("answers the recover form the same way whatever the server matched", async () => {

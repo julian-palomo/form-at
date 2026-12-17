@@ -1,7 +1,6 @@
 import type { DJ } from "@form-at/data/djs";
 import type { Event } from "@form-at/data/events";
 import { Button, Fold, Label, cn, usePress } from "@form-at/ui";
-import { motion } from "@form-at/ui/tokens";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Image } from "~/components/Image";
 import { Z } from "~/styles/z";

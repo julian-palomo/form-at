@@ -12,8 +12,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// A toggle above a fold, the way the sets page's filters and the tickets
-// tab's past nights use it: the fold is shut until the toggle is pressed.
+// A toggle above a fold: the fold is shut until the toggle is pressed.
 function WithToggle() {
   const [open, setOpen] = useState(false);
   return (

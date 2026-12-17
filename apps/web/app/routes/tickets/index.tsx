@@ -19,9 +19,9 @@ import { pageHead } from "~/utils/head";
 //
 // A ticket whose night has ended (`hasEnded`, read once when the page opens)
 // is a past ticket: it loses its QR and moves into the `past nights` fold at
-// the bottom. With no ticket for a night still to come, the top of the page
-// says where the next night's sale stands, and holds the buy block while the
-// sale is open. The form that emails the links again shows only when there is
+// the bottom. The tab asks where the next night's sale stands; with no ticket
+// for a night still to come, the top of the page shows the answer, and holds
+// the buy block while the sale is open or sold out. The form that emails the links again shows only when there is
 // something to recover: a sale that is open or sold out, or a ticket here for
 // a night still to come.
 
@@ -63,8 +63,7 @@ export function TicketsView() {
     return event !== undefined && hasEnded(event, now);
   };
   const toCome = list.filter((ticket) => !isPast(ticket));
-  // sortedTickets puts the soonest night first; the fold wants the latest.
-  const past = list.filter(isPast).reverse();
+  const past = list.filter(isPast);
   const showRecover = toCome.length > 0 || sale.status === "open";
 
   return (

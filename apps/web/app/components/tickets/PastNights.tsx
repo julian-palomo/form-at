@@ -24,10 +24,11 @@ function byNight(tickets: StoredTicket[]): Night[] {
   return nights;
 }
 
-/** `tickets`: past tickets, most recent night first. */
+/** `tickets`: past tickets in `sortedTickets` order, earliest night first. */
 export function PastNights({ tickets }: { tickets: StoredTicket[] }) {
   const [open, setOpen] = useState(false);
-  const nights = byNight(tickets);
+  // The latest night leads; each night's tickets keep their seat order.
+  const nights = byNight(tickets).reverse();
   const arrow = open ? "▴" : "▾";
 
   return (
