@@ -7,7 +7,7 @@ Each item is written to be picked up cold — no conversation context required.
 ## Status at a glance
 
 - **Launch blockers:** none open
-- **Open:** 8, 12, 13, 15, 22, 23 (verification debt — a cleared 2026-08-18 except the dropped-connection case, c verified on the live site 2026-12-15, b waits on the iPhone session, issue #144), 27 (offline click-through has no e2e coverage; needs a production-build Playwright project), 30 (Instagram Story device test — Android fully verified: the full 15s story shares directly, publishes whole, A/V sync and framing intact after Instagram's re-encode; iOS waits on the same device access as 12/23b, issue #144), 31 (a re-upload at the same R2 URL never reaches a saved offline copy; fixed with versioned upload paths, CDN rules applied, Julz 003 moved; only the manual Android re-upload test remains), 32 (Firefox on Android treated as non-installable until a device shows its home-screen shortcut runs standalone), 33 (home must not scroll on an iPhone when it fits — checked in Chromium emulation only; waits on the same iPhone access as 12/23b/30, issue #144), 35 (three mutating admin routes have no auth-rejection test), 36 (admin's CSP has no test), 37 (admin's lazy imports and `verifyAccessJwt` calls guarded only by an agent hook, not CI; apps/web's half resolved 2026-12-15), 39 (the door's QR scanner: Android verified at 004, iPhone Safari waits on the same access as 12/23b/30/33, issue #144), 40 (the door-only role has never met a real Access identity: two manual checks after deploy), 41 (data caveat: `plays` rows from before the tap-path fix under-record tap-started sets; fixed going forward), 42 (the sets page's pinned filters have been seen in Chromium only: Safari, the installed app on an iPhone and the on-screen keyboard wait on a device), 43 (data caveat: `events.place` is NULL on every share and save tap stored before the column existed)
+- **Open:** 8, 12, 13, 15, 22, 23 (verification debt — a cleared 2026-08-18 except the dropped-connection case, c verified on the live site 2026-12-15, b waits on the iPhone session, issue #144), 27 (offline click-through has no e2e coverage; needs a production-build Playwright project), 30 (Instagram Story device test — Android fully verified: the full 15s story shares directly, publishes whole, A/V sync and framing intact after Instagram's re-encode; iOS waits on the same device access as 12/23b, issue #144), 31 (a re-upload at the same R2 URL never reaches a saved offline copy; fixed with versioned upload paths, CDN rules applied, Julz 003 moved; only the manual Android re-upload test remains), 32 (Firefox on Android treated as non-installable until a device shows its home-screen shortcut runs standalone), 33 (home must not scroll on an iPhone when it fits — checked in Chromium emulation only; waits on the same iPhone access as 12/23b/30, issue #144), 35 (three mutating admin routes have no auth-rejection test), 36 (admin's CSP has no test), 37 (admin's lazy imports and `verifyAccessJwt` calls guarded only by an agent hook, not CI; apps/web's half resolved 2026-12-15), 39 (the door's QR scanner: Android verified at 004, iPhone Safari waits on the same access as 12/23b/30/33, issue #144), 40 (the door-only role has never met a real Access identity: two manual checks after deploy), 41 (data caveat: `plays` rows from before the tap-path fix under-record tap-started sets; fixed going forward), 42 (the sets page's pinned filters have been seen in Chromium only: Safari, the installed app on an iPhone and the on-screen keyboard wait on a device), 43 (data caveat: `events.place` is NULL on every share and save tap stored before the column existed), 44 (a cancel has never expired a real Stripe session: one check on staging and one on production)
 - **Deferred, recorded rather than done:** 24 (DJ/event data model still static while sets are in D1), 25 (no-cross-app-imports unenforced), 26 (`PWA_PROGRESS.md` too large to be readable), 38 (ticket sales: refunds by hand in Stripe + D1)
 - **Invalid:** 1
 - **Deferred:** 14 (Brandon Lee Vear `.mp3.mp3` — R2 has no rename op, cosmetic, no re-visit condition)
@@ -1184,6 +1184,22 @@ place is stored instead of drawing bars.
 
 ---
 
+## 44. [VERIFICATION DEBT] A cancel has never expired a real Stripe session
+
+**Status: open, until one cancel on staging and one on production.**
+`/tickets/cancel` asks Stripe to expire the order's open Checkout Session
+(`expireCheckoutSession`), and the seats go back on sale only when the webhook
+then receives `checkout.session.expired` (`docs/adr/2026-12-17-release-holds-on-cancel-and-cap-held-seats.md`).
+Unit tests mock Stripe, and e2e has no Stripe, so nothing has shown that event
+arriving for a session expired on request.
+
+- **On staging (Deploy web preview):** start a test checkout, press Stripe's
+  back arrow, check the event page opens, and that the order is `expired` in
+  D1 within a minute.
+- **On production, after the merge:** the same, once.
+
+---
+
 ## Resolved and invalid
 
 One line each. The full write-up of every item below is in
@@ -1209,4 +1225,4 @@ One line each. The full write-up of every item below is in
 
 ---
 
-_Last updated: 2026-12-16_
+_Last updated: 2026-12-17_

@@ -54,7 +54,7 @@ alias, which runs in Preview:
 |---|---|
 | `STRIPE_SECRET_KEY` | creates Checkout Sessions |
 | `STRIPE_WEBHOOK_SECRET` | verifies the webhook's `Stripe-Signature` |
-| `TICKET_SIGNING_SECRET` | HMACs buyer IPs for the hold limit and signs ticket tokens; at least 32 characters, never rotated while tickets are valid, and the same value on `form-at-admin`, whose scanner verifies the tokens |
+| `TICKET_SIGNING_SECRET` | HMACs buyer IPs for the hold cap and signs ticket tokens; at least 32 characters, never rotated while tickets are valid, and the same value on `form-at-admin`, whose scanner verifies the tokens |
 | `RESEND_API_KEY` | sends the ticket emails (`data/ticketEmail.ts`). Without it sales work and every send is recorded as failed in `ticket_email_sends` |
 
 The Stripe webhook endpoint listens for `checkout.session.completed` and

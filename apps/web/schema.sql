@@ -116,7 +116,9 @@ ALTER TABLE plays ADD COLUMN end_position INTEGER;
 --     needs its own decision, not a silent copy from the plays table).
 -- The real enforcement of this decision is at the endpoint
 -- (`app/routes/api/event.ts` rejects anything not on the explicit
--- `event_type` allowlist) and in `docs/PWA_PROGRESS.md`'s tracking-design
+-- `event_type` allowlist; server code may also write a row directly, as
+-- `checkout_refused_holds` from `app/data/tickets.ts`, under the same
+-- no-identifier rule) and in `docs/PWA_PROGRESS.md`'s tracking-design
 -- section — this comment exists so a future schema change can't drift past
 -- it without the person making the change seeing why the table looks like
 -- this. See docs/PWA_PROGRESS.md for the full rationale.
@@ -785,10 +787,10 @@ INSERT OR IGNORE INTO ticket_tiers (id, event_id, name, price_pence, cap, sort_o
   ('format-004-general', 'format-004', 'general', 1200, 120, 3);
 
 -- `ip_hash`: HMAC-SHA256 of the buyer's IP (`cf-connecting-ip`) keyed with
--- TICKET_SIGNING_SECRET, never the IP itself. `reserveSeat` refuses a new hold
--- when the same hash already has MAX_LIVE_HOLDS_PER_IP unpaid holds open
--- (packages/data/src/tickets.ts), so one person or script can't park a whole
--- tier of 15 in abandoned checkouts. NULL on orders created before it existed.
+-- TICKET_SIGNING_SECRET, never the IP itself. `reserveSeat` refuses an order
+-- that would take the same hash past MAX_LIVE_HELD_SEATS_PER_IP unpaid seats
+-- (the hold cap, packages/data/src/tickets.ts), so one person or script can't
+-- park a whole tier of 15 in abandoned checkouts. NULL on orders created before it existed.
 --
 -- The column is applied to the remote database (`PRAGMA table_info(ticket_orders)`
 -- lists `ip_hash`); the ALTER has the same non-idempotent limitation as every
