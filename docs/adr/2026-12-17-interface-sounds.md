@@ -1,4 +1,4 @@
-# Interface sounds are on for everyone, with no toggle, and never with a set
+# Interface sounds are on by default behind a kill switch, with no toggle, and never with a set
 
 - **Status:** Accepted
 - **Date:** 2026-12-17
@@ -17,9 +17,20 @@ discreet (https://m2.material.io/design/sound/applying-sound-to-ui.html).
 
 ## Decision
 
-The sounds are on for everyone, with no toggle (owner, 2026-12-17). A "sound
+The sounds are on by default, with no toggle (owner, 2026-12-17). A "sound
 off" button on a music site would read as muting the site while the set keeps
 playing.
+
+**Rollback lever.** They ship behind a kill switch, like the Story video
+(`storyAvailability.ts`):
+- `UI_SOUNDS_FOR_EVERYONE = true` in `apps/web/app/utils/uiSoundsFlag.ts`. A
+  one-line PR setting it to `false` turns the sounds off for everyone at once,
+  whatever a device chose.
+- Per device, visiting any page with `?sounds=off` opts out and `?sounds=on`
+  opts back in, kept in localStorage. It's for testing and for whoever asks;
+  there's no control on the page.
+- Where the sounds are off, nothing plays and no `AudioContext` is ever
+  made.
 
 What keeps them out of the way is the gate (`utils/soundGate.ts`). They never
 play while a set plays, before the first tap or key, or within 120 ms of the
@@ -62,7 +73,7 @@ opts in to the tick with `data-sound="tick"`.
   random.
 - **Off by default, with a toggle in the home's link row and the desktop
   header.** Recommended in the plan, for Material's discretion guidance. The
-  owner chose on, with no toggle.
+  owner chose on, with no toggle, and a kill switch in code.
 - **An always-visible toggle, as on julianpalomo.dev.** The phone has no free
   chrome for it, and the label would suggest it mutes the music.
 
