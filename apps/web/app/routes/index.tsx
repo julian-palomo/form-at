@@ -1,7 +1,7 @@
-import { cn } from "@form-at/ui";
+import { cn, prefersReducedMotion } from "@form-at/ui";
 import { motion } from "@form-at/ui/tokens";
 import { createFileRoute } from "@tanstack/react-router";
-import { type CSSProperties, useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ConsoleWriter } from "~/components/ConsoleWriter";
 import { JsonLd } from "~/components/JsonLd";
 import { PageLayout } from "~/components/PageLayout";
@@ -15,6 +15,8 @@ import { useTypedOnce } from "~/hooks/useTypedOnce";
 import { useStore } from "~/store";
 import { pageHead } from "~/utils/head";
 import { organizationLd } from "~/utils/jsonld";
+import { getNavOrigin } from "~/utils/navOrigin";
+import { riseBlocks } from "~/utils/riseBlocks";
 
 const mainText =
   "Based in Glasgow, Form:at is an underground techno and electro initiative, dedicated to finding an analog soul in an increasingly digital world. Our operations are grassroots, building intimate, community-focused spaces where music is curated with care and mutual respect is prioritized. We create void points to escape the noise. Join us to disconnect and reconnect with the source.";
@@ -49,27 +51,38 @@ function Home() {
 function HomeBody({ night }: { night: Exclude<HomeNight, { state: "pending" }> }) {
   const isFirstLoad = useFirstLoad();
 
-  // Opacity-transition fade-in to avoid the appear → disappear → fade flash
-  // the previous keyframe-on-mount approach caused (full diagnosis in
-  // BottomNav.tsx). Unlike the chrome components, Home *does* remount on
-  // navigation back to /, so we still honour the first-load gating: the
-  // first visit's fade on the user's very first visit, a page change's on a
-  // return. The state lives here, not in Home, so a body that mounts late
-  // (after the sale's answer) still starts at opacity 0 and fades.
-  const [visible, setVisible] = useState(false);
+  // How this body comes in. After a tap its blocks rise like any page's
+  // (riseBlocks, called here because the body can mount after the page, once
+  // the sale has answered). On a page load or a swipe it fades in, with an
+  // opacity transition rather than a keyframe so it never appears, vanishes
+  // and fades on first paint (full diagnosis in BottomNav.tsx): the first
+  // visit's 600ms on the first load, a page change's 220ms otherwise. With
+  // reduced motion it shows at once, with no transition at all.
+  const [origin] = useState(getNavOrigin);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(origin === "tap");
+  const [still, setStill] = useState(false);
+  useLayoutEffect(() => {
+    if (origin === "tap" && rootRef.current) riseBlocks(rootRef.current);
+  }, [origin]);
   useEffect(() => {
+    setStill(prefersReducedMotion());
     setVisible(true);
   }, []);
   const fadeDuration = `${isFirstLoad ? motion.firstVisitMs : motion.pageChangeMs}ms`;
-  const fade: CSSProperties = {
-    opacity: visible ? 1 : 0,
-    transition: `opacity ${fadeDuration} ease-out`,
-  };
+  const fade: CSSProperties =
+    origin === "tap"
+      ? {}
+      : {
+          opacity: visible ? 1 : 0,
+          transition: still ? "none" : `opacity ${fadeDuration} ease-out`,
+        };
 
   return (
     // The night layout is taller, so above phone width it gives up the
     // listening layout's vertical padding to keep its button on screen.
     <div
+      ref={rootRef}
       className={cn(
         "flex flex-col justify-start sm:justify-center",
         night.state === "night" ? "sm:py-2" : "sm:py-16",
@@ -126,7 +139,12 @@ function ListeningHome({ style, pulseDelay }: { style: CSSProperties; pulseDelay
 
       {/* The fade and the border pulse are independent properties, so they
           coexist; the pulse waits out the fade (pulseDelay). */}
-      <HomeCta style={style} pulseDelay={pulseDelay} onClick={handleListenClick}>
+      <HomeCta
+        style={style}
+        pulseDelay={pulseDelay}
+        ripple={!isPlaying}
+        onClick={handleListenClick}
+      >
         {listenLabel}
       </HomeCta>
     </>

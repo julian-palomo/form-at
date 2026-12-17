@@ -22,6 +22,15 @@
   /* Four blinks, then the colon stays in its own colour, for the same
      reason. */
   --animate-blink: blink 1000ms step-start 4;
+  /* A new page's first blocks rising on a tapped page change; delays come
+     from riseBlocks (apps/web) through --rise-delay. */
+  --animate-block-rise: block-rise 240ms ease-out both;
+  --animate-ripple: ripple 400ms ease-out;
+  --animate-wordmark-on: wordmark-on 600ms ease-out;
+  /* A bracket label's brackets closing in on a press and springing back. */
+  --press-in-ms: 80ms;
+  --press-out-ms: 160ms;
+  --press-out-easing: cubic-bezier(0.34, 1.56, 0.64, 1);
   /* Single radius token for tappable content surfaces. Subtle by design —
      anything bigger reads generic-modern. See AGENTS.md "Edges" rule. */
   --radius-card: 4px;
@@ -77,6 +86,43 @@
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@keyframes block-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* One gold ring growing out of a play button to 1.7x and fading. */
+@keyframes ripple {
+  from {
+    opacity: 0.8;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+
+/* An old monitor switching on: a thin line grows across the middle (the
+   first 40%), then the picture opens out from it vertically. */
+@keyframes wordmark-on {
+  0% {
+    transform: scale(0, 0.04);
+  }
+  40% {
+    transform: scale(1, 0.04);
+  }
+  100% {
+    transform: scale(1, 1);
   }
 }
 
@@ -150,8 +196,15 @@
 
 /* ── Animation utilities ──────────────────────────────────────────────────── */
 
-/* animate-fade-in, animate-first-visit-in, animate-modal-in, animate-card-in
-   and animate-border-pulse come from their --animate-* tokens in @theme. */
+/* animate-fade-in, animate-first-visit-in, animate-modal-in, animate-card-in,
+   animate-border-pulse, animate-ripple and animate-wordmark-on come from
+   their --animate-* tokens in @theme. */
+
+/* The CTA card's entry and its two-cycle pulse together: one `animation`
+   holds both, so neither class overrides the other. */
+@utility animate-card-in-pulse {
+  animation: var(--animate-card-in), var(--animate-border-pulse);
+}
 
 @keyframes fade-out {
   from {
@@ -168,6 +221,33 @@
 
 @utility animate-pulse-glow {
   animation: pulse-glow 2s ease-in-out infinite;
+}
+
+/* ── Motion that's off with reduced motion ───────────────────────────────── */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* A block marked by riseBlocks (apps/web) on a tapped page change. */
+  [data-rise] {
+    animation: var(--animate-block-rise);
+    animation-delay: var(--rise-delay, 0ms);
+  }
+
+  /* A bracket label's brackets close in by 3px while the Button around them
+     is pressed (usePress sets data-pressed), and spring back with the
+     overshoot. */
+  [data-bracket] {
+    transition: translate var(--press-out-ms) var(--press-out-easing);
+  }
+  [data-press-group][data-pressed] [data-bracket] {
+    transition-duration: var(--press-in-ms);
+    transition-timing-function: ease-out;
+  }
+  [data-press-group][data-pressed] [data-bracket="open"] {
+    translate: 3px;
+  }
+  [data-press-group][data-pressed] [data-bracket="close"] {
+    translate: -3px;
+  }
 }
 
 /* Respect the OS "Reduce Motion" preference. We collapse every animation /

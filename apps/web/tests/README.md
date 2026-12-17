@@ -49,6 +49,7 @@ tests/
 │   ├── data/          # beacon-queue, sets, setsForRoute (the D1-fallback logic), tickets (real SQLite), ticketEmail (Resend request shape)
 │   ├── routes/        # API handlers — api-signal, api-event, api-event-insert (the INSERT on real SQLite), api-push-subscribe, api-stripe-webhook (real SQLite); pages — dj-detail, event-detail (page order, bracket actions), ticket-success (celebration once per order), ticket-page-head (Open Graph tags without personal data), tap-places (the set page and the full player send their own tap place)
 │   ├── scripts/       # build scripts (optimize-images, generate-peaks)
+│   ├── fakeIntersectionObserver.ts # a stand-in for jsdom's missing IntersectionObserver (pulse on view)
 │   └── invariants/    # silent-failure rules read from the source: no skipWaiting, the @source line, lazy imports, fetchSetForDetailPage's validator
 ├── fixtures/          # binary test inputs (mediarecorder-fragmented.mp4: a real Chrome recording, cut after 2 fragments)
 ├── e2e/
@@ -58,7 +59,7 @@ tests/
 │   ├── djs.spec.ts         # Residents/guests sections
 │   ├── player.spec.ts      # Audio + controls (mocks R2 with silent MP3)
 │   ├── navigation.spec.ts  # Top/bottom nav routing
-│   ├── motion.spec.ts      # Motion budgets: no fade-out on a page change and the new heading's fade, measured in the page; the reduced-motion manifesto; border-pulse stops
+│   ├── motion.spec.ts      # Motion: the page change after a tap, measured in the page (old page never fades before the new mounts, heading's rise within its budget, the leaving copy hidden and unmarked); reduced motion (no animation after a first visit, a tap, a press on ▶; the manifesto whole); border-pulse stops; set cards' ▶ never re-pulse; the wordmark entrance on a page load only; the sets page's filters still pin after the rise and never show twice during the leave
 │   ├── csp-violations.spec.ts # Zero CSP violations on the golden path; allowed hosts reachable
 │   ├── story-video.spec.ts # Story video recorder in a real browser (harness page, no UI)
 │   ├── story-picker.spec.ts # ?story=on entry, install gate, picker (zoomed strip from fine peaks, no audio mid-drag), create → share (Pixel 7; real recording on macOS)

@@ -29,8 +29,10 @@ but fix both, don't weaken the test. (The other pair, `WIDTHS`, is in
 ## Never hand-roll a `[ label ]` bracket button
 
 Use `<Button variant="secondary">label</Button>`, or `BracketLabel` on non-button
-surfaces (`Link`, `<a>`, Toast, NavLinks). The design system owns the bracket
-colouring, and `BracketLabel` owns its own `whitespace-nowrap`.
+surfaces (`Link`, `<a>`, Toast, NavLinks). The bottom nav's gliding cursor is
+`BracketCursor`, from the same file. The design system owns the bracket
+colouring, and `BracketLabel` owns its own `whitespace-nowrap`. Its brackets are
+`inline-block` (`data-bracket`) so a pressed Button can close them in.
 
 **Bracket labels never wrap mid-bracket.** An orphaned `]` on the next line reads
 as a layout bug. `BracketLabel` owns `whitespace-nowrap` so this is structural

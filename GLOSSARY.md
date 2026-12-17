@@ -198,6 +198,39 @@ time of the scan or the tap. The Nights page asks "When did people arrive?",
 and no name in the code uses that verb's noun, which is taken by **Arrival**.\
 _Avoid_: arrival, entry, attendance, footfall.
 
+## Motion
+
+**Press feedback**: How a control answers a touch or a click the moment it's
+pressed, before anything else happens (`usePress`): a bracket button's
+brackets close in, an icon button or ▶ scales to 0.96, a card to 0.985, then
+it springs back. `data-pressed` marks the press.\
+_Avoid_: tap animation, click effect, active state.
+
+**Nav cursor**: The bottom nav's `[ ]` around the active tab, gliding to the
+tapped tab (`NavCursor`, `BracketCursor`).\
+_Avoid_: tab indicator, underline.
+
+**Page leave**: The old page fading out over 90 ms after a tap, as a copy laid
+over the new page (`PageLeave`). Never on a swipe.\
+_Avoid_: page exit, transition out.
+
+**Block rise**: The new page's first blocks rising 8 px with a fade, one after
+another, after a tap (`riseBlocks`). A swipe keeps its own slide.\
+_Avoid_: stagger animation, page enter.
+
+**Play ripple**: One gold ring growing out of ▶ or `play_latest` on the press
+that starts the music (`useRipple`). Nothing moves while a set plays.\
+_Avoid_: play pulse, wave.
+
+**Pulse on view**: A buy button's two-cycle `border-pulse`, rerun each time
+the button comes into view (`usePulseOnView`). It never loops.\
+_Avoid_: attention pulse, glow.
+
+**Wordmark entrance**: The wordmark switching on like an old monitor on the
+first paint of a page load: a line across the middle, then the wordmark opens
+out (`wordmark-on`). Never on in-app navigation.\
+_Avoid_: logo animation, intro, splash.
+
 ## Admin
 
 **Admin**: The internal dashboard at `admin.formatglasgow.com`, behind

@@ -1,6 +1,7 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, ReactNode, Ref } from "react";
 import { BracketLabel } from "../BracketLabel/BracketLabel";
 import { cn } from "../cn";
+import { usePress } from "../usePress/usePress";
 
 // Form:at's design-system button. Three variants share the terminal-bracket
 // vocabulary so the whole app reads as one console UI:
@@ -32,7 +33,7 @@ const variantClass: Record<Variant, string> = {
   secondary: "text-sm text-grey hover:text-white transition-colors tracking-widest cursor-pointer",
   fail: "text-sm text-red-400 hover:text-red-300 transition-colors tracking-widest cursor-pointer",
   primary:
-    "flex items-center justify-center gap-4 border-2 border-gold px-6 py-4 text-sm text-grey shadow-[0_0_15px_rgba(197,133,56,0.2)] hover:shadow-[0_0_25px_rgba(197,133,56,0.4)] hover:cursor-pointer transition-all group animate-border-pulse",
+    "flex items-center justify-center gap-4 border-2 border-gold px-6 py-4 text-sm text-grey shadow-[0_0_15px_rgba(197,133,56,0.2)] hover:shadow-[0_0_25px_rgba(197,133,56,0.4)] hover:cursor-pointer transition-all group",
 };
 
 type Props = {
@@ -42,8 +43,17 @@ type Props = {
   disabled?: boolean;
   className?: string;
   "aria-label"?: string;
+  /** Primary only: whether its border pulses (two cycles). A caller passes
+   *  usePulseOnView's `inView` to rerun it each time the button comes into
+   *  view. */
+  pulse?: boolean;
+  ref?: Ref<HTMLButtonElement>;
   children: ReactNode;
 };
+
+// The full-width primary presses like a card; the bracket variants answer a
+// press with their brackets closing in, not with a scale.
+const pressScale: Record<Variant, number | null> = { primary: 0.985, secondary: null, fail: null };
 
 export function Button({
   variant,
@@ -52,8 +62,11 @@ export function Button({
   disabled,
   className,
   "aria-label": ariaLabel,
+  pulse = true,
+  ref,
   children,
 }: Props) {
+  const press = usePress<HTMLButtonElement>(pressScale[variant], ref);
   const content =
     variant === "secondary" ? (
       <BracketLabel tone="gold">{children}</BracketLabel>
@@ -65,11 +78,18 @@ export function Button({
 
   return (
     <button
+      ref={press.ref}
+      {...press.props}
+      data-press-group
       type={type}
       onClick={onClick}
       disabled={disabled}
       aria-label={ariaLabel}
-      className={cn(variantClass[variant], className)}
+      className={cn(
+        variantClass[variant],
+        variant === "primary" && pulse && "motion-safe:animate-border-pulse",
+        className,
+      )}
     >
       {content}
     </button>

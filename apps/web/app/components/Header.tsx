@@ -4,10 +4,11 @@ import { useEffect, useState } from "react";
 import { NavLinks } from "~/components/NavLinks";
 
 export function Header() {
-  // Opacity-transition fade-in (vs. the previous keyframe animation) so the
-  // header never appears-then-disappears-then-fades on first paint. See the
-  // matching note in BottomNav for the full diagnosis. Lives in __root.tsx,
-  // mounts once per page load.
+  // The desktop nav links fade in over the first visit's 600ms, as an opacity
+  // transition rather than a keyframe so they never appear, vanish and fade
+  // on first paint (full diagnosis in BottomNav). The wordmark has its own
+  // entrance instead. Lives in __root.tsx: mounts once per page load, never
+  // on in-app navigation.
   const [visible, setVisible] = useState(false);
   useEffect(() => {
     setVisible(true);
@@ -34,16 +35,16 @@ export function Header() {
   // which would shrink the image to the box and break the crop. The Link
   // keeps the header's original 40px / 44px height so nothing below moves.
   return (
-    <header
-      className="flex items-center justify-center px-6 md:px-0 pt-[max(var(--fit-header-pt),calc(env(safe-area-inset-top)_+_8px))] mb-(--fit-header-mb) sm:pt-10 sm:mb-12 sm:justify-between max-w-2xl mx-auto w-full"
-      style={{ opacity: visible ? 1 : 0, transition: `opacity ${motion.firstVisitMs}ms ease-out` }}
-      suppressHydrationWarning
-    >
+    <header className="flex items-center justify-center px-6 md:px-0 pt-[max(var(--fit-header-pt),calc(env(safe-area-inset-top)_+_8px))] mb-(--fit-header-mb) sm:pt-10 sm:mb-12 sm:justify-between max-w-2xl mx-auto w-full">
       <Link
         to="/"
         className="block h-[40px] sm:h-[44px] hover:opacity-70 transition-opacity shrink-0"
       >
-        <div className="overflow-hidden w-[183px] h-[25px] sm:w-[203px] sm:h-[28px] bg-black">
+        {/* The wordmark entrance: an old monitor switching on, on the first
+            paint of every page load, which is exactly when the header
+            mounts. It's CSS in the server's HTML, so it never waits on
+            hydration. Off with reduced motion. */}
+        <div className="overflow-hidden w-[183px] h-[25px] sm:w-[203px] sm:h-[28px] bg-black motion-safe:animate-wordmark-on">
           <img
             src="/wordmark.png"
             alt="Form:at"
@@ -57,6 +58,10 @@ export function Header() {
       <NavLinks
         className="hidden sm:flex items-center gap-6"
         itemClassName="text-xs text-grey hover:text-white transition-colors tracking-widest uppercase"
+        style={{
+          opacity: visible ? 1 : 0,
+          transition: `opacity ${motion.firstVisitMs}ms ease-out`,
+        }}
         activeClassName="text-gold"
       />
     </header>

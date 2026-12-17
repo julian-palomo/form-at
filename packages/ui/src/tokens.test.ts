@@ -43,6 +43,9 @@ describe("motion tokens stay in sync", () => {
     ["card-in", motion.cardInMs],
     ["border-pulse", motion.borderPulseCycleMs],
     ["blink", motion.blinkCycleMs],
+    ["block-rise", motion.blockRiseMs],
+    ["ripple", motion.rippleMs],
+    ["wordmark-on", motion.wordmarkOnMs],
   ])("--animate-%s lasts the same as tokens.ts", (name, ms) => {
     expect(parseAnimateToken(css, name).ms).toBe(ms);
   });
@@ -57,5 +60,11 @@ describe("motion tokens stay in sync", () => {
   it("the blink runs a fixed number of cycles, never forever", () => {
     expect(parseAnimateToken(css, "blink").iterations).toBe(String(motion.blinkCycles));
     expect(motion.blinkCycles * motion.blinkCycleMs).toBeLessThanOrEqual(5000);
+  });
+
+  it("the bracket press uses the same timing as tokens.ts", () => {
+    expect(css).toContain(`--press-in-ms: ${motion.pressInMs}ms;`);
+    expect(css).toContain(`--press-out-ms: ${motion.pressOutMs}ms;`);
+    expect(css).toContain(`--press-out-easing: ${motion.pressOutEasing};`);
   });
 });

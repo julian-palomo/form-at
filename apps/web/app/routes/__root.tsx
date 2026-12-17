@@ -11,6 +11,7 @@ import { InAppBrowserBanner } from "~/components/InAppBrowserBanner";
 import { InstallEventsListener } from "~/components/InstallEventsListener";
 import { NotFoundPage } from "~/components/NotFoundPage";
 import { OfflineReconciler } from "~/components/OfflineReconciler";
+import { PageLeave } from "~/components/PageLeave";
 import { ShareModal } from "~/components/ShareModal";
 import { SwipeNavigator } from "~/components/SwipeNavigator";
 import { Toast } from "~/components/Toast";
@@ -58,6 +59,7 @@ function Root() {
         <AppLaunchTracker />
         <VisitSourceTracker />
         <Header />
+        <PageLeave />
         <SwipeNavigator />
         <Player />
         <PlaybackErrorToast />

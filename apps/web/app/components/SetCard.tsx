@@ -26,6 +26,8 @@ type Props = {
   set: MusicSet;
   index: number;
   underNight?: boolean;
+  /** Card's `entry`: false for a card a search or filter brings in. */
+  entry?: boolean;
   /** The date line ends with the set's stored size while it is saved. */
   showSavedSize?: boolean;
   /** Passed to the save control: a saved set is managed from the card. */
@@ -38,6 +40,7 @@ export function SetCard({
   underNight = false,
   showSavedSize = false,
   manageInPlace = false,
+  entry = true,
 }: Props) {
   const navigate = useNavigate();
   const playTrack = useStore((s) => s.playTrack);
@@ -78,6 +81,7 @@ export function SetCard({
         </div>
       }
       animationDelay={index}
+      entry={entry}
     >
       {underNight ? (
         <div className="flex flex-col gap-1">

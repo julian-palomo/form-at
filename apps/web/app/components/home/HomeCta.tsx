@@ -1,4 +1,4 @@
-import { cn } from "@form-at/ui";
+import { cn, usePress, usePulseOnView, useRipple } from "@form-at/ui";
 import { Link, type LinkProps } from "@tanstack/react-router";
 import type { CSSProperties, ReactNode } from "react";
 
@@ -11,9 +11,14 @@ import type { CSSProperties, ReactNode } from "react";
 // read before the border starts breathing. The pulse runs its two cycles
 // (--animate-border-pulse) and stops. `pulse={false}` is for a control
 // that isn't asking for anything, such as the way to a ticket already bought.
+// `pulseOnView` reruns the two cycles each time it comes into view (the buy
+// button) instead of only on load.
+//
+// It presses like a card (0.985). `ripple` sends one square gold ring out
+// on a press: the caller sets it when the press starts the music.
 
 const ctaClass =
-  "flex items-center justify-center gap-4 self-center w-full sm:px-24 border-2 border-grey/20 px-6 py-4 text-sm sm:text-base text-grey hover:border-purple hover:text-white hover:cursor-pointer transition-colors shadow-[0_0_15px_rgba(197,133,56,0.2)] hover:shadow-[0_0_25px_rgba(197,133,56,0.4)]";
+  "relative flex items-center justify-center gap-4 self-center w-full sm:px-24 border-2 border-grey/20 px-6 py-4 text-sm sm:text-base text-grey hover:border-purple hover:text-white hover:cursor-pointer transition-colors shadow-[0_0_15px_rgba(197,133,56,0.2)] hover:shadow-[0_0_25px_rgba(197,133,56,0.4)]";
 
 type Shared = {
   children: ReactNode;
@@ -22,6 +27,8 @@ type Shared = {
   style?: CSSProperties;
   pulse?: boolean;
   pulseDelay?: string;
+  pulseOnView?: boolean;
+  ripple?: boolean;
   onClick?: () => void;
 };
 
@@ -33,16 +40,27 @@ export function HomeCta({
   style,
   pulse = true,
   pulseDelay = "0s",
+  pulseOnView = false,
+  ripple = false,
   onClick,
   to,
   params,
 }: HomeCtaProps) {
-  const ctaStyle: CSSProperties = { ...style, animationDelay: pulse ? pulseDelay : undefined };
-  const pulseClass = pulse && "animate-border-pulse";
+  const view = usePulseOnView<HTMLElement>();
+  const press = usePress<HTMLElement>(0.985, view.ref);
+  const rings = useRipple("square");
+  const pulsing = pulse && (!pulseOnView || view.inView);
+  const ctaStyle: CSSProperties = { ...style, animationDelay: pulsing ? pulseDelay : undefined };
+  const pulseClass = pulsing && "motion-safe:animate-border-pulse";
+  const handleClick = () => {
+    if (ripple) rings.trigger();
+    onClick?.();
+  };
   const content = (
     <>
       <span className="text-gold">›</span>
       <span>{children}</span>
+      {rings.rings}
     </>
   );
 
@@ -52,7 +70,9 @@ export function HomeCta({
         to={to}
         params={params}
         preload="intent"
-        onClick={onClick}
+        ref={press.ref}
+        {...press.props}
+        onClick={handleClick}
         className={cn(ctaClass, pulseClass, className)}
         style={ctaStyle}
         suppressHydrationWarning
@@ -64,7 +84,9 @@ export function HomeCta({
   return (
     <button
       type="button"
-      onClick={onClick}
+      ref={press.ref}
+      {...press.props}
+      onClick={handleClick}
       className={cn(ctaClass, pulseClass, className)}
       style={ctaStyle}
       suppressHydrationWarning

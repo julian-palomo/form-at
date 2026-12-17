@@ -1,4 +1,4 @@
-import { Button, PageTitle, cn } from "@form-at/ui";
+import { Button, PageTitle, cn, usePulseOnView } from "@form-at/ui";
 import { useEffect, useState } from "react";
 import {
   type StartCheckoutResult,
@@ -28,6 +28,8 @@ export function TicketBlock({ eventId }: { eventId: string }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [quantity, setQuantity] = useState(1);
+  // The buy button's two-cycle pulse reruns each time it comes into view.
+  const buyView = usePulseOnView<HTMLButtonElement>();
 
   useEffect(() => {
     let cancelled = false;
@@ -112,6 +114,8 @@ export function TicketBlock({ eventId }: { eventId: string }) {
           {/* The page's main call to action: full width, like the home page's play button. */}
           <Button
             variant="primary"
+            ref={buyView.ref}
+            pulse={buyView.inView}
             onClick={buy}
             disabled={busy}
             className={cn("w-full sm:text-base", busy && "opacity-60 cursor-wait")}

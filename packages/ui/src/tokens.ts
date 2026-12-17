@@ -36,4 +36,25 @@ export const motion = {
   blinkCycleMs: 1000,
   /** How many times it blinks before it stops. */
   blinkCycles: 4,
+  /** Press feedback going in. ↔ --press-in-ms */
+  pressInMs: 80,
+  /** Press feedback springing back, with pressOutEasing's overshoot. ↔ --press-out-ms */
+  pressOutMs: 160,
+  /** ↔ --press-out-easing */
+  pressOutEasing: "cubic-bezier(0.34, 1.56, 0.64, 1)",
+  /** The bottom nav's [ ] gliding to the tapped tab. TS only (BracketCursor). */
+  navCursorMs: 220,
+  navCursorEasing: "cubic-bezier(.2,.8,.2,1)",
+  /** The old page fading out on a tapped page change. TS only (PageLeave). */
+  pageLeaveMs: 90,
+  /** Each of the new page's first blocks rising 8px. ↔ --animate-block-rise */
+  blockRiseMs: 240,
+  /** Between one block's rise and the next. TS only (riseBlocks). */
+  blockStaggerMs: 35,
+  /** How many blocks get their own delay; later ones rise with the last. */
+  blockStaggerCount: 5,
+  /** The gold ring growing from a play button. ↔ --animate-ripple */
+  rippleMs: 400,
+  /** The wordmark switching on, on the first paint of a page load. ↔ --animate-wordmark-on */
+  wordmarkOnMs: 600,
 } as const;

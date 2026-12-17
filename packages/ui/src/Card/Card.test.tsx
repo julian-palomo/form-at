@@ -101,4 +101,24 @@ describe("Card", () => {
     const delays = [...container.children].map((el) => (el as HTMLElement).style.animationDelay);
     expect(delays).toEqual(["0ms", "80ms", "300ms"]);
   });
+
+  it("a press sets data-pressed on the card until release", async () => {
+    const user = userEvent.setup();
+    render(<Clickable />);
+    const card = screen.getByRole("button");
+    await user.pointer({ keys: "[MouseLeft>]", target: card });
+    expect(card).toHaveAttribute("data-pressed");
+    await user.pointer({ keys: "[/MouseLeft]", target: card });
+    expect(card).not.toHaveAttribute("data-pressed");
+  });
+
+  it("pressing a control inside the card doesn't press the card", async () => {
+    const user = userEvent.setup();
+    render(<WithAction />);
+    const [card, inner] = screen.getAllByRole("button");
+    if (!card || !inner) throw new Error("card and its action not found");
+    await user.pointer({ keys: "[MouseLeft>]", target: inner });
+    expect(card).not.toHaveAttribute("data-pressed");
+    await user.pointer({ keys: "[/MouseLeft]", target: inner });
+  });
 });
