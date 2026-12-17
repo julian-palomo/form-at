@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it } from "vitest";
-import { readLeavingEnds, readListeningTimes, readSavedShare } from "~/data/music";
+import { readLeavingEnds, readListeningTimes, readSavedShare, readTapPlaces } from "~/data/music";
 import { overviewPeriod } from "~/utils/period";
 import { type TestD1, createTestD1 } from "../../../../../packages/data/tests/helpers/sqliteD1";
 
@@ -124,5 +124,53 @@ describe("readListeningTimes on SQLite", () => {
     play({ session: "in", at: period.endMs - 1 });
     play({ session: "out", at: period.endMs });
     expect(await readListeningTimes(db, period)).toEqual([{ hour: period.endMs / HOUR - 1, n: 1 }]);
+  });
+});
+
+describe("readTapPlaces on SQLite", () => {
+  const FROM = period.midMs;
+  const TO = NOW.getTime();
+
+  function tap(type: string, place: string | null, at = IN_PERIOD) {
+    db.raw
+      .prepare(
+        "INSERT INTO events (event_type, set_id, is_standalone, created_at, place) VALUES (?, 'a', 0, ?, ?)",
+      )
+      .run(type, at, place);
+  }
+
+  it("counts shares and saves by the place they were tapped", async () => {
+    tap("share_click", "card");
+    tap("share_click", "card");
+    tap("share_click", "player");
+    tap("save_click", "set-page");
+    expect(await readTapPlaces(db, FROM, TO)).toEqual({
+      shares: { card: 2, "set-page": 0, player: 1 },
+      saves: { card: 0, "set-page": 1, player: 0 },
+    });
+  });
+
+  it("leaves out a tap with no place, another event type and a place it doesn't know", async () => {
+    tap("share_click", null);
+    tap("save_click", null);
+    tap("story_create_tap", "card");
+    tap("share_click", "somewhere");
+    tap("save_click", "card");
+    expect(await readTapPlaces(db, FROM, TO)).toEqual({
+      shares: { card: 0, "set-page": 0, player: 0 },
+      saves: { card: 1, "set-page": 0, player: 0 },
+    });
+  });
+
+  it("counts from the first instant asked for up to, and not including, the last", async () => {
+    tap("share_click", "card", FROM - 1);
+    tap("share_click", "set-page", FROM);
+    tap("share_click", "player", TO - 1);
+    tap("share_click", "card", TO);
+    expect((await readTapPlaces(db, FROM, TO)).shares).toEqual({
+      card: 0,
+      "set-page": 1,
+      player: 1,
+    });
   });
 });

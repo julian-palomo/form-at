@@ -6,17 +6,26 @@ import { type Granularity, GranularitySwitch } from "~/components/overview/Granu
 import { PeriodBars } from "~/components/overview/PeriodBars";
 import { Caption, QuestionBlock, Unavailable } from "~/components/overview/QuestionBlock";
 import { RankBars } from "~/components/overview/RankBars";
-import { LEAVING_CURVE_MIN_LISTENS, type Music, type SetCurve } from "~/data/music";
+import {
+  LEAVING_CURVE_MIN_LISTENS,
+  type Music,
+  type SetCurve,
+  TAP_PLACES,
+  type TapPlaceCounts,
+} from "~/data/music";
 import type { RecentDeletedSet, SetWithPlayCount } from "~/data/sets-admin";
 import {
   MUSIC_HOW_TO_READ,
+  TAP_PLACE_LABELS,
   WEEKDAY_NAMES,
   countriesSentence,
   howMuchSentence,
   setsSentence,
+  tapPlacesSentence,
+  tapsTotal,
   whenSentence,
 } from "~/utils/musicSentences";
-import { fmtDay, fmtHours } from "~/utils/overviewSentences";
+import { fmtDay, fmtHours, plural } from "~/utils/overviewSentences";
 import { halves } from "~/utils/period";
 import { LeavingCurve } from "./LeavingCurve";
 import { SetRows } from "./SetRows";
@@ -73,6 +82,25 @@ function LeavingCurves({ curves }: { curves: SetCurve[] | null }) {
   );
 }
 
+// One kind of tap by place, the place with the most taps first; places with
+// the same count keep the order card, set page, player.
+function TapPlaceList({ kind, counts }: { kind: string; counts: TapPlaceCounts }) {
+  const total = tapsTotal(counts);
+  const rows = TAP_PLACES.map((place) => ({
+    label: TAP_PLACE_LABELS[place],
+    value: counts[place],
+    shown: String(counts[place]),
+  })).sort((a, b) => b.value - a.value);
+  return (
+    <div className="min-w-0">
+      <Caption>
+        {kind} · {total} {plural(total, "tap", "taps")} · last 4 weeks and this week
+      </Caption>
+      <RankBars label={`${kind} by place`} rows={rows} />
+    </div>
+  );
+}
+
 function Questions({ music }: { music: Music }) {
   const [granularity, setGranularity] = useState<Granularity>("weeks");
   const { period, listening } = music;
@@ -82,6 +110,8 @@ function Questions({ music }: { music: Music }) {
   const dayBars = times ? toDayBars(times.byWeekday) : [];
   const hourBars = times ? toHourBars(times.byHour) : [];
   const countriesTotal = music.countries?.reduce((total, row) => total + row.seconds, 0) ?? 0;
+  const { tapPlaces } = music;
+  const placedTaps = tapPlaces ? tapsTotal(tapPlaces.shares) + tapsTotal(tapPlaces.saves) : 0;
 
   return (
     <>
@@ -146,6 +176,25 @@ function Questions({ music }: { music: Music }) {
                 shown: `${Math.round((country.seconds / countriesTotal) * 100)}%`,
               }))}
             />
+          </div>
+        )}
+      </QuestionBlock>
+
+      <QuestionBlock
+        question="Where do people share and save from?"
+        answer={tapPlacesSentence(tapPlaces)}
+        howToRead={MUSIC_HOW_TO_READ.tapPlaces}
+      >
+        {tapPlaces && placedTaps === 0 && (
+          <Unavailable>
+            The place of a tap is stored since 16 Dec. The bars appear here with the first share or
+            save.
+          </Unavailable>
+        )}
+        {tapPlaces && placedTaps > 0 && (
+          <div className="mt-4 grid min-w-0 gap-6 md:grid-cols-2">
+            <TapPlaceList kind="Shares" counts={tapPlaces.shares} />
+            <TapPlaceList kind="Saves" counts={tapPlaces.saves} />
           </div>
         )}
       </QuestionBlock>
