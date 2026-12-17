@@ -84,3 +84,14 @@ describe("shortName", () => {
     expect(byId["seafield-sound"]).toBe("SS26");
   });
 });
+
+describe("onSaleDay", () => {
+  it("is an ISO day before the night's own date wherever it is set", () => {
+    const withDay = events.filter((event) => event.onSaleDay !== undefined);
+    expect(withDay.length).toBeGreaterThan(0);
+    for (const event of withDay) {
+      expect(event.onSaleDay).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect((event.onSaleDay ?? "") < event.date).toBe(true);
+    }
+  });
+});

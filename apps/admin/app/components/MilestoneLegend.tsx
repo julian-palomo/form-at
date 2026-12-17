@@ -8,13 +8,18 @@ import { MilestonesContext } from "./MilestonesContext";
 // repeat itself a dozen times. The lines carry their own date and label on
 // hover too.
 
-// The line each kind draws, as a glyph: solid, long dash, short dash, dotted.
+// The line each kind draws, as a glyph: solid, long dash, longer heavy dash,
+// short dash, dotted.
 const KIND_GLYPH: Record<MilestoneKind, string> = {
   launch: "━━",
   event: "┅┅",
+  sale: "╍╍",
   push: "┄┄",
   upload: "┈┈",
 };
+
+/** Drawn in white on the charts; the others are grey context. */
+const STANDS_OUT: readonly MilestoneKind[] = ["launch", "event", "sale"];
 
 const fmtDay = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
@@ -30,7 +35,7 @@ export function MilestoneLegend() {
       <Label className="mb-1 block text-xs text-grey">markers on the trend charts</Label>
       {milestones.map((m) => (
         <p key={`${m.date}-${m.kind}-${m.label}`}>
-          <span className={m.kind === "launch" || m.kind === "event" ? "text-white" : "text-grey"}>
+          <span className={STANDS_OUT.includes(m.kind) ? "text-white" : "text-grey"}>
             {KIND_GLYPH[m.kind]}
           </span>{" "}
           {fmtDay.format(new Date(`${m.date}T00:00:00Z`))} · {m.label}

@@ -835,6 +835,7 @@ describe("fetchMilestones", () => {
       { date: "2026-09-19", kind: "push", label: "push: 003 is up" },
       { date: "2026-09-25", kind: "push", label: "2 pushes: a, b" },
       { date: "2026-10-02", kind: "launch", label: "instagram story launched on android" },
+      { date: "2026-11-10", kind: "sale", label: "tickets on sale: form:at 004" },
       { date: "2026-12-05", kind: "event", label: "form:at 004" },
       { date: "2026-12-16", kind: "launch", label: "listens counted better from here" },
     ]);

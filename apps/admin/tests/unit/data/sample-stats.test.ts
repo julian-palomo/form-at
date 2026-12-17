@@ -60,7 +60,7 @@ describe("SAMPLE_ADMIN_DASHBOARD_STATS", () => {
 
   it("has one milestone of each kind", () => {
     const kinds = SAMPLE_ADMIN_DASHBOARD_STATS.milestones.map((m) => m.kind).sort();
-    expect(kinds).toEqual(["event", "launch", "push", "upload"]);
+    expect(kinds).toEqual(["event", "launch", "push", "sale", "upload"]);
   });
 
   it("installToPushConversion.ratio realistically exceeds 100% (no shared key between the two aggregates)", () => {
