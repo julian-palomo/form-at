@@ -8,7 +8,36 @@ Live at **[formatglasgow.com](https://formatglasgow.com)**.
 
 ![The sets listing with the persistent player bar](apps/web/public/screenshots/wide.png)
 
-<img src="apps/web/public/screenshots/narrow.png" width="320" alt="Mobile layout">
+## What it looks like
+
+On a phone, the public site (top row) and the admin dashboard (bottom row). The admin shots show its sample data, never real figures or buyers, and the ticket is made up. `pnpm -C apps/web readme-screenshots` takes all eight again ([how](apps/web/scripts/README.md)).
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/web-home.png" width="180" alt="Home page: the collective's manifesto, a play latest button and links to the community and Instagram"></td>
+    <td><img src="docs/screenshots/web-sets.png" width="180" alt="Sets page with the DJ filter open, showing resident and guest DJs above the sets of Form:at 003"></td>
+    <td><img src="docs/screenshots/web-player.png" width="180" alt="Full-screen player: set artwork, the DJ and night, the waveform at 30 minutes, and play controls"></td>
+    <td><img src="docs/screenshots/web-ticket.png" width="180" alt="Your tickets page: a sample ticket for Form:at 004 with its QR code, saved on the device"></td>
+  </tr>
+  <tr>
+    <td align="center">home</td>
+    <td align="center">sets</td>
+    <td align="center">player</td>
+    <td align="center">ticket</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/admin-overview.png" width="180" alt="Admin Overview: visits, app opens, push devices and hours listened, each against the four weeks before"></td>
+    <td><img src="docs/screenshots/admin-music.png" width="180" alt="Admin Music: hours listened each week, as a bar chart, with how to read it"></td>
+    <td><img src="docs/screenshots/admin-nights.png" width="180" alt="Admin Nights: how the sale of Form:at 004 is going, tickets sold at each price and the money taken"></td>
+    <td><img src="docs/screenshots/admin-door.png" width="180" alt="Admin Door: people inside, room left, cash and card counters and the QR scan button"></td>
+  </tr>
+  <tr>
+    <td align="center">overview</td>
+    <td align="center">music</td>
+    <td align="center">nights</td>
+    <td align="center">door</td>
+  </tr>
+</table>
 
 ---
 
