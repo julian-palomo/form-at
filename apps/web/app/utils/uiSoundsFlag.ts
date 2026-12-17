@@ -14,7 +14,7 @@ const OPTED_OUT = "off";
  * whatever a device chose. A one-line PR setting it to false is the rollback
  * (ADR 2026-12-17-interface-sounds.md).
  */
-export const UI_SOUNDS_FOR_EVERYONE = true;
+const UI_SOUNDS_FOR_EVERYONE = true;
 
 /** Whether this device hears the interface sounds. */
 export function uiSoundsOn(forEveryone: boolean = UI_SOUNDS_FOR_EVERYONE): boolean {
