@@ -79,7 +79,8 @@ opts in to the tick with `data-sound="tick"`.
 
 ## Consequences
 
-- No setting is stored: nothing in localStorage, no cookie.
+- The only thing stored is a device's opt-out (`?sounds=off`), in
+  localStorage; no cookie. Everyone else follows the kill switch in code.
 - The `AudioContext` is created on the first click or key that asks for a
   sound, inside that gesture. A page whose visitor never presses a sounding
   control never makes one.
