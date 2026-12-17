@@ -176,9 +176,8 @@ describe("DoorList", () => {
 
     await userEvent.click(within(isla).getByRole("button", { name: /check in/i }));
 
-    expect(
-      await within(isla).findByText("ticket for another night · Form:at 003"),
-    ).toBeInTheDocument();
+    expect(await within(isla).findByText("another night")).toBeInTheDocument();
+    expect(within(isla).getByText("ticket for Form:at 003")).toBeInTheDocument();
     expect(screen.getByText("online in").nextSibling?.textContent).toBe(inBefore);
   });
 

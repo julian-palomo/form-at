@@ -102,6 +102,10 @@ export default function DoorScanner({ onCheckIn }: DoorScannerProps) {
           case "other_night":
             next = { kind: "other_night", body };
             break;
+          default: {
+            const unhandled: never = body;
+            throw new Error(String(unhandled));
+          }
         }
       } else if (body) {
         // A 409 with no ticket in it: the calendar has no night for the door.

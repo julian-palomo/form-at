@@ -109,6 +109,10 @@ export async function handleCheckIn(
       const body: CheckInResponseBody = isAdmin ? result : { ...result, checkedInBy: null };
       return Response.json(body, { status: 409 });
     }
+    default: {
+      const unhandled: never = result;
+      throw new Error(String(unhandled));
+    }
   }
 }
 

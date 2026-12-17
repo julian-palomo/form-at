@@ -74,6 +74,10 @@ function outcomeOf(body: CheckInResponseBody): RowOutcome {
       return { kind: "already_used", checkedInAt: body.checkedInAt, checkedInBy: body.checkedInBy };
     case "other_night":
       return { kind: "other_night", eventTitle: body.eventTitle };
+    default: {
+      const unhandled: never = body;
+      throw new Error(String(unhandled));
+    }
   }
 }
 
@@ -335,7 +339,10 @@ function DoorRow({
   let status: ReactNode;
   if (outcome?.kind === "other_night") {
     status = (
-      <p className="text-base text-red-400">ticket for another night · {outcome.eventTitle}</p>
+      <p className="shrink-0 text-right text-base text-red-400">
+        another night
+        <span className="block text-sm">ticket for {outcome.eventTitle}</span>
+      </p>
     );
   } else if (outcome?.kind === "already_used") {
     status = (
