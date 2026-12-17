@@ -159,11 +159,18 @@ const TAP_PLACE_IN_WORDS: Record<TapPlace, string> = {
 export const tapsTotal = (counts: TapPlaceCounts) =>
   TAP_PLACES.reduce((total, place) => total + counts[place], 0);
 
+// With fewer taps of a kind than this, one person's taps decide the place, so
+// the sentence gives the count and names none.
+const TAP_PLACES_MIN_TAPS = 10;
+
 // One kind of tap: the place most of them come from, both places of a tie,
-// or no place when the three tie.
+// or no place when the three tie or the taps are under the minimum.
 function tapKindParts(counts: TapPlaceCounts, one: string, many: string): Part[] {
   const total = tapsTotal(counts);
   if (total === 0) return [plain(`No ${one} has been counted with its place yet.`)];
+  if (total < TAP_PLACES_MIN_TAPS) {
+    return [plain(`Too few ${many} to say from where: ${total} so far.`)];
+  }
   const most = Math.max(...TAP_PLACES.map((place) => counts[place]));
   const top = TAP_PLACES.filter((place) => counts[place] === most);
   const Many = many.charAt(0).toUpperCase() + many.slice(1);
@@ -214,7 +221,7 @@ export const MUSIC_HOW_TO_READ = {
     "The first bar is everyone who pressed play; each bar after it is who was still listening a tenth of the set later. Where the bars drop steeply, many people left at that point of the set; bars that stay tall mean people stay to the end. A set gets its chart once 20 listens are counted, because with fewer one person moves it too much.",
   when: "A listen is counted at the moment it starts, on the day and in the hour it was in Glasgow, even when the listener is abroad. The bars add up the same eight weeks as the rest of the page, so each day of the week is in them eight times. Around 9pm means the hour from 9:00 to 9:59. With few listens a quiet day or hour may just be chance, not a pattern.",
   tapPlaces:
-    "A share or a save can be tapped in three places: a set's card in a list, the set's own page, or the full-screen player. Each tap is stored with its place since 16 Dec; taps from before have none and are left out. These are taps, not people: one person sharing twice counts twice. Unlike the blocks above, this one also counts this week so far.",
+    "A share or a save can be tapped in three places: a set's card in a list, the set's own page, or the full-screen player. Each tap is stored with its place since 16 Dec; taps from before have none and are left out. These are taps, not people: one person sharing twice counts twice. The sentence names a place for shares, and for saves, only from 10 taps of that kind, because with fewer one person moves it too much; the bars show every tap either way. Unlike the blocks above, this one also counts this week so far.",
   countedBetter:
     "Listens are counted more completely since 16 Dec, so numbers before that day are a little low.",
 } as const;

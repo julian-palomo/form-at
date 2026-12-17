@@ -246,39 +246,53 @@ describe("tapPlacesSentence", () => {
   const none = counts(0, 0, 0);
 
   it("names the place most shares and most saves come from, with the count of the total", () => {
-    const parts = tapPlacesSentence({ shares: counts(14, 5, 3), saves: counts(2, 6, 1) });
+    const parts = tapPlacesSentence({ shares: counts(14, 5, 3), saves: counts(2, 7, 1) });
     expect(text(parts)).toBe(
-      "Most shares come from the set card in a list: 14 of 22. Most saves come from the set page: 6 of 9.",
+      "Most shares come from the set card in a list: 14 of 22. Most saves come from the set page: 7 of 10.",
     );
     expect(strongs(parts)).toEqual([
       "the set card in a list",
       "14 of 22",
       "the set page",
-      "6 of 9",
+      "7 of 10",
     ]);
   });
 
+  it("names no place for a kind with fewer than ten taps, and gives its count", () => {
+    const parts = tapPlacesSentence({ shares: counts(14, 5, 3), saves: counts(2, 6, 1) });
+    expect(text(parts)).toBe(
+      "Most shares come from the set card in a list: 14 of 22. Too few saves to say from where: 9 so far.",
+    );
+    expect(strongs(parts)).toEqual(["the set card in a list", "14 of 22"]);
+  });
+
+  it("names no place for either kind while both have fewer than ten taps", () => {
+    expect(text(tapPlacesSentence({ shares: counts(1, 0, 0), saves: counts(0, 9, 0) }))).toBe(
+      "Too few shares to say from where: 1 so far. Too few saves to say from where: 9 so far.",
+    );
+  });
+
   it("says there is no save yet when only shares have a place", () => {
-    expect(text(tapPlacesSentence({ shares: counts(0, 0, 4), saves: none }))).toBe(
-      "Most shares come from the full player: 4 of 4. No save has been counted with its place yet.",
+    expect(text(tapPlacesSentence({ shares: counts(0, 0, 10), saves: none }))).toBe(
+      "Most shares come from the full player: 10 of 10. No save has been counted with its place yet.",
     );
   });
 
   it("says there is no share yet when only saves have a place", () => {
     expect(text(tapPlacesSentence({ shares: none, saves: counts(1, 0, 0) }))).toBe(
-      "No share has been counted with its place yet. Most saves come from the set card in a list: 1 of 1.",
+      "No share has been counted with its place yet. Too few saves to say from where: 1 so far.",
     );
   });
 
   it("names both places of a tie", () => {
-    expect(text(tapPlacesSentence({ shares: counts(5, 5, 2), saves: counts(3, 1, 0) }))).toBe(
-      "Shares come as often from the set card in a list and the set page: 5 each of 12. Most saves come from the set card in a list: 3 of 4.",
+    expect(text(tapPlacesSentence({ shares: counts(5, 5, 2), saves: counts(6, 3, 1) }))).toBe(
+      "Shares come as often from the set card in a list and the set page: 5 each of 12. Most saves come from the set card in a list: 6 of 10.",
     );
   });
 
   it("names no place when the three tie", () => {
-    expect(text(tapPlacesSentence({ shares: counts(1, 1, 1), saves: counts(2, 2, 2) }))).toBe(
-      "Shares come evenly from the three places: 1 each of 3. Saves come evenly from the three places: 2 each of 6.",
+    expect(text(tapPlacesSentence({ shares: counts(4, 4, 4), saves: counts(2, 2, 2) }))).toBe(
+      "Shares come evenly from the three places: 4 each of 12. Too few saves to say from where: 6 so far.",
     );
   });
 
