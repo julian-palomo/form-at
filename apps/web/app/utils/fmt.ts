@@ -63,6 +63,14 @@ export function fmtShortDate(date: string): string {
   return `${d}.${m}.${y.slice(2)}`;
 }
 
+// A `YYYY-MM-DD` date as `Sat 05.12.26`: `fmtEventDay` with the year, for a
+// night that may be from another year, such as a past night on the tickets tab.
+export function fmtNightDate(date: string): string {
+  const day = fmtEventDay(date);
+  if (day === date) return date;
+  return `${day}.${date.slice(2, 4)}`;
+}
+
 // A set's `duration` ("1:31:07") as `1h 31m`. Undefined when the set has none
 // or it can't be read, so a caller draws nothing instead of `0m`.
 export function fmtSetLength(duration: string | undefined): string | undefined {

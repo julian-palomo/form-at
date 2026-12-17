@@ -25,14 +25,16 @@ test.describe("tickets", () => {
     await expect(page.getByRole("link", { name: /events/i }).first()).toBeVisible();
   });
 
-  test("the tickets page shows an empty device and the recover form", async ({ page }) => {
+  test("the tickets page shows an empty device with no recover form while nothing is on sale", async ({
+    page,
+  }) => {
     await gotoAndHydrate(page, "/tickets");
     await expect(page.getByRole("heading", { name: /your tickets/i })).toBeVisible();
-    // Sales are off outside Cloudflare, so the empty state says the sale is
-    // coming while a night is announced, and points at the events page once
+    // Sales are off outside Cloudflare, so the top line says the sale is
+    // coming while a night is announced, and that nothing is on sale once
     // every night in events.ts has ended. Which one shows depends on the date.
-    await expect(page.getByText(/go on sale soon|your tickets will appear here/i)).toBeVisible();
-    await expect(page.getByRole("button", { name: /send my tickets/i })).toBeVisible();
+    await expect(page.getByText(/go on sale soon|no tickets on sale right now/i)).toBeVisible();
+    await expect(page.getByRole("button", { name: /send my tickets/i })).toHaveCount(0);
   });
 
   test("a ticket link that doesn't verify is a 404", async ({ page }) => {

@@ -1,21 +1,29 @@
-import { getEvent, getNextEvent } from "@form-at/data/events";
+import { getEvent, hasEnded } from "@form-at/data/events";
 import { PageTitle } from "@form-at/ui";
-import { Link, createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
 import { PageLayout } from "~/components/PageLayout";
+import { TicketBlock } from "~/components/TicketBlock";
+import { PastNights } from "~/components/tickets/PastNights";
 import { RecoverTicketsForm } from "~/components/tickets/RecoverTicketsForm";
 import { TicketCard } from "~/components/tickets/TicketCard";
-import { fetchTicketAvailability } from "~/data/tickets";
+import { type NextNightSale, useNextNightSale } from "~/hooks/useNextNightSale";
 import { useStore, useStoreHydrated } from "~/store";
-import { sortedTickets } from "~/store/ticketsSlice";
+import { type StoredTicket, sortedTickets } from "~/store/ticketsSlice";
 import { pageHead } from "~/utils/head";
 
-// The tickets this device holds, each with its QR, from the persisted store
-// alone: no loader, no fetch, so it works in the basement with no signal.
-// The SSR'd HTML has no tickets in it (they live in localStorage), so the
-// copy the service worker caches of this page carries no personal data.
-// Below the tickets, or below the empty state, the form that emails the
-// links again.
+// The tickets this device holds, drawn from the persisted store alone (no
+// loader, no fetch), so they show in the basement with no signal. The SSR'd HTML has no
+// tickets in it (they live in localStorage), so the copy the service worker
+// caches of this page carries no personal data.
+//
+// A ticket whose night has ended (`hasEnded`, read once when the page opens)
+// is a past ticket: it loses its QR and moves into the `past nights` fold at
+// the bottom. The tab asks where the next night's sale stands; with no ticket
+// for a night still to come, the top of the page shows the answer, and holds
+// the buy block while the sale is open or sold out. The form that emails the links again shows only when there is
+// something to recover: a sale that is open or sold out, or a ticket here for
+// a night still to come.
 
 export const Route = createFileRoute("/tickets/")({
   head: () =>
@@ -45,21 +53,31 @@ function TicketsPage() {
 export function TicketsView() {
   const hydrated = useStoreHydrated();
   const tickets = useStore((s) => s.tickets);
+  const [now] = useState(() => new Date());
+  const sale = useNextNightSale();
   if (!hydrated) return null;
 
   const list = sortedTickets(tickets, (eventId) => getEvent(eventId)?.date ?? "");
+  const isPast = (ticket: StoredTicket) => {
+    const event = getEvent(ticket.eventId);
+    return event !== undefined && hasEnded(event, now);
+  };
+  const toCome = list.filter((ticket) => !isPast(ticket));
+  const past = list.filter(isPast);
+  const showRecover = toCome.length > 0 || sale.status === "open";
+
   return (
     <>
-      {list.length === 0 ? (
-        <EmptyState />
+      {toCome.length === 0 ? (
+        <NextNight sale={sale} />
       ) : (
         <>
-          <p className="text-sm sm:text-base text-grey leading-relaxed mb-8">
+          <p className="text-sm sm:text-base text-grey leading-relaxed mb-8 text-center">
             show the qr at the door. each one is scanned once. they're saved on this device, so no
             signal is needed.
           </p>
           <ul className="space-y-12 mb-12">
-            {list.map((ticket) => (
+            {toCome.map((ticket) => (
               <li key={ticket.token}>
                 <TicketCard ticket={ticket} />
               </li>
@@ -67,52 +85,42 @@ export function TicketsView() {
           </ul>
         </>
       )}
-      <RecoverTicketsForm />
+      {showRecover && <RecoverTicketsForm />}
+      {past.length > 0 && <PastNights tickets={past} />}
     </>
   );
 }
 
-// The tab is always there, so before the sale opens this is what a visitor
-// finds. Whether tickets can be bought is asked the way the event page's buy
-// block asks it (fetchTicketAvailability, after hydration): sales off, or
-// no answer, reads as "soon"; a sale that's open points at the events page.
-// The line waits for the answer so the copy never changes under the reader;
-// the recover form below it doesn't wait.
-function EmptyState() {
-  const [nextEvent] = useState(() => getNextEvent(new Date()));
-  const [onSale, setOnSale] = useState<boolean | null>(nextEvent ? null : false);
-
-  useEffect(() => {
-    if (!nextEvent) return;
-    let cancelled = false;
-    fetchTicketAvailability({ data: nextEvent.id })
-      .then((availability) => {
-        if (!cancelled) setOnSale(availability !== null);
-      })
-      .catch(() => {
-        if (!cancelled) setOnSale(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [nextEvent]);
-
-  if (onSale === null) return <div className="mb-10" />;
-  return (
-    <p className="text-sm sm:text-base text-grey leading-relaxed mb-10">
-      {nextEvent && !onSale ? (
-        <>
-          tickets for {nextEvent.title.replace(/^Form:at\s+/i, "")} go on sale soon. you'll find
-          them here and on the event page.
-        </>
-      ) : (
-        <>
-          your tickets will appear here when you buy them.{" "}
-          <Link to="/events" preload="intent" className="hover:text-gold transition-colors">
-            › events
-          </Link>
-        </>
-      )}
-    </p>
-  );
+// The tab is always there, so between nights this is what a visitor finds.
+// The line waits for the answer, so the copy never changes under the reader.
+function NextNight({ sale }: { sale: NextNightSale }) {
+  switch (sale.status) {
+    case "loading":
+      return <div className="mb-10" />;
+    case "none":
+      return (
+        <p className="text-sm sm:text-base text-grey leading-relaxed mb-10 text-center">
+          no tickets on sale right now. the next night will be announced soon.
+        </p>
+      );
+    case "soon":
+      return (
+        <p className="text-sm sm:text-base text-grey leading-relaxed mb-10 text-center">
+          tickets for {sale.event.shortName} go on sale soon. you'll find them here and on the event
+          page.
+        </p>
+      );
+    case "open":
+      return (
+        <TicketBlock
+          eventId={sale.event.id}
+          availability={sale.availability}
+          title={`tickets for ${sale.event.shortName}`}
+        />
+      );
+    default: {
+      const unhandled: never = sale;
+      throw new Error(String(unhandled));
+    }
+  }
 }

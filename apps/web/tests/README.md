@@ -63,7 +63,7 @@ tests/
 │   ├── csp-violations.spec.ts # Zero CSP violations on the golden path; allowed hosts reachable
 │   ├── story-video.spec.ts # Story video recorder in a real browser (harness page, no UI)
 │   ├── story-picker.spec.ts # ?story=on entry, install gate, picker (zoomed strip from fine peaks, no audio mid-drag), create → share (Pixel 7; real recording on macOS)
-│   ├── tickets.spec.ts     # Sales off outside Cloudflare: no buy block; /tickets/success handles an unknown session; /tickets empty state says the sale is coming; a bad token is a 404
+│   ├── tickets.spec.ts     # Sales off outside Cloudflare: no buy block; /tickets/success handles an unknown session; /tickets empty state says the sale is coming or nothing is on sale, with no recover form; a bad token is a 404
 │   ├── _helpers.ts         # shared gotoAndHydrate helper, not a spec
 │   └── _port.ts            # the per-checkout dev-server port playwright.config.ts boots on
 └── setup.ts          # jest-dom matchers, jsdom HTMLMediaElement stubs (skipped in `// @vitest-environment node` files)

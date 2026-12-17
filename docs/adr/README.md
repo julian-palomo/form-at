@@ -39,4 +39,5 @@ dated entries stay as they are. New decisions go here.
 | 2026-12-16 | [Admin has its own look](2026-12-16-admin-has-its-own-look.md) |
 | 2026-12-16 | [Motion durations come from budgets, live in tokens, and nothing loops forever](2026-12-16-motion-budgets.md) |
 | 2026-12-16 | [The web answers a tap at once and keeps expressive motion for rare moments](2026-12-16-motion-feedback.md) |
+| 2026-12-17 | [A past ticket keeps no QR on the tickets tab](2026-12-17-past-tickets-lose-their-qr.md) |
 | 2026-12-17 | [Interface sounds are on by default behind a kill switch, with no toggle, and never with a set](2026-12-17-interface-sounds.md) |

@@ -159,6 +159,11 @@ _Avoid_: tracking link, campaign link, short link.
 There is one ticket row per seat.\
 _Avoid_: pass, entry, booking.
 
+**Past ticket**: A ticket stored on the device whose night has ended
+(`hasEnded`). The tickets tab keeps it in the `past nights` fold, without its
+QR.\
+_Avoid_: old ticket, expired ticket, used ticket.
+
 **Order**: One purchase of one or more tickets of one tier, paid through
 Stripe Checkout. It is `pending`, `paid`, `expired` or `refunded`; it becomes
 `paid` only in the verified Stripe webhook.\

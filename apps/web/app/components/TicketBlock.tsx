@@ -14,6 +14,10 @@ import { formatPence } from "~/utils/money";
 // when sales are off, and for events without tiers.
 //
 // One purchase takes 1 to `maxQuantity` tickets, all in the tier on sale.
+//
+// The tickets tab has already asked for the availability when it shows the
+// block, so it passes the answer in and the block doesn't ask again. A later
+// answer from a checkout (`sold_out`, `fewer_left`) replaces either one.
 
 const MESSAGES: Record<Exclude<StartCheckoutResult["status"], "redirect">, string> = {
   sold_out: "sold out.",
@@ -23,8 +27,19 @@ const MESSAGES: Record<Exclude<StartCheckoutResult["status"], "redirect">, strin
   error: "something went wrong starting the checkout. try again.",
 };
 
-export function TicketBlock({ eventId }: { eventId: string }) {
-  const [availability, setAvailability] = useState<TicketAvailability | null>(null);
+export function TicketBlock({
+  eventId,
+  availability: given,
+  title = "tickets",
+}: {
+  eventId: string;
+  /** The availability already fetched; left out, the block fetches it. */
+  availability?: TicketAvailability | null;
+  /** The heading; the event page's is `tickets`. */
+  title?: string;
+}) {
+  const [latest, setAvailability] = useState<TicketAvailability | null | undefined>(undefined);
+  const availability = latest !== undefined ? latest : (given ?? null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [quantity, setQuantity] = useState(1);
@@ -32,6 +47,7 @@ export function TicketBlock({ eventId }: { eventId: string }) {
   const buyView = usePulseOnView<HTMLButtonElement>();
 
   useEffect(() => {
+    if (given !== undefined) return;
     let cancelled = false;
     fetchTicketAvailability({ data: eventId })
       .then((result) => {
@@ -42,7 +58,7 @@ export function TicketBlock({ eventId }: { eventId: string }) {
     return () => {
       cancelled = true;
     };
-  }, [eventId]);
+  }, [eventId, given]);
 
   if (!availability) return null;
   const { active } = availability;
@@ -71,7 +87,7 @@ export function TicketBlock({ eventId }: { eventId: string }) {
       {/* The tier and its price sit on the heading's line, so the block is
           heading, stepper, button: three rows, not four. */}
       <div className="flex items-baseline justify-between gap-4 mb-6">
-        <PageTitle className="mb-0">tickets</PageTitle>
+        <PageTitle className="mb-0">{title}</PageTitle>
         {active && (
           <p className="text-sm sm:text-base text-grey leading-relaxed">
             {active.name} · {formatPence(active.pricePence)}

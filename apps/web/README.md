@@ -70,9 +70,15 @@ club) and stores the ticket in `store/ticketsSlice.ts`; its Open Graph tags name
 event and its banner and nothing from the ticket, so the link previews well
 when sent on. `/tickets`, the fifth tab of the nav
 (`routes/tickets/index.tsx`), lists the device's tickets from the store alone,
-so it works offline, and holds the "recover my tickets" form; with no ticket
-stored it asks the server whether the next event is on sale and says "go on
-sale soon" until it is. Each card's `send to a friend` opens the share modal
+so it works offline. A ticket whose night has ended (`hasEnded`) loses its QR
+and moves into a `past nights` fold at the bottom
+(`components/tickets/PastNights.tsx`). With no ticket for a night still to
+come, the top of the page shows where the next night's sale stands, which the
+tab asks the server once it opens (`hooks/useNextNightSale.ts`): no night
+announced, "go on sale soon", or the event page's buy block (`TicketBlock`,
+handed that answer) while the sale is open or sold out. The "recover my tickets" form shows only while that sale is
+open or sold out, or while the device holds a ticket for a night still to
+come. Each card's `send to a friend` opens the share modal
 with the ticket's link, and once the share or copy completes the stored
 ticket is marked sent on this device only (`sentAt`): the card dims, the QR
 is covered, and `keep it` undoes it. `sw.ts` leaves
