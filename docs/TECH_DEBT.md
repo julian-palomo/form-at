@@ -1079,7 +1079,7 @@ queues it on the phone, so it is lost unless someone taps again. Sales recorded
 while trying the page before the night are real rows: clear them with
 `DELETE FROM door_sales WHERE event_id = '<the night's event id>'` before that night's doors open.
 
-The sales list (`apps/admin/app/routes/tickets.tsx`) has no CSV download. Its
+The Nights page's order list (`apps/admin/app/routes/tickets.tsx`) has no CSV download. Its
 rows need the same cell escaping as the door CSV
 (`routes/api/tickets/door-csv.ts`'s `csvCell`: formula defusing, RFC 4180
 quoting), and there must be one implementation of it, not two: the first
@@ -1110,7 +1110,7 @@ Access token through `apps/admin/app/server.ts` into a server function: the
 SSR handler can't run under vitest, e2e has no Cloudflare env, and preview
 deployments answer 404 by the host guard.
 
-- **As an admin:** `/dashboard`, `/people`, `/tickets`, `/sets` (Music: its
+- **As an admin:** `/dashboard`, `/people`, `/tickets` (Nights), `/sets` (Music: its
   questions, the sets list and the upload form), `/notifications`, `/links`
   and `/door` load, `/door` with emails, the CSV link and `change`.
 - **As a door-only email:** `/` lands on `/door`; the list shows names with
