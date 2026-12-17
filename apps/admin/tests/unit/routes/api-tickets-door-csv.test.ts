@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { buildDoorCsv, handleDoorCsv } from "~/routes/api/tickets/door-csv";
 import { verifyAccessJwt } from "~/utils/verifyAccessJwt";
 import { type TestD1, createTestD1 } from "../../../../../packages/data/tests/helpers/sqliteD1";
+import { DOOR_CALENDAR, NIGHT_TO_COME } from "./doorCalendar";
 
 // The CSV is every buyer's name and email, so it gets the same Access check
 // as the check-in endpoint (see api-tickets-check-in.test.ts for why only
@@ -128,7 +129,7 @@ describe("GET /api/tickets/door-csv", () => {
       paidAt: NOW - 30_000,
     });
     if (!ticketId) throw new Error("confirmOrder created no ticket");
-    await checkIn(db, { ticketId, by: "door@example.com", now: NOW });
+    await checkIn(db, { ticketId, eventId: "format-004", by: "door@example.com", now: NOW });
   });
 
   function csvRequest(token: string | null = "a-token"): Request {
@@ -138,13 +139,13 @@ describe("GET /api/tickets/door-csv", () => {
   }
 
   it("returns 401 without an Access JWT", async () => {
-    const response = await handleDoorCsv(csvRequest(null), env);
+    const response = await handleDoorCsv(csvRequest(null), env, NOW, DOOR_CALENDAR);
     expect(response.status).toBe(401);
     expect(await response.text()).toBe("");
   });
 
   it("returns the paid orders as an uncacheable CSV attachment", async () => {
-    const response = await handleDoorCsv(csvRequest(), env);
+    const response = await handleDoorCsv(csvRequest(), env, NOW, DOOR_CALENDAR);
 
     expect(response.status).toBe(200);
     expect(response.headers.get("Content-Type")).toBe("text/csv; charset=utf-8");
@@ -158,25 +159,54 @@ describe("GET /api/tickets/door-csv", () => {
   });
 
   it("fills the barcode column with the admin's signing secret", async () => {
-    const response = await handleDoorCsv(csvRequest(), { ...env, TICKET_SIGNING_SECRET: SECRET });
+    const response = await handleDoorCsv(
+      csvRequest(),
+      { ...env, TICKET_SIGNING_SECRET: SECRET },
+      NOW,
+      DOOR_CALENDAR,
+    );
     const barcode = (await response.text()).split("\r\n")[1]?.split(",")[4] ?? "";
     expect(await verifyTicketToken(barcode, SECRET)).not.toBeNull();
   });
 
+  it("lists the door night's tickets only, and names the file after it", async () => {
+    const response = await handleDoorCsv(csvRequest(), env, NOW, [...DOOR_CALENDAR, NIGHT_TO_COME]);
+    expect(response.headers.get("Content-Disposition")).toBe(
+      'attachment; filename="format-next-door.csv"',
+    );
+    expect(await response.text()).toBe("name,email,tier,ticket,barcode,status,checked_in_at\r\n");
+  });
+
+  it("answers 409 no_door_night with no night in the calendar", async () => {
+    const response = await handleDoorCsv(csvRequest(), env, NOW, []);
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ error: "no_door_night" });
+  });
+
   it("returns 503 when the database isn't bound", async () => {
-    const response = await handleDoorCsv(csvRequest(), { ...env, DB: undefined });
+    const response = await handleDoorCsv(
+      csvRequest(),
+      { ...env, DB: undefined },
+      NOW,
+      DOOR_CALENDAR,
+    );
     expect(response.status).toBe(503);
   });
 
   it("answers a plain 404 to a door-only identity", async () => {
     vi.mocked(verifyAccessJwt).mockResolvedValue({ email: "friend@example.com" });
-    const response = await handleDoorCsv(csvRequest(), env);
+    const response = await handleDoorCsv(csvRequest(), env, NOW, DOOR_CALENDAR);
     expect(response.status).toBe(404);
     expect(await response.text()).toBe("");
   });
 
   it("treats everyone as door-only when the admin list is missing", async () => {
-    const response = await handleDoorCsv(csvRequest(), { ...env, ADMIN_EMAILS: "" });
+    const response = await handleDoorCsv(
+      csvRequest(),
+      { ...env, ADMIN_EMAILS: "" },
+      NOW,
+      DOOR_CALENDAR,
+    );
     expect(response.status).toBe(404);
   });
 });

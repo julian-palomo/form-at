@@ -82,7 +82,12 @@ beforeEach(async () => {
 
   // early: 3 tickets paid (one in), 2 held by an open checkout, 1 refunded.
   const ids = await buy("format-004-early", "o1", 3, NOW - 60 * MINUTE);
-  await checkIn(db, { ticketId: ids[0] as string, by: "door@example.com", now: NOW - MINUTE });
+  await checkIn(db, {
+    ticketId: ids[0] as string,
+    eventId: "format-004",
+    by: "door@example.com",
+    now: NOW - MINUTE,
+  });
   await reserve("format-004-early", "o2", 2, NOW - 5 * MINUTE);
   await buy("format-004-early", "o3", 1, NOW - 50 * MINUTE);
   db.raw.prepare("UPDATE ticket_orders SET status = 'refunded' WHERE id = 'o3'").run();

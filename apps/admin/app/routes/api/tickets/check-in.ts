@@ -1,8 +1,10 @@
+import { events, type Event } from "@form-at/data/events";
 import { verifyTicketToken } from "@form-at/data/ticketToken";
 import { type CheckInResult, checkIn } from "@form-at/data/tickets";
 import { createFileRoute } from "@tanstack/react-router";
 import { type AccessEnv, identifyAccessRequest } from "~/utils/accessIdentity";
 import { type RoleEnv, roleFor } from "~/utils/accessRole";
+import { noDoorNight, pickDoorNight } from "~/utils/doorNight";
 
 // Lets one ticket in at the door, named either by its id (a tap on the door
 // list) or by its signed token (a scanned QR). Mutates data, so it verifies
@@ -10,11 +12,17 @@ import { type RoleEnv, roleFor } from "~/utils/accessRole";
 // `checked_in_by`. A token's signature is checked before D1 is touched, so an
 // invented or mistyped code costs no query. The once-only guarantee lives in
 // `checkIn`'s conditional UPDATE, not here: two door phones scanning the same
-// QR both reach it, and only one gets `checked_in`.
+// QR both reach it, and only one gets `checked_in`. Only a ticket of the
+// door night (utils/doorNight.ts) gets in; one of another night is answered
+// `other_night` with that night's title and stays unchecked.
 
 type CheckInEnv = AccessEnv & RoleEnv & { DB?: D1Database; TICKET_SIGNING_SECRET?: string };
 
-export type CheckInResponseBody = Exclude<CheckInResult, { status: "not_valid" }>;
+type OtherNight = Extract<CheckInResult, { status: "other_night" }> & { eventTitle: string };
+
+export type CheckInResponseBody =
+  | Exclude<CheckInResult, { status: "not_valid" | "other_night" }>
+  | OtherNight;
 
 const MAX_TICKET_ID_LEN = 100;
 /** A ticket id, a dot and a 43-character signature. */
@@ -48,6 +56,7 @@ export async function handleCheckIn(
   request: Request,
   env: CheckInEnv | undefined,
   now: number,
+  calendar: Event[] = events,
 ): Promise<Response> {
   const identity = await identifyAccessRequest(request, env);
   if (!identity) return new Response(null, { status: 401 });
@@ -77,17 +86,30 @@ export async function handleCheckIn(
     ticketId = target.ticketId;
   }
 
+  const night = pickDoorNight(new Date(now), calendar);
+  if (!night) return noDoorNight();
+
   const db = env?.DB;
   if (!db) return new Response(null, { status: 503 });
 
-  const result = await checkIn(db, { ticketId, by: identity.email, now });
-  if (result.status === "not_valid") return new Response(null, { status: 404 });
-  // Who checked a ticket in is a colleague's email: for the collective only.
-  const body: CheckInResponseBody =
-    result.status === "already_used" && roleFor(identity.email, env?.ADMIN_EMAILS) !== "admin"
-      ? { ...result, checkedInBy: null }
-      : result;
-  return Response.json(body, { status: result.status === "checked_in" ? 200 : 409 });
+  const result = await checkIn(db, { ticketId, eventId: night.id, by: identity.email, now });
+  switch (result.status) {
+    case "not_valid":
+      return new Response(null, { status: 404 });
+    case "checked_in":
+      return Response.json(result satisfies CheckInResponseBody);
+    case "other_night": {
+      const title = calendar.find((event) => event.id === result.eventId)?.title ?? result.eventId;
+      const body: CheckInResponseBody = { ...result, eventTitle: title };
+      return Response.json(body, { status: 409 });
+    }
+    case "already_used": {
+      // Who checked a ticket in is a colleague's email: for the collective only.
+      const isAdmin = roleFor(identity.email, env?.ADMIN_EMAILS) === "admin";
+      const body: CheckInResponseBody = isAdmin ? result : { ...result, checkedInBy: null };
+      return Response.json(body, { status: 409 });
+    }
+  }
 }
 
 export const Route = createFileRoute("/api/tickets/check-in")({

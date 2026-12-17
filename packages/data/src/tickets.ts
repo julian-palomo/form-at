@@ -291,40 +291,43 @@ export async function expireOrder(db: D1Database, stripeSessionId: string): Prom
 /**
  * - `checked_in`: this call let the ticket in.
  * - `already_used`: an earlier check-in did; the door shows when and who.
+ * - `other_night`: a paid ticket for another night than the one asked; it
+ *   stays unchecked, and `eventId` names its night.
  * - `not_valid`: no such ticket, or its order isn't paid (e.g. refunded).
  *
- * The first two carry whose ticket it is, for the door's "IN · name (2 of 3)":
+ * All but `not_valid` carry whose ticket it is, for the door's "IN · name (2 of 3)":
  * `seq` counts from 0 within the order.
  */
 export type CheckInResult =
   | ({ status: "checked_in"; checkedInAt: number } & TicketHolder)
   | ({ status: "already_used"; checkedInAt: number; checkedInBy: string | null } & TicketHolder)
+  | ({ status: "other_night"; eventId: string } & TicketHolder)
   | { status: "not_valid" };
 
 type TicketHolder = { name: string | null; seq: number; quantity: number };
 
 /**
- * Lets a ticket in once. The UPDATE only matches a ticket of a paid order
- * that hasn't been checked in, so two door phones scanning the same QR at
- * once can't both admit it. The admin route that calls this must call
+ * Lets a ticket in once, on its own night only. The UPDATE only matches a
+ * ticket of a paid order for `eventId` that hasn't been checked in, so two
+ * door phones scanning the same QR at once can't both admit it. The admin route that calls this must call
  * `verifyAccessJwt` first.
  */
 export async function checkIn(
   db: D1Database,
-  input: { ticketId: string; by: string; now: number },
+  input: { ticketId: string; eventId: string; by: string; now: number },
 ): Promise<CheckInResult> {
   const result = await db
     .prepare(
       `UPDATE tickets SET checked_in_at = ?, checked_in_by = ?
        WHERE id = ? AND checked_in_at IS NULL
-         AND order_id IN (SELECT id FROM ticket_orders WHERE status = 'paid')`,
+         AND order_id IN (SELECT id FROM ticket_orders WHERE status = 'paid' AND event_id = ?)`,
     )
-    .bind(input.now, input.by, input.ticketId)
+    .bind(input.now, input.by, input.ticketId, input.eventId)
     .run();
 
   const existing = await db
     .prepare(
-      `SELECT k.checked_in_at, k.checked_in_by, k.seq, o.quantity, o.name FROM tickets k
+      `SELECT k.checked_in_at, k.checked_in_by, k.seq, o.quantity, o.name, o.event_id FROM tickets k
        JOIN ticket_orders o ON o.id = k.order_id
        WHERE k.id = ? AND o.status = 'paid'`,
     )
@@ -335,9 +338,13 @@ export async function checkIn(
       seq: number;
       quantity: number;
       name: string | null;
+      event_id: string;
     }>();
   if (existing == null) return { status: "not_valid" };
   const holder = { name: existing.name, seq: existing.seq, quantity: existing.quantity };
+  if (existing.event_id !== input.eventId) {
+    return { status: "other_night", eventId: existing.event_id, ...holder };
+  }
   if (result.meta.changes === 1) return { status: "checked_in", checkedInAt: input.now, ...holder };
   if (existing.checked_in_at == null) return { status: "not_valid" };
   return {

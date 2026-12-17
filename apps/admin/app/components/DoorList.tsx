@@ -1,11 +1,13 @@
 import type { PaidOrder } from "@form-at/data/tickets";
 import { BracketLabel, Button, cn } from "@form-at/ui";
 import { type ReactNode, Suspense, lazy, useEffect, useState } from "react";
+import type { DoorNight } from "~/data/door";
 import type { DoorSummary } from "~/data/door-sales";
 import type { CheckInResponseBody } from "~/routes/api/tickets/check-in";
 import type { AccessRole } from "~/utils/accessRole";
 import { MIN_EMAIL_QUERY, doorRowKey } from "~/utils/doorRows";
 import { fmtClock } from "~/utils/fmt";
+import { fmtDay } from "~/utils/overviewSentences";
 import { BlockButton } from "./BlockButton";
 import { DoorSales } from "./DoorSales";
 
@@ -13,7 +15,7 @@ import { DoorSales } from "./DoorSales";
 // pressed, never with the list itself.
 const DoorScanner = lazy(() => import("./DoorScanner"));
 
-// The door: the door sales counter, a search over name and email with every
+// The door: the night it is for, the door sales counter, a search over name and email with every
 // paid ticket (an order of 3 is three rows, "1 of 3"…) and one tap to let a
 // ticket in, then refresh and the CSV. The `scan` button is fixed to the
 // bottom edge and opens the QR scanner over the page. Built for a phone in a dark basement: large tap targets, large
@@ -27,9 +29,13 @@ const DoorScanner = lazy(() => import("./DoorScanner"));
 interface DoorListProps {
   /** null when the list couldn't be read: counts show `—`, never `0`. */
   orders: PaidOrder[] | null;
-  /** The door sales numbers; null when they couldn't be read. */
-  door: DoorSummary | null;
-  capacity: number;
+  /** The night the door works on; null when the calendar has none. */
+  night: DoorNight | null;
+  /** The door sales numbers; `no_price` while the night has no door price;
+   *  null when they couldn't be read. */
+  door: DoorSummary | "no_price" | null;
+  /** How many people the venue holds; null when the night's event gives none. */
+  capacity: number | null;
   onRefresh: () => Promise<void>;
   /** Who is looking; `door` hides emails, the CSV and the price change. */
   viewerRole?: AccessRole;
@@ -45,6 +51,7 @@ const EMAIL_SEARCH_DELAY_MS = 250;
 type RowOutcome =
   | { kind: "checked_in"; checkedInAt: number }
   | { kind: "already_used"; checkedInAt: number; checkedInBy: string | null }
+  | { kind: "other_night"; eventTitle: string }
   | { kind: "error"; message: string };
 
 const searchClass =
@@ -60,9 +67,14 @@ function matchesDoorSearch(order: PaidOrder, query: string): boolean {
 }
 
 function outcomeOf(body: CheckInResponseBody): RowOutcome {
-  return body.status === "checked_in"
-    ? { kind: "checked_in", checkedInAt: body.checkedInAt }
-    : { kind: "already_used", checkedInAt: body.checkedInAt, checkedInBy: body.checkedInBy };
+  switch (body.status) {
+    case "checked_in":
+      return { kind: "checked_in", checkedInAt: body.checkedInAt };
+    case "already_used":
+      return { kind: "already_used", checkedInAt: body.checkedInAt, checkedInBy: body.checkedInBy };
+    case "other_night":
+      return { kind: "other_night", eventTitle: body.eventTitle };
+  }
 }
 
 function errorFor(status: number): string {
@@ -72,6 +84,7 @@ function errorFor(status: number): string {
 }
 
 export function DoorList({
+  night,
   orders,
   door,
   capacity,
@@ -92,7 +105,10 @@ export function DoorList({
   const checkedInAtOf = (order: PaidOrder): number | null => {
     if (order.checkedInAt != null) return order.checkedInAt;
     const outcome = order.ticketId ? outcomes[order.ticketId] : undefined;
-    return outcome && outcome.kind !== "error" ? outcome.checkedInAt : null;
+    if (outcome?.kind === "checked_in" || outcome?.kind === "already_used") {
+      return outcome.checkedInAt;
+    }
+    return null;
   };
 
   // One row per ticket. A paid order whose tickets are missing is one row
@@ -139,8 +155,15 @@ export function DoorList({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ticketId }),
       });
-      if (response.status === 200 || response.status === 409) {
-        outcome = outcomeOf((await response.json()) as CheckInResponseBody);
+      const body =
+        response.status === 200 || response.status === 409
+          ? ((await response.json()) as CheckInResponseBody | { error: string })
+          : null;
+      if (body && "status" in body) {
+        outcome = outcomeOf(body);
+      } else if (body) {
+        // A 409 with no ticket in it: the calendar has no night for the door.
+        outcome = { kind: "error", message: "no night to run the door for" };
       } else {
         outcome = { kind: "error", message: errorFor(response.status) };
       }
@@ -162,8 +185,15 @@ export function DoorList({
     }
   };
 
+  if (!night) {
+    return <p className="t-body text-grey">no night to run the door for</p>;
+  }
+
   return (
     <div className="space-y-5 pb-24">
+      <p className="t-body text-white">
+        {night.title} · {fmtDay(night.date)}
+      </p>
       <DoorSales
         door={door}
         capacity={capacity}
@@ -303,7 +333,11 @@ function DoorRow({
   const { ticketId } = order;
 
   let status: ReactNode;
-  if (outcome?.kind === "already_used") {
+  if (outcome?.kind === "other_night") {
+    status = (
+      <p className="text-base text-red-400">ticket for another night · {outcome.eventTitle}</p>
+    );
+  } else if (outcome?.kind === "already_used") {
     status = (
       <p className="text-base text-red-400">
         already used at {fmtClock(outcome.checkedInAt)}

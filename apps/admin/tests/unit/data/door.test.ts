@@ -130,11 +130,11 @@ describe("the door's reads", () => {
       paidAt: NOW - 30_000,
     });
     if (!ticketId) throw new Error("confirmOrder created no ticket");
-    await checkIn(db, { ticketId, by: "admin@example.com", now: NOW });
+    await checkIn(db, { ticketId, eventId: "format-004", by: "admin@example.com", now: NOW });
   });
 
   it("gives a door-only identity the list with names and no email anywhere", async () => {
-    const read = await readDoorOrders(request(), env);
+    const read = await readDoorOrders(request(), env, "format-004");
     if (!read.ok) throw new Error("expected the list");
     expect(read.role).toBe("door");
     expect(read.orders.map((o) => o.name)).toEqual(["Isla Grant"]);
@@ -143,7 +143,7 @@ describe("the door's reads", () => {
 
   it("gives an admin the list with emails", async () => {
     vi.mocked(verifyAccessJwt).mockResolvedValue({ email: "admin@example.com" });
-    const read = await readDoorOrders(request(), env);
+    const read = await readDoorOrders(request(), env, "format-004");
     if (!read.ok) throw new Error("expected the list");
     expect(read.role).toBe("admin");
     expect(read.orders[0]?.email).toBe("isla@example.com");
@@ -151,18 +151,18 @@ describe("the door's reads", () => {
   });
 
   it("finds a row by its whole email, returning its key only", async () => {
-    const keys = await readDoorEmailMatches(request(), env, "isla@example.com");
+    const keys = await readDoorEmailMatches(request(), env, "format-004", "isla@example.com");
     expect(keys).toHaveLength(1);
     expect(JSON.stringify(keys)).not.toContain("@");
   });
 
   it("finds nothing for a piece of an email", async () => {
-    expect(await readDoorEmailMatches(request(), env, "isla@")).toEqual([]);
+    expect(await readDoorEmailMatches(request(), env, "format-004", "isla@")).toEqual([]);
   });
 
   it("refuses an email search without an Access identity", async () => {
-    expect(await readDoorEmailMatches(request(null), env, "isla@")).toBeNull();
+    expect(await readDoorEmailMatches(request(null), env, "format-004", "isla@")).toBeNull();
     vi.mocked(verifyAccessJwt).mockResolvedValue(null);
-    expect(await readDoorEmailMatches(request(), env, "isla@")).toBeNull();
+    expect(await readDoorEmailMatches(request(), env, "format-004", "isla@")).toBeNull();
   });
 });
