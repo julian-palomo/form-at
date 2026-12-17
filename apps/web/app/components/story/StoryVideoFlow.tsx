@@ -647,118 +647,123 @@ export default function StoryVideoFlow({ set, onClose }: Props) {
         </div>
       }
     >
-      <TerminalRow label="set" value={`${set.artist} @ ${set.title}`} className="mb-5" />
+      {/* data-ui-sound="off": no interface sound anywhere in this dialog
+          (its close button too). It plays the set's excerpt on its own
+          AudioContext, which the player's isPlaying doesn't see. */}
+      <div data-ui-sound="off">
+        <TerminalRow label="set" value={`${set.artist} @ ${set.title}`} className="mb-5" />
 
-      {!picking ? (
-        createScreen
-      ) : setSeconds <= 0 ? (
-        <p className="text-sm text-grey leading-relaxed">
-          this set's length isn't known yet — play it for a moment, then try again.
-        </p>
-      ) : (
-        <div ref={stripsRef} className="flex flex-col">
-          <div className={sectionLabelClass}>full_set:</div>
-          <button
-            type="button"
-            aria-label="Jump to a point in the set"
-            className="block cursor-pointer"
-            onClick={(e) => {
-              // Keyboard activation has no pointer position; the nudges cover it.
-              if (e.detail === 0) return;
-              const rect = e.currentTarget.getBoundingClientRect();
-              moveTo(startFromStripTap((e.clientX - rect.left) / rect.width, setSeconds));
-            }}
-          >
-            <canvas ref={fullRef} className="block" />
-          </button>
-          <div className="flex justify-between text-xs text-grey/60 tabular-nums mt-1">
-            <span>0:00</span>
-            <span>{fmtTimestamp(setSeconds)}</span>
-          </div>
+        {!picking ? (
+          createScreen
+        ) : setSeconds <= 0 ? (
+          <p className="text-sm text-grey leading-relaxed">
+            this set's length isn't known yet — play it for a moment, then try again.
+          </p>
+        ) : (
+          <div ref={stripsRef} className="flex flex-col">
+            <div className={sectionLabelClass}>full_set:</div>
+            <button
+              type="button"
+              aria-label="Jump to a point in the set"
+              className="block cursor-pointer"
+              onClick={(e) => {
+                // Keyboard activation has no pointer position; the nudges cover it.
+                if (e.detail === 0) return;
+                const rect = e.currentTarget.getBoundingClientRect();
+                moveTo(startFromStripTap((e.clientX - rect.left) / rect.width, setSeconds));
+              }}
+            >
+              <canvas ref={fullRef} className="block" />
+            </button>
+            <div className="flex justify-between text-xs text-grey/60 tabular-nums mt-1">
+              <span>0:00</span>
+              <span>{fmtTimestamp(setSeconds)}</span>
+            </div>
 
-          <div className={`${sectionLabelClass} mt-5`}>excerpt:</div>
-          <div
-            role="slider"
-            tabIndex={0}
-            aria-label={`${EXCERPT_SECONDS}-second excerpt start`}
-            aria-valuemin={0}
-            aria-valuemax={Math.max(0, setSeconds - EXCERPT_SECONDS)}
-            aria-valuenow={start}
-            aria-valuetext={windowLabel}
-            className="relative touch-none cursor-grab active:cursor-grabbing select-none"
-            onPointerDown={onPointerDown}
-            onPointerMove={onPointerMove}
-            onPointerUp={onPointerEnd}
-            onPointerCancel={onPointerEnd}
-            onKeyDown={onZoomKey}
-          >
-            <canvas ref={zoomRef} className="block" />
-            {/* The fixed window: the middle third of the strip. */}
-            <div className="pointer-events-none absolute inset-y-0 left-1/3 w-1/3 border-x-2 border-gold/80" />
-            {previewing && (
-              <div
-                className="pointer-events-none absolute inset-y-0 w-px bg-white"
-                style={{ left: `${(1 + (previewProgress ?? 0)) * (100 / 3)}%` }}
-              />
-            )}
-          </div>
-          <div className="text-center text-sm text-gold tabular-nums tracking-widest mt-2">
-            {windowLabel}
-          </div>
+            <div className={`${sectionLabelClass} mt-5`}>excerpt:</div>
+            <div
+              role="slider"
+              tabIndex={0}
+              aria-label={`${EXCERPT_SECONDS}-second excerpt start`}
+              aria-valuemin={0}
+              aria-valuemax={Math.max(0, setSeconds - EXCERPT_SECONDS)}
+              aria-valuenow={start}
+              aria-valuetext={windowLabel}
+              className="relative touch-none cursor-grab active:cursor-grabbing select-none"
+              onPointerDown={onPointerDown}
+              onPointerMove={onPointerMove}
+              onPointerUp={onPointerEnd}
+              onPointerCancel={onPointerEnd}
+              onKeyDown={onZoomKey}
+            >
+              <canvas ref={zoomRef} className="block" />
+              {/* The fixed window: the middle third of the strip. */}
+              <div className="pointer-events-none absolute inset-y-0 left-1/3 w-1/3 border-x-2 border-gold/80" />
+              {previewing && (
+                <div
+                  className="pointer-events-none absolute inset-y-0 w-px bg-white"
+                  style={{ left: `${(1 + (previewProgress ?? 0)) * (100 / 3)}%` }}
+                />
+              )}
+            </div>
+            <div className="text-center text-sm text-gold tabular-nums tracking-widest mt-2">
+              {windowLabel}
+            </div>
 
-          {/* The same gap above and below this row: clear of the waveform it
+            {/* The same gap above and below this row: clear of the waveform it
               moves, and clear of the button that starts the recording, so a
               thumb aiming at one never lands on the other. */}
-          <div className="flex items-center justify-between gap-2 mt-8">
+            <div className="flex items-center justify-between gap-2 mt-8">
+              <Button
+                variant="secondary"
+                aria-label={`Back ${NUDGE_SECONDS} seconds`}
+                onClick={() => moveTo(nudge(start, -NUDGE_SECONDS, setSeconds))}
+              >
+                −{NUDGE_SECONDS}s
+              </Button>
+              <Button
+                variant="secondary"
+                disabled={!windowDecoded}
+                onClick={previewing ? stopPreview : startPreview}
+              >
+                {previewLabel}
+              </Button>
+              <Button
+                variant="secondary"
+                aria-label={`Forward ${NUDGE_SECONDS} seconds`}
+                onClick={() => moveTo(nudge(start, NUDGE_SECONDS, setSeconds))}
+              >
+                +{NUDGE_SECONDS}s
+              </Button>
+            </div>
+
             <Button
-              variant="secondary"
-              aria-label={`Back ${NUDGE_SECONDS} seconds`}
-              onClick={() => moveTo(nudge(start, -NUDGE_SECONDS, setSeconds))}
+              variant="primary"
+              className="mt-8"
+              disabled={!windowDecoded || !assets}
+              onClick={createStory}
             >
-              −{NUDGE_SECONDS}s
+              create_story
             </Button>
-            <Button
-              variant="secondary"
-              disabled={!windowDecoded}
-              onClick={previewing ? stopPreview : startPreview}
-            >
-              {previewLabel}
-            </Button>
-            <Button
-              variant="secondary"
-              aria-label={`Forward ${NUDGE_SECONDS} seconds`}
-              onClick={() => moveTo(nudge(start, NUDGE_SECONDS, setSeconds))}
-            >
-              +{NUDGE_SECONDS}s
-            </Button>
+
+            <p className="text-xs text-grey/60 tracking-widest leading-relaxed mt-5">{status}</p>
+            {devmode && (
+              <p className="text-xs text-grey/40 tracking-widest break-all mt-1">
+                [devmode: {photoStatusLine(assets)}]
+              </p>
+            )}
+            {loadError && !refused && (
+              <Button
+                variant="secondary"
+                className="mt-2 self-start"
+                onClick={() => setRetries((n) => n + 1)}
+              >
+                retry
+              </Button>
+            )}
           </div>
-
-          <Button
-            variant="primary"
-            className="mt-8"
-            disabled={!windowDecoded || !assets}
-            onClick={createStory}
-          >
-            create_story
-          </Button>
-
-          <p className="text-xs text-grey/60 tracking-widest leading-relaxed mt-5">{status}</p>
-          {devmode && (
-            <p className="text-xs text-grey/40 tracking-widest break-all mt-1">
-              [devmode: {photoStatusLine(assets)}]
-            </p>
-          )}
-          {loadError && !refused && (
-            <Button
-              variant="secondary"
-              className="mt-2 self-start"
-              onClick={() => setRetries((n) => n + 1)}
-            >
-              retry
-            </Button>
-          )}
-        </div>
-      )}
+        )}
+      </div>
     </Modal>
   );
 }
