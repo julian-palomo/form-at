@@ -1,5 +1,6 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { SendPushForm } from "~/components/SendPushForm";
+import { DeviceReach } from "~/components/push/DeviceReach";
 import { PushResults } from "~/components/push/PushResults";
 import { fetchPushPage } from "~/data/push-opens";
 
@@ -28,10 +29,7 @@ function PushPage() {
             </span>
           )}
         </div>
-        <p className="text-sm text-grey">
-          A push reaches <span className="font-mono text-white">{data.subscriberCount}</span>{" "}
-          {data.subscriberCount === 1 ? "device" : "devices"} today.
-        </p>
+        <DeviceReach count={data.subscriberCount} />
         <PushResults results={data.results} />
       </div>
       <SendPushForm
