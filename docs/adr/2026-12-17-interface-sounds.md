@@ -61,7 +61,10 @@ that sounded only for bracket labels):
   - disabled controls.
 
 The tick's and the key's pitch wander by about ±3% on each play, as Material
-and Apple advise for sounds heard often. In code: the key is the default for
+and Apple advise for sounds heard often
+(https://m2.material.io/design/sound/applying-sound-to-ui.html,
+https://m2.material.io/design/sound/sound-choreography.html,
+https://developer.apple.com/videos/play/wwdc2023-10271). In code: the key is the default for
 any `a`, `button` or `[role=button]`; music controls opt out with
 `data-ui-sound="off"`; links that leave or download are detected; navigation
 opts in to the tick with `data-sound="tick"`.

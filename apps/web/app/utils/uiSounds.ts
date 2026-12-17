@@ -20,7 +20,7 @@ const CHIME_STEP_S = 0.055;
 const CHIME_BEEP_S = 0.035;
 /** How far the tick's and the key's pitch wander, each way, on every play:
  *  a sound heard often stays alive when no two plays are quite the same
- *  (Material's sound guidance; Apple, WWDC 2023 session 10271). */
+ *  (Material's and Apple's guidance, linked in the interface sounds ADR). */
 const PITCH_VARIATION = 0.03;
 
 let context: AudioContext | null = null;
