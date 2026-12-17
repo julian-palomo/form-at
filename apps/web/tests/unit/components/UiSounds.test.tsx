@@ -89,6 +89,8 @@ beforeEach(() => {
   played.length = 0;
   prepared.n = 0;
   useStore.setState({ isPlaying: false, offlineSets: {} });
+  // On by default (uiSoundsFlag): no device here has opted out.
+  localStorage.removeItem("form-at-sounds");
 });
 afterEach(() => vi.restoreAllMocks());
 
@@ -184,6 +186,19 @@ describe("UiSounds: silent", () => {
     act(() => screen.getByRole("button", { name: /share_set/ }).click());
     await settle();
     expect(played).toEqual([]);
+  });
+});
+
+describe("UiSounds behind its flag", () => {
+  it("plays nothing, and makes no audio context, on a device that opted out", async () => {
+    localStorage.setItem("form-at-sounds", "off");
+    render(<Page />);
+    await pressEach([/share_set/]);
+    await pressEach(["sets"], "link");
+    act(() => requestUiSound("tick"));
+    await settle();
+    expect(played).toEqual([]);
+    expect(prepared.n).toBe(0);
   });
 });
 

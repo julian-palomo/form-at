@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useStore } from "~/store";
 import { mayPlay } from "~/utils/soundGate";
 import { type UiSound, hasSoundContext, playSound, prepareSounds } from "~/utils/uiSounds";
+import { applyUiSoundsFlagFromUrl, uiSoundsOn } from "~/utils/uiSoundsFlag";
 
 const CONTROL = "a, button, [role='button']";
 const SILENCED = '[data-ui-sound="off"]';
@@ -50,13 +51,17 @@ export function requestUiSound(sound: UiSound): void {
 }
 
 /**
- * The interface sounds (utils/uiSounds.ts), on by default with no toggle.
- * Mounted once in __root.tsx. Every sound asks the gate (utils/soundGate.ts)
+ * The interface sounds (utils/uiSounds.ts), on by default behind the kill
+ * switch in utils/uiSoundsFlag.ts. A device that opted out with
+ * `?sounds=off`, or every device when the switch is off, hears nothing and
+ * never makes an audio context. No visible toggle. Mounted once in
+ * __root.tsx. Every sound asks the gate (utils/soundGate.ts)
  * first: none while a set plays, before the first tap or key, or within
  * 120ms of the last.
  */
 export function UiSounds() {
   useEffect(() => {
+    applyUiSoundsFlagFromUrl();
     let interacted = false;
     let lastAt = Number.NEGATIVE_INFINITY;
 
@@ -75,6 +80,7 @@ export function UiSounds() {
     // state after the control's own handler (a press that starts a set
     // plays no sound).
     const ask = (sound: UiSound) => {
+      if (!uiSoundsOn()) return;
       prepareSounds();
       window.setTimeout(() => tryPlay(sound), 0);
     };
@@ -94,7 +100,7 @@ export function UiSounds() {
     // as saved was never `downloading` in this page's life, so it's silent.
     const unsubscribe = useStore.subscribe((state, prev) => {
       if (state.offlineSets === prev.offlineSets) return;
-      if (document.visibilityState !== "visible" || !hasSoundContext()) return;
+      if (!uiSoundsOn() || document.visibilityState !== "visible" || !hasSoundContext()) return;
       const finished = Object.entries(state.offlineSets).some(
         ([id, now]) => now.status === "saved" && prev.offlineSets[id]?.status === "downloading",
       );
