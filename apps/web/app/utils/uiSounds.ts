@@ -51,9 +51,21 @@ export function hasSoundContext(): boolean {
 export function playSound(sound: UiSound): void {
   if (!context || !output || !noise) return;
   const at = context.currentTime;
-  if (sound === "tick") tick(context, output, noise, at);
-  else if (sound === "key") key(context, output, noise, at);
-  else chime(context, output, at);
+  switch (sound) {
+    case "tick":
+      tick(context, output, noise, at);
+      return;
+    case "key":
+      key(context, output, noise, at);
+      return;
+    case "chime":
+      chime(context, output, at);
+      return;
+    default: {
+      const unhandled: never = sound;
+      throw new Error(String(unhandled));
+    }
+  }
 }
 
 // A short burst: `peak` at once, decaying to silence over `length` seconds.
