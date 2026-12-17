@@ -59,10 +59,16 @@ const stateOf = (bar: Bar) => {
   return bar.daysRead < bar.daysTotal ? "incomplete" : "read";
 };
 
-// Nights and launches are named on the chart; a push or a new set gets its
-// line only, and its name in the line under the chart, or 56 days of them
-// would write over each other.
-const LABELLED_KINDS: readonly Milestone["kind"][] = ["event", "launch"];
+// Nights, their on-sale days and launches are named on the chart; a push or
+// a new set gets its line only, and its name in the line under the chart, or
+// 56 days of them would write over each other.
+const LABELLED_KINDS: readonly Milestone["kind"][] = ["event", "sale", "launch"];
+
+// An on-sale day's own label names its night and is too long to sit beside
+// that night's label a few bars on: the chart says "on sale" and the line
+// under the chart says whose.
+const chartLabel = (milestone: Milestone) =>
+  milestone.kind === "sale" ? "on sale" : milestone.label;
 
 const STRIPES_GOLD =
   "bg-[repeating-linear-gradient(45deg,var(--color-gold)_0_3px,transparent_3px_6px)]";
@@ -105,6 +111,8 @@ export function PeriodBars({
     totalDays: PERIOD_DAYS,
   });
 
+  const hasChartLabel = markers.some((marker) => LABELLED_KINDS.includes(marker.milestone.kind));
+
   const describeBar = (bar: Bar) => {
     if (bar.value === null) return `${bar.name}: not read`;
     const base = `${bar.name}: ${describe(bar.value)}`;
@@ -122,7 +130,12 @@ export function PeriodBars({
 
   return (
     // biome-ignore lint/a11y/useSemanticElements: a fieldset is for form controls; this groups a chart's bars
-    <div role="group" aria-label={label} className="mt-2">
+    <div
+      role="group"
+      aria-label={label}
+      // A label sits above the chart's top line: with one, the chart leaves it a row.
+      className={hasChartLabel ? "mt-6" : "mt-2"}
+    >
       <div className="relative ml-8 h-40">
         {[1, 0.5, 0].map((share) => (
           <div
@@ -190,7 +203,7 @@ export function PeriodBars({
                   marker.bucket >= bars.length / 2 ? "right-1" : "left-1",
                 )}
               >
-                {marker.milestone.label}
+                {chartLabel(marker.milestone)}
               </span>
             )}
           </div>

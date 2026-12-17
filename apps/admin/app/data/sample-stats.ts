@@ -287,11 +287,13 @@ export const SAMPLE_ADMIN_DASHBOARD_STATS: AdminDashboardStats = {
       },
     ],
   },
-  // One of each kind; the 5 Dec event lies past today, outside every chart.
+  // One of each kind. The dates are fixed, so which of them fall inside a
+  // chart depends on the day the page is opened.
   milestones: [
     { date: "2026-09-12", kind: "upload", label: "set added: Unreal @ Form:at 003" },
     { date: "2026-09-19", kind: "push", label: "push: Form:at 003 sets are up" },
     { date: "2026-10-02", kind: "launch", label: "instagram story launched on android" },
+    { date: "2026-11-10", kind: "sale", label: "tickets on sale: form:at 004" },
     { date: "2026-12-05", kind: "event", label: "form:at 004" },
   ],
   calendarAdds: {
