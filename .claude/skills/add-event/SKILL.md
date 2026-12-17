@@ -18,6 +18,7 @@ neighbouring entries:
 | `title` | `Form:at 00N` |
 | `shortName` | `00N`; initials and the year for a night with a name, e.g. `SS26`. Shown under the flyer in the sets page's filter |
 | `date` | ISO |
+| `onSaleDay` | optional, ISO: the day its tickets go on sale on the site, before `date`. Ask the owner; leave it out for a night sold elsewhere or at the door only. The admin's charts mark it |
 | `venue` | the full venue text |
 | `city` | short and display-safe, e.g. "Glasgow" |
 | `lineupIds` | DJ ids, headline first; `[]` until announced |

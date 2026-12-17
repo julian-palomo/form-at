@@ -168,6 +168,11 @@ _Avoid_: purchase, transaction, booking.
 sell in order; the **active tier** is the first with a free seat.\
 _Avoid_: price level, phase, wave.
 
+**On-sale day**: The day a night's tickets went on sale on the site
+(`onSaleDay` on the night). The owner gives it; it is never worked out from
+the first order. The admin's charts mark it with a line, "on sale".\
+_Avoid_: launch date, release, presale start, drop.
+
 **Seat**: One place under a tier's cap. A seat is **held** by an order that is
 paid, or pending and not yet expired; the hold lapses with the order.\
 _Avoid_: slot, spot, reservation.
