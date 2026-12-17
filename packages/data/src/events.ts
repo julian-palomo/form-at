@@ -22,6 +22,10 @@ export type Event = {
   // door only, has none. Always before `date`.
   onSaleDay?: string;
   venue: string;
+  // How many people the venue holds, online tickets and door sales together.
+  // The admin door shows the room left against it; with none it shows the
+  // counts alone.
+  capacity?: number;
   // Short, display-safe location — "Glasgow", "Edinburgh". Separate from
   // `venue` (a full free-text address/description, e.g. "Seafield road beach
   // spot, Edinburgh") because compact contexts (a set card, a share text)
@@ -56,6 +60,7 @@ export const events: Event[] = [
     date: "2026-12-05",
     onSaleDay: "2026-11-10",
     venue: "Stereo, City Centre, Glasgow",
+    capacity: 300,
     city: "Glasgow",
     lineupIds: ["dzeko", "julz-lever", "hubey"],
     audio: "techno / electro / dub",

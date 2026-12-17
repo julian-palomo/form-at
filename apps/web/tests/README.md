@@ -54,7 +54,7 @@ tests/
 ├── fixtures/          # binary test inputs (mediarecorder-fragmented.mp4: a real Chrome recording, cut after 2 fragments)
 ├── e2e/
 │   ├── home.spec.ts        # Manifesto, CTA, social links
-│   ├── sets.spec.ts        # List under night headings, info → detail flow; at 375px the pinned search and filters, the tab swipe, a drag on the DJ row
+│   ├── sets.spec.ts        # List under night headings, info → detail flow; at 375px the pinned search and filters, a panel opened while they are pinned, the tab swipe, a drag on the DJ row
 │   ├── events.spec.ts      # List + lineup links
 │   ├── djs.spec.ts         # Residents/guests sections
 │   ├── player.spec.ts      # Audio + controls (mocks R2 with silent MP3)

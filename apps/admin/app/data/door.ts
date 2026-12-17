@@ -1,28 +1,33 @@
-// The door list: every paid order of the event on sale, read with the shared
+// The door list: every paid order of the door night (utils/doorNight.ts,
+// picked from the calendar at request time), read with the shared
 // `listPaidOrders` query. Unlike the dashboard's aggregates this is every
 // buyer's name and email, so the loader verifies the Access identity itself
 // instead of relying on Access gating the page load. A door-only person (see
 // utils/accessRole.ts) gets the same rows with every email removed, and finds
 // a buyer by their whole email through `searchDoorEmails`, which answers with row keys.
+import { getEvent } from "@form-at/data/events";
 import { type PaidOrder, listPaidOrders } from "@form-at/data/tickets";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { type AccessEnv, identifyAccessRequest } from "~/utils/accessIdentity";
 import { type AccessRole, type RoleEnv, roleFor } from "~/utils/accessRole";
+import { pickDoorNight } from "~/utils/doorNight";
 import { MIN_EMAIL_QUERY, doorRowKey } from "~/utils/doorRows";
 import { type DoorSummary, readDoorSummary } from "./door-sales";
 
-export const DOOR_EVENT_ID = "format-004";
-
-/** How many people the venue holds: online buyers plus door sales can't pass it. */
-const VENUE_CAPACITY = 300;
+/** The night the door page works on, as the page names it. */
+export type DoorNight = { id: string; title: string; date: string };
 
 export type DoorPageData = {
+  /** null when the calendar has no night at all; the page then has nothing to run. */
+  night: DoorNight | null;
   /** null when the list couldn't be read; the page never shows it as empty. */
   orders: PaidOrder[] | null;
-  /** The door sales numbers; null when they couldn't be read. */
-  door: DoorSummary | null;
-  capacity: number;
+  /** The door sales numbers; `no_price` while no door price is set for the
+   *  night (an admin's first price creates it); null when they couldn't be read. */
+  door: DoorSummary | "no_price" | null;
+  /** How many people the night's venue holds; null when its event gives none. */
+  capacity: number | null;
   /** Decides what the page offers: a door-only person gets no emails, no CSV
    *  and no price change. `admin` only outside Cloudflare, with sample data;
    *  `door` when the identity can't be read. */
@@ -104,6 +109,14 @@ const SAMPLE_DOOR_ORDERS: PaidOrder[] = [
   },
 ];
 
+const SAMPLE_EVENT = getEvent("format-004");
+const SAMPLE_NIGHT: DoorNight = {
+  id: "format-004",
+  title: SAMPLE_EVENT?.title ?? "Form:at 004",
+  date: SAMPLE_EVENT?.date ?? "2026-12-05",
+};
+const SAMPLE_CAPACITY = 300;
+
 const SAMPLE_DOOR_SUMMARY: DoorSummary = {
   pricePence: 1200,
   cash: 7,
@@ -132,6 +145,7 @@ export function withoutEmails(orders: PaidOrder[]): PaidOrder[] {
 export async function readDoorOrders(
   request: Request,
   env: DoorEnv | undefined,
+  nightId: string,
 ): Promise<DoorOrdersRead> {
   const identity = await identifyAccessRequest(request, env);
   if (!identity) return { ok: false, reason: "unauthorized" };
@@ -139,7 +153,7 @@ export async function readDoorOrders(
   const db = env?.DB;
   if (!db) return { ok: false, reason: "unavailable" };
   try {
-    const orders = await listPaidOrders(db, DOOR_EVENT_ID);
+    const orders = await listPaidOrders(db, nightId);
     return { ok: true, role, orders: role === "admin" ? orders : withoutEmails(orders) };
   } catch {
     return { ok: false, reason: "unavailable" };
@@ -179,13 +193,14 @@ export function matchDoorEmails(orders: PaidOrder[], query: string): string[] {
 export async function readDoorEmailMatches(
   request: Request,
   env: DoorEnv | undefined,
+  nightId: string,
   query: string,
 ): Promise<string[] | null> {
   const identity = await identifyAccessRequest(request, env);
   const db = env?.DB;
   if (!identity || !db) return null;
   try {
-    return matchDoorEmails(await listPaidOrders(db, DOOR_EVENT_ID), query);
+    return matchDoorEmails(await listPaidOrders(db, nightId), query);
   } catch {
     return null;
   }
@@ -197,39 +212,43 @@ export const fetchDoorPageData = createServerFn({ method: "GET" }).handler(
       | { env: DoorEnv; hasCloudflareEnv: boolean }
       | undefined;
     if (!cf?.hasCloudflareEnv) {
+      // Fixed to Form:at 004 and its 300, never picked from the calendar, so
+      // the sample door reads the same whichever nights are announced.
       return {
+        night: SAMPLE_NIGHT,
         orders: SAMPLE_DOOR_ORDERS,
         door: SAMPLE_DOOR_SUMMARY,
-        capacity: VENUE_CAPACITY,
+        capacity: SAMPLE_CAPACITY,
         role: "admin",
         isSampleData: true,
       };
     }
-    const read = await readDoorOrders(getRequest(), cf.env);
-    const db = cf.env.DB;
-    if (!read.ok || !db) {
-      // Couldn't tell who is asking: offer the least.
+    const event = pickDoorNight(new Date());
+    if (!event) {
       return {
+        night: null,
         orders: null,
         door: null,
-        capacity: VENUE_CAPACITY,
+        capacity: null,
         role: "door",
         isSampleData: false,
       };
     }
-    let door: DoorSummary | null;
+    const night: DoorNight = { id: event.id, title: event.title, date: event.date };
+    const capacity = event.capacity ?? null;
+    const read = await readDoorOrders(getRequest(), cf.env, night.id);
+    const db = cf.env.DB;
+    if (!read.ok || !db) {
+      // Couldn't tell who is asking: offer the least.
+      return { night, orders: null, door: null, capacity, role: "door", isSampleData: false };
+    }
+    let door: DoorSummary | "no_price" | null;
     try {
-      door = await readDoorSummary(db, DOOR_EVENT_ID);
+      door = (await readDoorSummary(db, night.id)) ?? "no_price";
     } catch {
       door = null;
     }
-    return {
-      orders: read.orders,
-      door,
-      capacity: VENUE_CAPACITY,
-      role: read.role,
-      isSampleData: false,
-    };
+    return { night, orders: read.orders, door, capacity, role: read.role, isSampleData: false };
   },
 );
 
@@ -244,5 +263,7 @@ export const searchDoorEmails = createServerFn({ method: "POST" })
       | { env: DoorEnv; hasCloudflareEnv: boolean }
       | undefined;
     if (!cf?.hasCloudflareEnv) return matchDoorEmails(SAMPLE_DOOR_ORDERS, data);
-    return (await readDoorEmailMatches(getRequest(), cf.env, data)) ?? [];
+    const night = pickDoorNight(new Date());
+    if (!night) return [];
+    return (await readDoorEmailMatches(getRequest(), cf.env, night.id, data)) ?? [];
   });

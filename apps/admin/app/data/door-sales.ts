@@ -93,18 +93,23 @@ export async function undoLastDoorSale(
 }
 
 /**
- * Sets the door price for sales from now on. Earlier sales keep the price they
- * were made at. Returns false when the event has no door price set up.
+ * Sets the door price for sales from now on, creating the night's row the
+ * first time, so a new night's door starts from the admin with no D1 command.
+ * Earlier sales keep the price they were made at.
  */
 export async function setDoorPrice(
   db: D1Database,
   input: { eventId: string; pricePence: number; by: string; now: number },
-): Promise<boolean> {
-  const result = await db
+): Promise<void> {
+  await db
     .prepare(
-      "UPDATE door_settings SET price_pence = ?, updated_at = ?, updated_by = ? WHERE event_id = ?",
+      `INSERT INTO door_settings (event_id, price_pence, updated_at, updated_by)
+       VALUES (?, ?, ?, ?)
+       ON CONFLICT (event_id) DO UPDATE SET
+         price_pence = excluded.price_pence,
+         updated_at = excluded.updated_at,
+         updated_by = excluded.updated_by`,
     )
-    .bind(input.pricePence, input.now, input.by, input.eventId)
+    .bind(input.eventId, input.pricePence, input.now, input.by)
     .run();
-  return result.meta.changes === 1;
 }

@@ -95,3 +95,13 @@ describe("onSaleDay", () => {
     }
   });
 });
+
+describe("capacity", () => {
+  it("is a whole number of people wherever it is set, and 004 holds 300", () => {
+    for (const event of events.filter((e) => e.capacity !== undefined)) {
+      expect(Number.isInteger(event.capacity)).toBe(true);
+      expect(event.capacity ?? 0).toBeGreaterThan(0);
+    }
+    expect(events.find((e) => e.id === "format-004")?.capacity).toBe(300);
+  });
+});

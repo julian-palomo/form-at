@@ -266,7 +266,7 @@ describe("getTicket and listOrderTickets", () => {
       name: "Buyer o1",
       checkedInAt: null,
     });
-    await checkIn(db, { ticketId: first, by: "door@example.com", now: NOW + 5000 });
+    await checkIn(db, { ticketId: first, eventId: EVENT, by: "door@example.com", now: NOW + 5000 });
     expect((await getTicket(db, first))?.checkedInAt).toBe(NOW + 5000);
     expect((await listOrderTickets(db, "o1")).map((t) => t.seq)).toEqual([0, 1, 2]);
     expect(await listOrderTickets(db, "none")).toEqual([]);
@@ -515,14 +515,18 @@ describe("checkIn", () => {
     addTier("a", 1, 1);
     const ticketId = await buy("a", "o1");
 
-    expect(await checkIn(db, { ticketId, by: "door@example.com", now: NOW + 10 })).toEqual({
+    expect(
+      await checkIn(db, { ticketId, eventId: EVENT, by: "door@example.com", now: NOW + 10 }),
+    ).toEqual({
       status: "checked_in",
       checkedInAt: NOW + 10,
       name: "Buyer o1",
       seq: 0,
       quantity: 1,
     });
-    expect(await checkIn(db, { ticketId, by: "other@example.com", now: NOW + 20 })).toEqual({
+    expect(
+      await checkIn(db, { ticketId, eventId: EVENT, by: "other@example.com", now: NOW + 20 }),
+    ).toEqual({
       status: "already_used",
       checkedInAt: NOW + 10,
       checkedInBy: "door@example.com",
@@ -537,21 +541,40 @@ describe("checkIn", () => {
     const ids = await buyMany("a", "o1", 3);
 
     expect(
-      await checkIn(db, { ticketId: ids[1] as string, by: "door@example.com", now: NOW }),
+      await checkIn(db, {
+        ticketId: ids[1] as string,
+        eventId: EVENT,
+        by: "door@example.com",
+        now: NOW,
+      }),
     ).toMatchObject({ status: "checked_in", name: "Buyer o1", seq: 1, quantity: 3 });
   });
 
   it("rejects an unknown ticket", async () => {
-    expect(await checkIn(db, { ticketId: "nope", by: "door@example.com", now: NOW })).toEqual({
+    expect(
+      await checkIn(db, { ticketId: "nope", eventId: EVENT, by: "door@example.com", now: NOW }),
+    ).toEqual({
       status: "not_valid",
     });
+  });
+
+  it("leaves a ticket of another night unchecked and names its night", async () => {
+    addTier("a", 1, 1);
+    const ticketId = await buy("a", "o1");
+
+    expect(
+      await checkIn(db, { ticketId, eventId: "another-night", by: "door@example.com", now: NOW }),
+    ).toEqual({ status: "other_night", eventId: EVENT, name: "Buyer o1", seq: 0, quantity: 1 });
+    expect((await getTicket(db, ticketId))?.checkedInAt).toBeNull();
   });
 
   it("rejects the ticket of a refunded order", async () => {
     addTier("a", 1, 1);
     const ticketId = await buy("a", "o1");
     db.raw.prepare("UPDATE ticket_orders SET status = 'refunded' WHERE id = 'o1'").run();
-    expect(await checkIn(db, { ticketId, by: "door@example.com", now: NOW })).toEqual({
+    expect(
+      await checkIn(db, { ticketId, eventId: EVENT, by: "door@example.com", now: NOW }),
+    ).toEqual({
       status: "not_valid",
     });
   });
@@ -562,7 +585,7 @@ describe("listPaidOrders", () => {
     addTier("a", 3, 1, 800);
     const ticketId = await buy("a", "o1");
     await reserve("a", "pending");
-    await checkIn(db, { ticketId, by: "door@example.com", now: NOW + 50 });
+    await checkIn(db, { ticketId, eventId: EVENT, by: "door@example.com", now: NOW + 50 });
 
     expect(await listPaidOrders(db, EVENT)).toEqual([
       {
@@ -586,7 +609,12 @@ describe("listPaidOrders with several tickets", () => {
   it("lists one row per ticket, in seat order, each checked in on its own", async () => {
     addTier("a", 10, 1, 800);
     const ids = await buyMany("a", "o1", 3);
-    await checkIn(db, { ticketId: ids[1] as string, by: "door@example.com", now: NOW + 50 });
+    await checkIn(db, {
+      ticketId: ids[1] as string,
+      eventId: EVENT,
+      by: "door@example.com",
+      now: NOW + 50,
+    });
 
     const rows = await listPaidOrders(db, EVENT);
     expect(
@@ -609,8 +637,18 @@ describe("listOrders", () => {
   it("lists every order once whatever its status, newest first, with tickets in", async () => {
     addTier("a", 10, 1, 800);
     const ids = await buyMany("a", "o1", 3);
-    await checkIn(db, { ticketId: ids[0] as string, by: "door@example.com", now: NOW + 50 });
-    await checkIn(db, { ticketId: ids[2] as string, by: "door@example.com", now: NOW + 60 });
+    await checkIn(db, {
+      ticketId: ids[0] as string,
+      eventId: EVENT,
+      by: "door@example.com",
+      now: NOW + 50,
+    });
+    await checkIn(db, {
+      ticketId: ids[2] as string,
+      eventId: EVENT,
+      by: "door@example.com",
+      now: NOW + 60,
+    });
     await reserve("a", "o2", NOW + 10, "ip-o2", 2);
     await reserve("a", "o3", NOW + 20);
     await attachStripeSession(db, "o3", "cs_o3");

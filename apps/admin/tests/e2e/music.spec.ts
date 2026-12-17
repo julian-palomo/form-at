@@ -4,7 +4,7 @@ import { gotoAndHydrate } from "./_helpers";
 // The e2e server has no D1 binding and no Cloudflare env, so the loader
 // returns the sample Music data: these check the page as a whole with it.
 test.describe("admin music", () => {
-  test("answers the five questions with sample data, above the upload form", async ({ page }) => {
+  test("answers the six questions with sample data, above the upload form", async ({ page }) => {
     await gotoAndHydrate(page, "/sets");
     await expect(page.getByRole("heading", { level: 1, name: "Music" })).toBeVisible();
     await expect(page.getByText("sample data")).toBeVisible();
@@ -12,6 +12,7 @@ test.describe("admin music", () => {
       "How much is listened?",
       "Which set is liked most?",
       "Where is it listened from?",
+      "Where do people share and save from?",
       "When do people listen?",
       "At which minute do people leave a set?",
     ]) {

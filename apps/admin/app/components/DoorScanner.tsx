@@ -17,6 +17,7 @@ export interface DoorScannerProps {
 type ScanResult =
   | { kind: "in"; body: CheckInResponseBody }
   | { kind: "used"; body: Extract<CheckInResponseBody, { status: "already_used" }> }
+  | { kind: "other_night"; body: Extract<CheckInResponseBody, { status: "other_night" }> }
   | { kind: "not_valid" }
   | { kind: "error"; message: string };
 
@@ -83,12 +84,32 @@ export default function DoorScanner({ onCheckIn }: DoorScannerProps) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ token: code }),
       });
-      if (response.status === 200 || response.status === 409) {
-        const body = (await response.json()) as CheckInResponseBody;
+      const body =
+        response.status === 200 || response.status === 409
+          ? ((await response.json()) as CheckInResponseBody | { error: string })
+          : null;
+      if (body && "status" in body) {
         // The server verified the signature, so the part before the last
         // dot is a real ticket id.
         onCheckIn(code.slice(0, code.lastIndexOf(".")), body);
-        next = body.status === "checked_in" ? { kind: "in", body } : { kind: "used", body };
+        switch (body.status) {
+          case "checked_in":
+            next = { kind: "in", body };
+            break;
+          case "already_used":
+            next = { kind: "used", body };
+            break;
+          case "other_night":
+            next = { kind: "other_night", body };
+            break;
+          default: {
+            const unhandled: never = body;
+            throw new Error(String(unhandled));
+          }
+        }
+      } else if (body) {
+        // A 409 with no ticket in it: the calendar has no night for the door.
+        next = { kind: "error", message: "no night to run the door for" };
       } else if (response.status === 404 || response.status === 400) {
         // 400 is a QR that isn't shaped like a ticket at all.
         next = { kind: "not_valid" };
@@ -147,6 +168,15 @@ function ScanResultPanel({ result }: { result: ScanResult | null }) {
         {result.body.checkedInBy && (
           <p className="text-sm break-all">by {result.body.checkedInBy}</p>
         )}
+      </>
+    );
+  } else if (result.kind === "other_night") {
+    tone = "bg-red-600 text-white";
+    content = (
+      <>
+        <p className="font-display text-3xl">OTHER NIGHT</p>
+        <p className="text-base break-words">ticket for {result.body.eventTitle}</p>
+        <p className="text-base break-words">{holder(result.body)}</p>
       </>
     );
   } else if (result.kind === "not_valid") {

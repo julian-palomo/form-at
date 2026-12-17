@@ -6,8 +6,10 @@ import type { DoorSaleResponseBody, DoorUndoResponseBody } from "~/routes/api/ti
 import { fmtClock, fmtPounds } from "~/utils/fmt";
 import { BlockButton } from "./BlockButton";
 
-// The door counter: how many are inside against the venue's capacity, the
-// cash and card sold at the door, and the cash that should be in the box.
+// The door counter: how many are inside against the venue's capacity (when
+// the night's event gives one), the cash and card sold at the door, and the
+// cash that should be in the box. A night with no door price yet sells
+// nothing until an admin sets one.
 //
 // Numbers only ever change from a server response. A tap that fails leaves
 // them as they were and says "not saved, tap again", so a dropped request at a
@@ -15,9 +17,11 @@ import { BlockButton } from "./BlockButton";
 // fresh totals, which also brings in the other door phones' sales.
 
 interface DoorSalesProps {
-  /** The door numbers from the page load; null when they couldn't be read. */
-  door: DoorSummary | null;
-  capacity: number;
+  /** The door numbers from the page load; `no_price` while the night has no
+   *  door price; null when they couldn't be read. */
+  door: DoorSummary | "no_price" | null;
+  /** How many people the venue holds; null when the night's event gives none. */
+  capacity: number | null;
   /** Paid online orders; null when the list couldn't be read. */
   onlinePaid: number | null;
   /** Online buyers checked in so far; null when the list couldn't be read. */
@@ -59,15 +63,23 @@ export function DoorSales({
 }: DoorSalesProps) {
   // The newest summary a write returned, kept with the page-load summary it
   // replaced: after a refresh brings a new `door`, the page load wins again.
-  const [fresh, setFresh] = useState<{ base: DoorSummary | null; value: DoorSummary } | null>(null);
+  const [fresh, setFresh] = useState<{
+    base: DoorSummary | "no_price" | null;
+    value: DoorSummary;
+  } | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [priceDraft, setPriceDraft] = useState<string | null>(null);
 
-  const summary = fresh && fresh.base === door ? fresh.value : door;
-  const doorSold = summary ? summary.cash + summary.card : null;
+  const current = fresh && fresh.base === door ? fresh.value : door;
+  const noPrice = current === "no_price";
+  const summary = noPrice ? null : current;
+  const doorSold = noPrice ? 0 : summary ? summary.cash + summary.card : null;
   const inside = doorSold != null && onlineIn != null ? onlineIn + doorSold : null;
-  const roomLeft = doorSold != null && onlinePaid != null ? capacity - onlinePaid - doorSold : null;
+  const roomLeft =
+    capacity != null && doorSold != null && onlinePaid != null
+      ? capacity - onlinePaid - doorSold
+      : null;
   const roomIsLow = roomLeft != null && roomLeft <= LOW_ROOM;
 
   // Sends one write and, when it worked, applies the summary it returned.
@@ -146,30 +158,32 @@ export function DoorSales({
 
   return (
     <section aria-label="door sales" className="space-y-4">
-      <div className="grid grid-cols-2 gap-2 text-center">
+      <div className={cn("grid gap-2 text-center", capacity != null && "grid-cols-2")}>
         <div className="border border-grey/30 py-3">
           <p className="text-xs text-grey tracking-widest">inside</p>
           <p className="font-display text-4xl text-white">
             {inside ?? "—"}
-            <span className="text-lg text-grey"> / {capacity}</span>
+            {capacity != null && <span className="text-lg text-grey"> / {capacity}</span>}
           </p>
         </div>
-        <div className={cn("border py-3", roomIsLow ? "border-red-400" : "border-grey/30")}>
-          <p className={cn("text-xs tracking-widest", roomIsLow ? "text-red-400" : "text-grey")}>
-            room left
-          </p>
-          <p className={cn("font-display text-4xl", roomIsLow ? "text-red-400" : "text-white")}>
-            {roomLeft ?? "—"}
-          </p>
-        </div>
+        {capacity != null && (
+          <div className={cn("border py-3", roomIsLow ? "border-red-400" : "border-grey/30")}>
+            <p className={cn("text-xs tracking-widest", roomIsLow ? "text-red-400" : "text-grey")}>
+              room left
+            </p>
+            <p className={cn("font-display text-4xl", roomIsLow ? "text-red-400" : "text-white")}>
+              {roomLeft ?? "—"}
+            </p>
+          </div>
+        )}
       </div>
 
       <dl className="grid grid-cols-3 gap-2 text-center">
         {(
           [
             ["online in", onlineIn],
-            ["door cash", summary?.cash ?? null],
-            ["door card", summary?.card ?? null],
+            ["door cash", noPrice ? 0 : (summary?.cash ?? null)],
+            ["door card", noPrice ? 0 : (summary?.card ?? null)],
           ] as const
         ).map(([label, value]) => (
           <div key={label} className="border border-grey/30 py-2">
@@ -179,14 +193,22 @@ export function DoorSales({
         ))}
       </dl>
 
+      {noPrice && (
+        <p className="t-body text-gold">
+          {canEditPrice
+            ? "set the door price to start selling at the door"
+            : "ask an admin to set the door price"}
+        </p>
+      )}
+
       <div className="grid grid-cols-[1fr_1fr_auto] gap-2">
-        <BlockButton tone="outline" onClick={() => handleSale("cash")} disabled={busy}>
+        <BlockButton tone="outline" onClick={() => handleSale("cash")} disabled={busy || noPrice}>
           +1 cash
         </BlockButton>
-        <BlockButton tone="outline" onClick={() => handleSale("card")} disabled={busy}>
+        <BlockButton tone="outline" onClick={() => handleSale("card")} disabled={busy || noPrice}>
           +1 card
         </BlockButton>
-        <BlockButton tone="danger" onClick={handleUndo} disabled={busy} className="px-5">
+        <BlockButton tone="danger" onClick={handleUndo} disabled={busy || noPrice} className="px-5">
           −1
         </BlockButton>
       </div>
@@ -203,7 +225,9 @@ export function DoorSales({
       <div className="border-t border-grey/10 pt-3 space-y-2">
         <p className="t-body text-grey">
           expected cash in the box:{" "}
-          <span className="text-white">{summary ? fmtPounds(summary.expectedCashPence) : "—"}</span>
+          <span className="text-white">
+            {noPrice ? fmtPounds(0) : summary ? fmtPounds(summary.expectedCashPence) : "—"}
+          </span>
         </p>
         {priceDraft == null ? (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -218,7 +242,7 @@ export function DoorSales({
                 disabled={busy}
                 className="min-h-12 text-base"
               >
-                change
+                {noPrice ? "set" : "change"}
               </Button>
             )}
           </div>
