@@ -9,7 +9,8 @@ export const Route = createFileRoute("/door")({
   component: DoorPage,
 });
 
-// The door list for the event on sale. The loader verifies the Access
+// The door list for the door night, which the loader picks from the
+// calendar (utils/doorNight.ts). The loader verifies the Access
 // identity itself (data/door.ts) because the list is every buyer's name and
 // email, and the check-in endpoint verifies it again on every tap. The loader
 // also says who is looking: a door-only person gets the list without emails.
@@ -30,6 +31,7 @@ function DoorPage() {
         )}
       </div>
       <DoorList
+        night={data.night}
         orders={data.orders}
         door={data.door}
         capacity={data.capacity}

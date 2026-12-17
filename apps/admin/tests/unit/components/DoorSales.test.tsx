@@ -94,4 +94,41 @@ describe("DoorSales", () => {
     expect(countUnder("room left")).toBe("9");
     expect(screen.getByText("room left")).toHaveClass("text-red-400");
   });
+
+  it("shows inside with no capacity and no room left for a night with no capacity", () => {
+    render(<DoorSales door={DOOR} capacity={null} onlinePaid={120} onlineIn={40} />);
+    expect(countUnder("inside")).toBe("51");
+    expect(screen.queryByText("room left")).toBeNull();
+  });
+
+  it("asks an admin to set the door price before any sale, and disables +1", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json({ summary: { ...DOOR, cash: 0, card: 0, expectedCashPence: 0 } }),
+      ),
+    );
+    render(<DoorSales door="no_price" capacity={300} onlinePaid={0} onlineIn={0} />);
+
+    expect(screen.getByText("set the door price to start selling at the door")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /\+1 cash/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /\+1 card/ })).toBeDisabled();
+
+    await userEvent.click(screen.getByRole("button", { name: "[ set ]" }));
+    await userEvent.type(screen.getByLabelText("door price £"), "10");
+    await userEvent.click(screen.getByRole("button", { name: "[ save ]" }));
+
+    expect(await screen.findByText("door price now £12.00")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /\+1 cash/ })).toBeEnabled();
+    expect(screen.queryByText("set the door price to start selling at the door")).toBeNull();
+  });
+
+  it("tells a door-only person to ask an admin for the door price", () => {
+    render(
+      <DoorSales door="no_price" capacity={300} onlinePaid={0} onlineIn={0} canEditPrice={false} />,
+    );
+    expect(screen.getByText("ask an admin to set the door price")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "[ set ]" })).toBeNull();
+    expect(screen.getByRole("button", { name: /\+1 cash/ })).toBeDisabled();
+  });
 });

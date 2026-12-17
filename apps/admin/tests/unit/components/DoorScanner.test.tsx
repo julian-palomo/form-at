@@ -94,6 +94,39 @@ describe("DoorScanner", () => {
     expect(navigator.vibrate).toHaveBeenCalledWith([250, 100, 250]);
   });
 
+  it("shows OTHER NIGHT with the ticket's night and holder, and vibrates as refused", async () => {
+    respond(409, {
+      status: "other_night",
+      eventId: "format-003",
+      eventTitle: "Form:at 003",
+      name: "Isla Grant",
+      seq: 0,
+      quantity: 1,
+    });
+    render(<DoorScanner onCheckIn={vi.fn()} />);
+
+    await scanned(TOKEN);
+
+    expect(screen.getByText("OTHER NIGHT")).toBeInTheDocument();
+    expect(screen.getByText("ticket for Form:at 003")).toBeInTheDocument();
+    expect(screen.getByText("Isla Grant")).toBeInTheDocument();
+    expect(navigator.vibrate).toHaveBeenCalledWith([250, 100, 250]);
+  });
+
+  it("says there is no door night from the 409 with no ticket in it", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ error: "no_door_night" }, { status: 409 })),
+    );
+    const onCheckIn = vi.fn();
+    render(<DoorScanner onCheckIn={onCheckIn} />);
+
+    await scanned(TOKEN);
+
+    expect(screen.getByText("no night to run the door for")).toBeInTheDocument();
+    expect(onCheckIn).not.toHaveBeenCalled();
+  });
+
   it.each([404, 400])("shows NOT VALID for a %i", async (status) => {
     const onCheckIn = vi.fn();
     respond(status);

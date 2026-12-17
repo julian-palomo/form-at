@@ -1,3 +1,4 @@
+import { type Event, getEvent } from "@form-at/data/events";
 import { describe, expect, it } from "vitest";
 import {
   readDailyAppOpens,
@@ -259,6 +260,21 @@ describe("readOverview", () => {
       kind: "soFar",
       sinceDay: null,
     });
+  });
+
+  const night004 = getEvent("format-004") as Event;
+  const toCome: Event = { ...night004, id: "format-next", date: "2027-03-01" };
+
+  it("reports the latest ended night while a later one is coming", async () => {
+    const { db, calls } = fakeD1([["checked_in", [{ paid: 5, checked_in: 3 }]]]);
+    const overview = await readOverview(db, NOW, [toCome, night004]);
+    expect(overview.lastNight).toMatchObject({ eventId: "format-004", paid: 5, checkedIn: 3 });
+    expect(calls.find((call) => call.sql.includes("checked_in"))?.params).toEqual(["format-004"]);
+  });
+
+  it("leaves the last night out while no night has ended, which is not a failed read", async () => {
+    const { db } = fakeD1([["checked_in", [{ paid: 5, checked_in: 3 }]]]);
+    expect((await readOverview(db, NOW, [toCome])).lastNight).toBeUndefined();
   });
 
   it("gives the period it read", async () => {

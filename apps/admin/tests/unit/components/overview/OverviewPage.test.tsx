@@ -67,6 +67,16 @@ describe("OverviewPage", () => {
     );
   });
 
+  it("leaves out the last night while no night has ended", () => {
+    render(<OverviewPage overview={{ ...sample(), lastNight: undefined }} />);
+    expect(screen.queryByRole("heading", { name: "How did the last night go?" })).toBeNull();
+  });
+
+  it("asks how the last night went when one has ended", () => {
+    render(<OverviewPage overview={sample()} />);
+    expect(screen.getByRole("heading", { name: "How did the last night go?" })).toBeInTheDocument();
+  });
+
   it("shows a bar's number under the chart when it is focused", async () => {
     const user = userEvent.setup();
     render(<OverviewPage overview={sample()} />);

@@ -1,13 +1,15 @@
+import { events, type Event } from "@form-at/data/events";
 import { createFileRoute } from "@tanstack/react-router";
-import { DOOR_EVENT_ID } from "~/data/door";
 import { type DoorSummary, readDoorSummary, setDoorPrice } from "~/data/door-sales";
 import { type AccessEnv, identifyAccessRequest } from "~/utils/accessIdentity";
 import { type RoleEnv, roleFor } from "~/utils/accessRole";
+import { noDoorNight, pickDoorNight } from "~/utils/doorNight";
 
 // Sets the door price on admin /door. It can change at any time: each sale
 // stores the price it was made at, so expected cash stays right for the sales
 // before the change. Mutates data, so it verifies the Access identity first
-// and records its email as `updated_by`.
+// and records its email as `updated_by`. Works on the door night
+// (utils/doorNight.ts); the first price set for a night creates its row.
 
 type DoorPriceEnv = AccessEnv & RoleEnv & { DB?: D1Database };
 
@@ -28,6 +30,7 @@ export async function handleDoorPrice(
   request: Request,
   env: DoorPriceEnv | undefined,
   now: number,
+  calendar: Event[] = events,
 ): Promise<Response> {
   const identity = await identifyAccessRequest(request, env);
   if (!identity) return new Response(null, { status: 401 });
@@ -45,19 +48,15 @@ export async function handleDoorPrice(
   }
   if (pricePence == null) return new Response(null, { status: 400 });
 
+  const night = pickDoorNight(new Date(now), calendar);
+  if (!night) return noDoorNight();
+
   const db = env?.DB;
   if (!db) return new Response(null, { status: 503 });
 
-  const updated = await setDoorPrice(db, {
-    eventId: DOOR_EVENT_ID,
-    pricePence,
-    by: identity.email,
-    now,
-  });
-  // No door_settings row: the door price was never set up for this event.
-  if (!updated) return new Response(null, { status: 503 });
+  await setDoorPrice(db, { eventId: night.id, pricePence, by: identity.email, now });
 
-  const summary = await readDoorSummary(db, DOOR_EVENT_ID);
+  const summary = await readDoorSummary(db, night.id);
   if (!summary) return new Response(null, { status: 503 });
   const body: DoorPriceResponseBody = { summary };
   return Response.json(body);

@@ -5,10 +5,11 @@
 //
 // A block that can't be read is null, never 0 and never an empty list: the
 // page says "couldn't read it" for that block and renders the rest.
-import { getEvent } from "@form-at/data/events";
+import { events, type Event, getEvent } from "@form-at/data/events";
 import { getSet } from "@form-at/data/sets";
 import { createServerFn } from "@tanstack/react-start";
 import { assertAdminRole } from "~/utils/accessRole";
+import { latestEndedNight } from "~/utils/doorNight";
 import type { Milestone } from "~/utils/milestones";
 import { type Period, fillDays, overviewPeriod } from "~/utils/period";
 import {
@@ -18,7 +19,6 @@ import {
   toSourceList,
 } from "~/utils/visitSources";
 import { DISTINCT_PLAYS, fetchMilestones } from "./admin-stats";
-import { DOOR_EVENT_ID } from "./door";
 import { readDoorSummary } from "./door-sales";
 import { type RumHistory, readRumHistory } from "./rum-history";
 import { sampleOverview } from "./sample-overview";
@@ -73,7 +73,9 @@ export type Overview = {
   setActions: SetActions | null;
   /** The most saved set's name, for the sentence; null when none or unknown. */
   mostSavedSet: string | null;
-  lastNight: (LastNight & { title: string }) | null;
+  /** The latest night that has ended; undefined while none has, null when
+   *  its numbers couldn't be read. */
+  lastNight?: (LastNight & { title: string }) | null;
   milestones: Milestone[];
   isSampleData: boolean;
 };
@@ -325,8 +327,13 @@ export async function orNull<T>(read: () => Promise<T>): Promise<T | null> {
   }
 }
 
-export async function readOverview(db: D1Database, now: Date): Promise<Overview> {
+export async function readOverview(
+  db: D1Database,
+  now: Date,
+  calendar: Event[] = events,
+): Promise<Overview> {
   const period = overviewPeriod(now);
+  const ended = latestEndedNight(now, calendar);
   const [
     appOpens,
     listening,
@@ -347,7 +354,7 @@ export async function readOverview(db: D1Database, now: Date): Promise<Overview>
     orNull(() => readTopSets(db, period)),
     orNull(() => readHomeTaps(db, period)),
     orNull(() => readSetActions(db, period)),
-    orNull(() => readLastNight(db, DOOR_EVENT_ID)),
+    ended ? orNull(() => readLastNight(db, ended.id)) : undefined,
     orNull(() => fetchMilestones(db, MILESTONE_WINDOW_DAYS)),
   ]);
   // The catalogue here is the build's copy, so a set uploaded since is not in
