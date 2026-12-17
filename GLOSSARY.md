@@ -170,7 +170,8 @@ _Avoid_: price level, phase, wave.
 
 **On-sale day**: The day a night's tickets went on sale on the site
 (`onSaleDay` on the night). The owner gives it; it is never worked out from
-the first order. The admin's charts mark it with a line, "on sale".\
+the first order. The admin's trend charts mark it with a dashed line; the period bar charts
+write "on sale" beside it, and the legend names the night.\
 _Avoid_: launch date, release, presale start, drop.
 
 **Seat**: One place under a tier's cap. A seat is **held** by an order that is
