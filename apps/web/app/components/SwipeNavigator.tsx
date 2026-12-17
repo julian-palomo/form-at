@@ -2,6 +2,7 @@ import { motion } from "@form-at/ui/tokens";
 import { Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useDrag } from "@use-gesture/react";
 import { useEffect, useRef, useState } from "react";
+import { requestUiSound } from "~/components/UiSounds";
 import { useNavReady } from "~/hooks/useNavReady";
 import { useStore } from "~/store";
 import { ABOVE_CHROME_BOTTOM, ABOVE_NAV_BOTTOM } from "~/styles/layout";
@@ -127,6 +128,9 @@ export function SwipeNavigator() {
         if (route) {
           // The new page keeps the swipe's slide and fade: no leave, no rise.
           markSwipe();
+          // A completed swipe changes section: the nav tab's tick, asked for
+          // here because a swipe is no click.
+          requestUiSound("tick");
           navigate({ to: route });
         }
         setOffset(goingLeft ? window.innerWidth : -window.innerWidth);

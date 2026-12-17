@@ -55,6 +55,8 @@ export function NavLinks({
             preload="intent"
             aria-label={text === label ? undefined : label}
             data-active={isActive || undefined}
+            // UiSounds plays the nav tab's tick for a click inside this.
+            data-sound="tick"
             className={cn(
               itemClassName,
               isActive && activeClassName,

@@ -41,6 +41,31 @@ const staysLazy = (text: string, specifier: string) => {
   return text.includes(`import("${specifier}")`) && !importsStatically(text, module);
 };
 
+/**
+ * Reaches for the player's media element or its output: the interface sounds
+ * play on an AudioContext of their own, never through the player.
+ */
+const touchesMediaElement = (text: string) =>
+  /HTMLMediaElement|HTMLAudioElement|createMediaElementSource|audioEl\b|registerAudioElement|querySelector\(\s*["']audio/.test(
+    codeLines(text),
+  );
+
+describe("the interface sounds", () => {
+  const files = ["utils/uiSounds.ts", "utils/soundGate.ts", "components/UiSounds.tsx"];
+
+  it.each(files)("%s never touches the player's <audio> element", (file) => {
+    expect(touchesMediaElement(source(file))).toBe(false);
+  });
+
+  it("the check fails when a sound is routed through a media element", () => {
+    const broken = source("utils/uiSounds.ts").replace(
+      "output.connect(context.destination);",
+      'output.connect(context.destination);\ncontext.createMediaElementSource(document.querySelector("audio"));',
+    );
+    expect(touchesMediaElement(broken)).toBe(true);
+  });
+});
+
 describe("app/sw.ts", () => {
   const sw = source("sw.ts");
 

@@ -24,6 +24,8 @@ export function NotFoundPage() {
         <Body className="max-w-sm">transmission not found — this frequency doesn't exist</Body>
         <Link
           to="/"
+          // UiSounds: the way home changes section, so it ticks.
+          data-sound="tick"
           className="text-sm text-grey hover:text-white transition-colors tracking-widest whitespace-nowrap"
         >
           <BracketLabel>‹ return_to_base</BracketLabel>

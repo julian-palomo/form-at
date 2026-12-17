@@ -245,6 +245,8 @@ export function MobileMiniPlayer({
                 togglePlay();
               }}
               disabled={loading || hasError}
+              // No interface sound: the music answers.
+              data-ui-sound="off"
               aria-label={isPlaying ? "Pause" : "Play"}
               className="shrink-0 inline-flex items-center justify-center w-8 h-8 text-xl text-gold disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
               suppressHydrationWarning

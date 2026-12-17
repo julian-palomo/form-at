@@ -93,10 +93,13 @@ export function AddToCalendarButton({ event }: { event: Event }) {
               prompt to open it. iOS Safari, by contrast, turns the same
               download into the native "Add to Calendar" sheet, so the
               option stays for everyone except Android. */}
+          {/* No interface sound: a download takes the visitor away. */}
           {!isAndroid() && (
-            <Button variant="secondary" onClick={downloadIcs} className="text-left py-1">
-              apple / .ics
-            </Button>
+            <div className="contents" data-ui-sound="off">
+              <Button variant="secondary" onClick={downloadIcs} className="text-left py-1">
+                apple / .ics
+              </Button>
+            </div>
           )}
         </div>
       </Modal>
