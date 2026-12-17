@@ -9,6 +9,7 @@ export * from "./BracketLabel/BracketLabel";
 export * from "./Button/Button";
 export * from "./Card/Card";
 export * from "./cn";
+export * from "./Fold/Fold";
 export * from "./icons";
 export * from "./Modal/Modal";
 export * from "./reducedMotion";

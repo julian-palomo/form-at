@@ -1,6 +1,6 @@
 import type { DJ } from "@form-at/data/djs";
 import type { Event } from "@form-at/data/events";
-import { Button, Label, cn, usePress } from "@form-at/ui";
+import { Button, Fold, Label, cn, usePress } from "@form-at/ui";
 import { motion } from "@form-at/ui/tokens";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Image } from "~/components/Image";
@@ -231,25 +231,6 @@ function PanelToggle({
         {open ? "▴" : "▾"}
       </span>
     </button>
-  );
-}
-
-// Folds its content open and shut by animating the grid row from 0fr to 1fr,
-// which needs no measured height. Shut, the content is out of the tab order
-// and the accessibility tree.
-function Fold({ open, children }: { open: boolean; children: ReactNode }) {
-  return (
-    <div
-      className={cn(
-        "grid transition-[grid-template-rows] ease-out",
-        open ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
-      )}
-      style={{ transitionDuration: `${motion.panelFoldMs}ms` }}
-    >
-      <div className="overflow-hidden min-h-0" aria-hidden={!open} inert={!open}>
-        {children}
-      </div>
-    </div>
   );
 }
 

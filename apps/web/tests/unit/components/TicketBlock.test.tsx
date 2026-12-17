@@ -54,6 +54,31 @@ describe("TicketBlock", () => {
     expect(fetchTicketAvailability).toHaveBeenCalledWith({ data: EVENT });
   });
 
+  it("draws from an availability it is given, without asking the server again", async () => {
+    render(
+      <TicketBlock
+        eventId={EVENT}
+        availability={{
+          eventId: EVENT,
+          active: { name: "early bird", pricePence: 800, maxQuantity: 1 },
+        }}
+      />,
+    );
+    expect(await screen.findByText("early bird · £8")).toBeInTheDocument();
+    expect(fetchTicketAvailability).not.toHaveBeenCalled();
+  });
+
+  it("heads the block with the title it is given", () => {
+    render(
+      <TicketBlock
+        eventId={EVENT}
+        title="tickets · 005"
+        availability={{ eventId: EVENT, active: null }}
+      />,
+    );
+    expect(screen.getByRole("heading", { name: "›tickets · 005" })).toBeInTheDocument();
+  });
+
   it("shows sold out without a buy button when every tier is full", async () => {
     fetchTicketAvailability.mockResolvedValue({ eventId: EVENT, active: null });
     render(<TicketBlock eventId={EVENT} />);

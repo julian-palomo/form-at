@@ -3,6 +3,7 @@ import {
   fmtDate,
   fmtDuration,
   fmtEventDay,
+  fmtNightDate,
   fmtNightLine,
   fmtSetLength,
   fmtShortDate,
@@ -83,6 +84,17 @@ describe("fmtDate", () => {
     // 2026-05-08T12:00:00Z
     const ms = Date.UTC(2026, 4, 8, 12, 0, 0);
     expect(fmtDate(ms)).toBe("2026-05-08");
+  });
+});
+
+describe("fmtNightDate", () => {
+  it("writes a YYYY-MM-DD date as the short weekday and dd.mm.yy", () => {
+    expect(fmtNightDate("2026-12-05")).toBe("Sat\u00A005.12.26");
+    expect(fmtNightDate("2027-02-26")).toBe("Fri\u00A026.02.27");
+  });
+
+  it("returns what it was given when it is not a date", () => {
+    expect(fmtNightDate("tbc")).toBe("tbc");
   });
 });
 
