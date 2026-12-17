@@ -70,12 +70,14 @@ export async function handleDoorCsv(
   calendar: Event[] = events,
 ): Promise<Response> {
   const night = pickDoorNight(new Date(now), calendar);
-  if (!night) return noDoorNight();
-  const read = await readDoorOrders(request, env, night.id);
+  // With no night the read lists nothing; it still runs first, so who is
+  // asking is checked before any answer about the calendar.
+  const read = await readDoorOrders(request, env, night?.id ?? "");
   if (!read.ok) return new Response(null, { status: read.reason === "unauthorized" ? 401 : 503 });
   // Every buyer's email is in the file: a door-only person gets the same
   // plain 404 server.ts answers on this path.
   if (read.role !== "admin") return new Response(null, { status: 404 });
+  if (!night) return noDoorNight();
   return new Response(await buildDoorCsv(read.orders, env?.TICKET_SIGNING_SECRET), {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
