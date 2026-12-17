@@ -1153,8 +1153,8 @@ session id.
 **Status: open.** The search field and filters on `/sets` stay at the top
 through `position: sticky`, which works only while no ancestor is a scroll
 container: `SwipeNavigator`'s wrapper clips with `overflow-x: clip` for that.
-`tests/e2e/sets.spec.ts` checks the pinning, the tab swipe and a drag on the DJ
-row at 375px, and CI runs it in WebKit too. Not seen by anyone yet:
+`tests/e2e/sets.spec.ts` checks the pinning, a panel opened while the block is
+pinned, the tab swipe and a drag on the DJ row at 375px, and CI runs it in WebKit too. Not seen by anyone yet:
 
 - **An iPhone, in Safari and in the installed app.** The block sits at
   `top: env(safe-area-inset-top)`, and a strip above it covers the status bar

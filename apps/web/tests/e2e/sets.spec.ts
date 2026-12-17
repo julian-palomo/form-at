@@ -85,6 +85,45 @@ test.describe("sets page", () => {
       await expect(field).toBeInViewport();
     });
 
+    // Opening a panel makes the pinned block taller, and a browser that
+    // anchors the scroll moves the page by itself to keep the list in place.
+    // Only the visitor's own scroll folds the panel.
+    test("a panel opens while the block is pinned, and folds once the visitor scrolls on", async ({
+      page,
+    }) => {
+      await gotoAndHydrate(page, "/sets");
+      await page.getByRole("button", { name: /older nights/ }).click();
+      await page.evaluate(() => window.scrollTo(0, 600));
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(600);
+
+      const djs = page.getByRole("button", { name: /^djs/ });
+      await djs.click();
+      const row = page.getByRole("group", { name: "Filter by DJ" });
+      await expect(row.getByRole("button").first()).toBeInViewport();
+      // Past the fold's own animation, the panel is still open.
+      await page.waitForTimeout(600);
+      await expect(djs).toHaveAttribute("aria-expanded", "true");
+
+      // One panel folds as the other unfolds, and the second stays open too.
+      const events = page.getByRole("button", { name: /^events/ });
+      await events.click();
+      await page.waitForTimeout(600);
+      await expect(events).toHaveAttribute("aria-expanded", "true");
+      await expect(djs).toHaveAttribute("aria-expanded", "false");
+
+      await page.evaluate(() => window.scrollBy(0, 200));
+      await expect(events).toHaveAttribute("aria-expanded", "false");
+    });
+
+    test("at the page's start a panel folds on the first scroll past it", async ({ page }) => {
+      await gotoAndHydrate(page, "/sets");
+      const djs = page.getByRole("button", { name: /^djs/ });
+      await djs.click();
+      await expect(djs).toHaveAttribute("aria-expanded", "true");
+      await page.evaluate(() => window.scrollBy(0, 200));
+      await expect(djs).toHaveAttribute("aria-expanded", "false");
+    });
+
     test("a swipe on the list still changes tab", async ({ page }) => {
       await gotoAndHydrate(page, "/sets");
       await page.mouse.move(320, 500);
