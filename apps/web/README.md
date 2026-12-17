@@ -38,7 +38,10 @@ pnpm build:web && pnpm start:web   # :4173, real service worker
 
 The buy block on an event page (`components/TicketBlock.tsx`) lets the buyer
 pick 1 to 10 tickets (up to what's left in the tier on sale) and starts a
-Stripe Checkout; Stripe returns the buyer to `/tickets/success`, and
+Stripe Checkout; Stripe returns the buyer to `/tickets/success`, which asks
+again on its own while the payment is confirming, or, when they leave with
+Stripe's back arrow, to `/tickets/cancel`, which expires the session so its
+seats go back on sale and then opens the event page.
 `/api/stripe-webhook` is the only place an order becomes paid. Sales are on
 only where the Pages environment has the D1 binding and the first three of
 these secrets, so test keys belong in the Preview environment and Production

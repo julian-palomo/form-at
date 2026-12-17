@@ -183,6 +183,11 @@ _Avoid_: launch date, release, presale start, drop.
 paid, or pending and not yet expired; the hold lapses with the order.\
 _Avoid_: slot, spot, reservation.
 
+**Hold cap**: The most unpaid seats one connection (an HMAC'd IP) may hold at
+once, summed over its pending orders (`MAX_LIVE_HELD_SEATS_PER_IP`, 10). An
+order that would pass it is refused with `too_many_holds`.\
+_Avoid_: rate limit, quota.
+
 **Door**: The admin page used at the venue's entrance to let people in
 (`/door`). **Check-in** is letting one ticket in, once: `checked_in`,
 `already_used`, `other_night` (a ticket of another night, never let in) or
