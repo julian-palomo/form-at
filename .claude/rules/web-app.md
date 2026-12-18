@@ -56,7 +56,7 @@ Zustand, composed in `index.ts`:
 | `playerSlice` | playback state, per-track resume `positions`, `peaksCache`, `durations`, `hasError`/`playbackBlockedReason`, and the offline playback gate (`canFetchPlaybackBytes`, `wasServedFromIdb`) |
 | `offlineSlice` | downloads, `activeDownloadId`, IDB-backed saved-set state, failure classification |
 | `catalogueSlice` | live catalogue fetched over the static snapshot |
-| `uiSlice` | transient UI state, and `setsView`: the sets page's search text, filters and older-nights flag, which outlive a visit to another page and are never persisted |
+| `uiSlice` | transient UI state, and `setsView`: the sets page's search text and filters, which outlive a visit to another page and are never persisted |
 | `ticketsSlice` | the tickets this device holds, by signed token (plain strings and numbers; the event is looked up from `getEvent` at render time); what `/tickets` draws offline. A ticket's `sentAt` (`markTicketSent` / `keepTicket`) is this device's note that its link was shared from the card, nothing the server knows. Also `celebratedOrders`, the checkout sessions whose confetti has played on this device |
 
 `index.ts` persists a `partialize`d subset to localStorage: `nowPlayingId`,
