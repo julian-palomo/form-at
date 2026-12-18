@@ -6,6 +6,55 @@ import type { MusicSet } from "./sets";
 
 export const sets: MusicSet[] = [
   {
+    id: "set-004-hubey",
+    title: "Form:at 004",
+    artist: "hubey",
+    date: "2026-12-05",
+    djId: "hubey",
+    eventId: "format-004",
+    duration: "1:10:37",
+    src: "https://cdn.formatglasgow.com/sets/set-004-hubey/vmxsx5ual-hwbx/audio.mp3",
+    artwork: "uploads/set-004-hubey-vmxsx5ual-hwbx",
+    artworkOriginalUrl:
+      "https://cdn.formatglasgow.com/sets/set-004-hubey/vmxsx5ual-hwbx/artwork.jpg",
+    peaks: "https://cdn.formatglasgow.com/sets/set-004-hubey/vmxsx5ual-hwbx/peaks.json",
+    finePeaks: "https://cdn.formatglasgow.com/sets/set-004-hubey/vmxsx5ual-hwbx/peaks-fine.bin",
+    sizeBytes: 169495768,
+  },
+  {
+    id: "set-004-dzeko",
+    title: "Form:at 004",
+    artist: "Dzeko",
+    date: "2026-12-05",
+    djId: "dzeko",
+    eventId: "format-004",
+    duration: "1:43:13",
+    src: "https://cdn.formatglasgow.com/sets/set-004-dzeko/vmxsx041d-z1cd/audio.mp3",
+    artwork: "uploads/set-004-dzeko-vmxsx041d-z1cd",
+    artworkOriginalUrl:
+      "https://cdn.formatglasgow.com/sets/set-004-dzeko/vmxsx041d-z1cd/artwork.jpg",
+    peaks: "https://cdn.formatglasgow.com/sets/set-004-dzeko/vmxsx041d-z1cd/peaks.json",
+    finePeaks: "https://cdn.formatglasgow.com/sets/set-004-dzeko/vmxsx041d-z1cd/peaks-fine.bin",
+    sizeBytes: 247730008,
+  },
+  {
+    id: "set-004-julz-lever",
+    title: "Form:at 004",
+    artist: "Julz Lever",
+    date: "2026-12-05",
+    djId: "julz-lever",
+    eventId: "format-004",
+    duration: "1:01:00",
+    src: "https://cdn.formatglasgow.com/sets/set-004-julz-lever/vmxswxwrn-fy2w/audio.mp3",
+    artwork: "uploads/set-004-julz-lever-vmxswxwrn-fy2w",
+    artworkOriginalUrl:
+      "https://cdn.formatglasgow.com/sets/set-004-julz-lever/vmxswxwrn-fy2w/artwork.jpg",
+    peaks: "https://cdn.formatglasgow.com/sets/set-004-julz-lever/vmxswxwrn-fy2w/peaks.json",
+    finePeaks:
+      "https://cdn.formatglasgow.com/sets/set-004-julz-lever/vmxswxwrn-fy2w/peaks-fine.bin",
+    sizeBytes: 146403933,
+  },
+  {
     id: "set-003-iona-violet",
     title: "Form:at 003",
     artist: "Iona Violet",
