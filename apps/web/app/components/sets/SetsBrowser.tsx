@@ -20,10 +20,6 @@ import {
   isFilterActive,
 } from "~/utils/setFilters";
 
-// With nothing active the page lists this many nights, the newest that have
-// sets; the rest wait behind one control. A filter or a search reads them all.
-const NIGHTS_SHOWN = 2;
-
 // A panel left open folds once the page has scrolled this far from where it
 // was opened, so it never rides down the list with the pinned block.
 const FOLD_AFTER_SCROLL_PX = 24;
@@ -37,7 +33,7 @@ const FOLD_SETTLE_MS = 100;
 export function SetsBrowser({ sets }: { sets: MusicSet[] }) {
   // What was chosen lives in the store, so it is still there after a visit
   // to another page. The open panel is not: the page comes back folded.
-  const { text, djId, eventId, savedOn, showOlder } = useStore((s) => s.setsView);
+  const { text, djId, eventId, savedOn } = useStore((s) => s.setsView);
   const setSetsView = useStore((s) => s.setSetsView);
   const [panel, setPanel] = useState<FilterPanel | null>(null);
   // Cards rise in only with the page: once it has arrived, the cards a
@@ -69,13 +65,8 @@ export function SetsBrowser({ sets }: { sets: MusicSet[] }) {
   const active = isFilterActive(filter);
   const matching = filterSets(sets, filter);
 
+  // With nothing active every night that has sets is listed, newest first.
   const nights = groupByNight(sets);
-  const shownNights = showOlder ? nights : nights.slice(0, NIGHTS_SHOWN);
-  const olderNights = showOlder ? [] : nights.slice(NIGHTS_SHOWN);
-  const olderSetCount = olderNights.reduce((total, night) => total + night.sets.length, 0);
-  const olderNames = olderNights
-    .map((night) => getEvent(night.key)?.shortName ?? night.title)
-    .join(" · ");
 
   useFoldOnScroll(panel, setPanel);
 
@@ -109,7 +100,7 @@ export function SetsBrowser({ sets }: { sets: MusicSet[] }) {
       />
 
       {!active &&
-        shownNights.map((night) => (
+        nights.map((night) => (
           <section key={night.key} className="mb-10">
             <NightHeading title={night.title} date={night.date} />
             <ul className="space-y-px">
@@ -121,19 +112,6 @@ export function SetsBrowser({ sets }: { sets: MusicSet[] }) {
             </ul>
           </section>
         ))}
-
-      {!active && olderSetCount > 0 && (
-        <div className="flex flex-col items-center gap-2 mb-10">
-          <Button
-            variant="secondary"
-            className="min-h-11"
-            onClick={() => setSetsView({ showOlder: true })}
-          >
-            older nights · {olderSetCount} {olderSetCount === 1 ? "set" : "sets"}
-          </Button>
-          <p className="text-[11px] text-grey/60 tracking-widest">{olderNames}</p>
-        </div>
-      )}
 
       {showSavedSpace && <SavedSpace bytes={spaceUsed} count={allSavedIds.length} />}
 

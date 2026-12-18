@@ -6,9 +6,7 @@ test.describe("sets page", () => {
     await gotoAndHydrate(page, "/sets");
     // Scoped to the heading role, not getByText: a night's name can also be
     // part of a card's button label, and getByText would then match several
-    // elements and fail strict mode. Only the two newest nights with sets are
-    // listed on entry, so the night asserted is the newest one in the
-    // catalogue's snapshot.
+    // elements and fail strict mode.
     await expect(page.getByRole("heading", { name: /Form:at 003/ })).toBeVisible();
     const setCards = page.locator("ul li").filter({ has: page.getByRole("button") });
     await expect(setCards.first()).toBeVisible();
@@ -70,10 +68,6 @@ test.describe("sets page", () => {
       const field = page.getByRole("searchbox", { name: /search sets/i });
       const before = await field.boundingBox();
       expect(before?.y).toBeGreaterThan(100);
-      // Every night listed, so the page is tall enough to scroll whatever the
-      // catalogue holds.
-      await page.getByRole("button", { name: /older nights/ }).click();
-
       await page.evaluate(() => window.scrollTo(0, 600));
       await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(600);
 
@@ -92,7 +86,6 @@ test.describe("sets page", () => {
       page,
     }) => {
       await gotoAndHydrate(page, "/sets");
-      await page.getByRole("button", { name: /older nights/ }).click();
       await page.evaluate(() => window.scrollTo(0, 600));
       await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(600);
 

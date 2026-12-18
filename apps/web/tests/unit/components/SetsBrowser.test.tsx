@@ -66,14 +66,16 @@ afterEach(() => {
 });
 
 describe("SetsBrowser with nothing active", () => {
-  it("lists only the two newest nights, each under its heading, and offers the older ones", () => {
+  it("lists every night, newest first, each under its heading", () => {
     render(<SetsBrowser sets={sets} />);
     expect(headings()).toEqual([
       expect.stringMatching(/Form:at 003.*28\.08\.26/),
       expect.stringMatching(/Seafield Sound.*24\.07\.26/),
+      expect.stringMatching(/Form:at 002/),
+      expect.stringMatching(/Form:at 001/),
     ]);
-    expect(cardCount()).toBe(3);
-    expect(screen.getByRole("button", { name: /older nights · 3 sets/ })).toBeInTheDocument();
+    expect(cardCount()).toBe(6);
+    expect(screen.queryByRole("button", { name: /older nights/ })).not.toBeInTheDocument();
   });
 
   it("shows a card's length under a heading, not the night again", () => {
@@ -82,14 +84,6 @@ describe("SetsBrowser with nothing active", () => {
     if (!first) throw new Error("no card");
     expect(within(first).getByText("1h 30m")).toBeInTheDocument();
     expect(within(first).queryByText(/Form:at 003/)).not.toBeInTheDocument();
-  });
-
-  it("lists every night after a tap on the older nights control, which then goes", async () => {
-    render(<SetsBrowser sets={sets} />);
-    await userEvent.setup().click(screen.getByRole("button", { name: /older nights/ }));
-    expect(headings()).toHaveLength(4);
-    expect(cardCount()).toBe(6);
-    expect(screen.queryByRole("button", { name: /older nights/ })).not.toBeInTheDocument();
   });
 
   it("shows no count and no clear", () => {
@@ -109,7 +103,7 @@ describe("SetsBrowser search", () => {
     expect(screen.getByRole("button", { name: /^\[ clear \]$/ })).toBeInTheDocument();
   });
 
-  it("searches the older nights too, and draws the cards with their night and no heading", async () => {
+  it("searches every night, and draws the cards with their night and no heading", async () => {
     const user = userEvent.setup();
     render(<SetsBrowser sets={sets} />);
     await user.type(screen.getByRole("searchbox", { name: /search sets/i }), "brandon");
@@ -127,7 +121,7 @@ describe("SetsBrowser search", () => {
     await user.type(field, "hub");
     await user.click(screen.getByRole("button", { name: /clear search/i }));
     expect(field).toHaveValue("");
-    expect(headings()).toHaveLength(2);
+    expect(headings()).toHaveLength(4);
   });
 
   it("says so when nothing matches, and clear brings the list back", async () => {
@@ -141,7 +135,7 @@ describe("SetsBrowser search", () => {
     if (!clear) throw new Error("no clear");
     await user.click(clear);
     expect(screen.getByRole("searchbox", { name: /search sets/i })).toHaveValue("");
-    expect(headings()).toHaveLength(2);
+    expect(headings()).toHaveLength(4);
   });
 });
 
@@ -173,7 +167,7 @@ describe("SetsBrowser filters", () => {
 
     await user.click(chosen);
     expect(screen.getByRole("button", { name: "djs" })).toBeInTheDocument();
-    expect(headings()).toHaveLength(2);
+    expect(headings()).toHaveLength(4);
   });
 
   it("unfolds the nights by their short name, and a chosen night combines with a chosen DJ", async () => {
@@ -208,7 +202,7 @@ describe("SetsBrowser filters", () => {
 
     expect(screen.getByRole("searchbox", { name: /search sets/i })).toHaveValue("");
     expect(screen.getByRole("button", { name: "events" })).toBeInTheDocument();
-    expect(headings()).toHaveLength(2);
+    expect(headings()).toHaveLength(4);
   });
 
   it("opens one row at a time", async () => {
@@ -460,12 +454,11 @@ describe("SetsBrowser cards with saved chosen", () => {
 });
 
 describe("SetsBrowser remembers what was chosen", () => {
-  it("keeps the search, the filters and the older nights after leaving the page and coming back", async () => {
+  it("keeps the search and the filters after leaving the page and coming back", async () => {
     gate.current = inApp;
     useStore.setState({ offlineSets: threeSaved });
     const user = userEvent.setup();
     const first = render(<SetsBrowser sets={sets} />);
-    await user.click(screen.getByRole("button", { name: /older nights/ }));
     await user.type(screen.getByRole("searchbox"), "hub");
     await user.click(screen.getByRole("button", { name: "events" }));
     await user.click(screen.getByRole("button", { name: "Form:at 001" }));

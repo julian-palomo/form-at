@@ -13,14 +13,12 @@ export type BeforeInstallPromptEvent = Event & {
   userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
 };
 
-/** What the sets page has chosen: the search text, the filters, and whether
- *  the older nights are listed. */
+/** What the sets page has chosen: the search text and the filters. */
 export type SetsView = {
   text: string;
   djId: string | null;
   eventId: string | null;
   savedOn: boolean;
-  showOlder: boolean;
 };
 
 export const NO_SETS_VIEW: SetsView = {
@@ -28,7 +26,6 @@ export const NO_SETS_VIEW: SetsView = {
   djId: null,
   eventId: null,
   savedOn: false,
-  showOlder: false,
 };
 
 export type UiSlice = {
