@@ -6,6 +6,7 @@ import { PageLayout } from "~/components/PageLayout";
 import { SetsBrowser } from "~/components/sets/SetsBrowser";
 import { type OverallStats, fetchOverallStats } from "~/data/set-stats";
 import { fetchAllSetsForRoute } from "~/data/setsForRoute";
+import { useFigures } from "~/hooks/useFigures";
 import { fmtDuration } from "~/utils/fmt";
 import { pageHead } from "~/utils/head";
 
@@ -87,26 +88,26 @@ function HeroStats({ promise }: { promise: Promise<OverallStats | null> }) {
         </div>
       }
     >
-      <Await promise={promise}>
-        {(stats) => {
-          if (!stats) return null;
-          return (
-            <div className="mb-10 animate-fade-in">
-              <div className="grid grid-cols-3 gap-4 sm:gap-10">
-                <HeroStat label="plays" value={String(stats.totalPlays)} />
-                <HeroStat label="listened" value={fmtDuration(stats.totalSeconds)} />
-                <HeroStat label="countries" value={String(stats.countryCount)} />
-              </div>
-              {stats.isSampleData && (
-                <span className="mt-3 inline-block text-xs font-mono px-2 py-0.5 border border-gold text-gold">
-                  sample data
-                </span>
-              )}
-            </div>
-          );
-        }}
-      </Await>
+      <Await promise={promise}>{(stats) => stats && <HeroFigures initial={stats} />}</Await>
     </Suspense>
+  );
+}
+
+function HeroFigures({ initial }: { initial: OverallStats }) {
+  const stats = useFigures("/api/figures", initial);
+  return (
+    <div className="mb-10 animate-fade-in">
+      <div className="grid grid-cols-3 gap-4 sm:gap-10">
+        <HeroStat label="plays" value={String(stats.totalPlays)} />
+        <HeroStat label="listened" value={fmtDuration(stats.totalSeconds)} />
+        <HeroStat label="countries" value={String(stats.countryCount)} />
+      </div>
+      {stats.isSampleData && (
+        <span className="mt-3 inline-block text-xs font-mono px-2 py-0.5 border border-gold text-gold">
+          sample data
+        </span>
+      )}
+    </div>
   );
 }
 

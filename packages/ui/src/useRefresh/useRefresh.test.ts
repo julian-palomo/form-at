@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useRefresh } from "~/utils/useRefresh";
+import { useRefresh } from "./useRefresh";
 
 let visibility: DocumentVisibilityState = "visible";
 const show = (state: DocumentVisibilityState) =>
@@ -101,6 +101,35 @@ describe("useRefresh", () => {
     await pass(300_000);
     await show("visible");
     expect(read).not.toHaveBeenCalled();
+  });
+
+  it("reads once on loading when asked to", async () => {
+    const read = vi.fn().mockResolvedValue(2);
+    const { result } = renderHook(() =>
+      useRefresh({ read, initial: 1, everyMs: 30_000, merge, readsOnMount: true }),
+    );
+    await pass(0);
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(result.current.data).toBe(2);
+  });
+
+  it("doesn't read while disabled, and reads once when enabled again", async () => {
+    const read = vi.fn().mockResolvedValue(2);
+    const { result, rerender } = renderHook(
+      ({ isEnabled }) => useRefresh({ read, initial: 1, everyMs: 30_000, merge, isEnabled }),
+      { initialProps: { isEnabled: false } },
+    );
+    const loadedAt = result.current.answeredAt;
+    await pass(300_000);
+    await show("hidden");
+    await show("visible");
+    expect(read).not.toHaveBeenCalled();
+    rerender({ isEnabled: true });
+    expect(result.current.answeredAt).toBe(loadedAt);
+    await pass(0);
+    expect(read).toHaveBeenCalledTimes(1);
+    await pass(30_000);
+    expect(read).toHaveBeenCalledTimes(2);
   });
 
   it("starts as failed when the first answer is missing or not whole", () => {
