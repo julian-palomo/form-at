@@ -142,8 +142,27 @@ describe("useAudioPlayer checkpoints", () => {
     expect(secondsOf(await bodies())).toEqual([10]);
 
     await wait(5000);
+    timeUpdateAt(15);
     setVisibility("hidden");
     act(() => window.dispatchEvent(new Event("pagehide")));
+    expect(secondsOf(await bodies())).toEqual([10, 5]);
+  });
+
+  it("doesn't count a stalled set again each time the page is hidden", async () => {
+    const { bodies, pause } = await startPlaying();
+    await wait(10_000);
+    timeUpdateAt(10);
+    setVisibility("hidden");
+    await wait(60_000);
+    setVisibility("hidden");
+    await wait(60_000);
+    setVisibility("hidden");
+    expect(secondsOf(await bodies())).toEqual([10]);
+
+    // The connection returns and the set moves on from where it stopped.
+    await wait(5000);
+    timeUpdateAt(15);
+    pause();
     expect(secondsOf(await bodies())).toEqual([10, 5]);
   });
 

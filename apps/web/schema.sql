@@ -47,7 +47,7 @@ ALTER TABLE plays ADD COLUMN is_offline INTEGER;
 -- LISTENING SEGMENT (sendPlay fires on pause, on a track change and at each
 -- checkpoint, about every two minutes while a set plays), not one
 -- row per play: a listener who pauses three times during one set produces
--- four rows for one real play. `COUNT(*)` over this table therefore counts
+-- at least four rows for one real play. `COUNT(*)` over this table therefore counts
 -- segments, not plays, and inflates visibly at normal pause/resume
 -- behaviour — found 2026-08-20.
 --
@@ -182,9 +182,9 @@ ALTER TABLE events ADD COLUMN place TEXT;
 --          COUNT(DISTINCT COALESCE(session_id, 'legacy-' || id)) AS plays
 --   FROM plays GROUP BY day ORDER BY day DESC;
 --
--- Offline vs network plays (NULL = pre-is_offline rows, exclude from the
--- ratio). A play is offline when any of its segments was:
---   SELECT offline, COUNT(*) AS plays FROM (
+-- Offline vs network listens (NULL = pre-is_offline rows, exclude from the
+-- ratio). A listen is offline when any of its segments was:
+--   SELECT offline, COUNT(*) AS listens FROM (
 --     SELECT MAX(is_offline) AS offline FROM plays
 --     GROUP BY COALESCE(session_id, 'legacy-' || id)
 --   ) WHERE offline IS NOT NULL GROUP BY offline;

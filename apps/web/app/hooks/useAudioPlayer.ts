@@ -64,15 +64,19 @@ export function useAudioPlayer(audioRef: RefObject<HTMLAudioElement | null>): Au
   // already belongs to the next set, at 0, when the previous set's beacon
   // goes out.
   const lastPositionsRef = useRef(new Map<string, number>());
+  const lastCheckpointRef = useRef<{
+    session: string | null;
+    position: number;
+  } | null>(null);
   const nowPlayingRef = useRef<MusicSet | null>(nowPlaying);
   useEffect(() => {
     nowPlayingRef.current = nowPlaying;
   }, [nowPlaying]);
 
   // useCallback required — React Compiler cannot memoize functions that mutate refs
-  const sendPlay = useCallback((track: MusicSet | null) => {
+  const sendPlay = useCallback((track: MusicSet | null, now = Date.now()) => {
     if (!track || !playStartRef.current) return;
-    const rawElapsed = Math.floor((Date.now() - playStartRef.current) / 1000);
+    const rawElapsed = Math.floor((now - playStartRef.current) / 1000);
     playStartRef.current = null;
     if (rawElapsed < MIN_SEGMENT_SECONDS) return;
     // This browser is the operator's own test rig — see devMode.ts. Reset
@@ -133,15 +137,31 @@ export function useAudioPlayer(audioRef: RefObject<HTMLAudioElement | null>): Au
   // The new segment starts where the last whole second sent ended, not now,
   // so the fraction isn't lost at each checkpoint. A stretch too short to be
   // stored is left running instead of being dropped.
+  //
+  // A set stalled on a lost connection fires no `pause`, so its clock keeps
+  // running: when the position hasn't moved since the last checkpoint nothing
+  // was heard, and the time is dropped instead of being sent at every hide.
+  // useCallback: the effects below depend on its identity.
   const checkpoint = useCallback(() => {
     const track = nowPlayingRef.current;
     const start = playStartRef.current;
-    if (!track || start === null) return;
-    const elapsed = Math.floor((Date.now() - start) / 1000);
-    if (elapsed < MIN_SEGMENT_SECONDS) return;
-    sendPlay(track);
     const audio = audioRef.current;
-    if (audio && !audio.paused) playStartRef.current = start + elapsed * 1000;
+    if (!track || !audio || start === null) return;
+    const now = Date.now();
+    const elapsed = Math.floor((now - start) / 1000);
+    if (elapsed < MIN_SEGMENT_SECONDS) return;
+    const session = sessionIdRef.current;
+    // Read from the element, not from its last `timeupdate`: a hidden page
+    // may get those late, and a set that did play would look stalled.
+    const position = audio.currentTime;
+    const last = lastCheckpointRef.current;
+    if (last?.session === session && last.position === position) {
+      playStartRef.current = now;
+      return;
+    }
+    lastCheckpointRef.current = { session, position };
+    sendPlay(track, now);
+    if (!audio.paused) playStartRef.current = start + elapsed * 1000;
   }, [sendPlay, audioRef]);
 
   useEffect(() => {

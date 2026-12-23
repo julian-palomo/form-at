@@ -7,7 +7,7 @@ import { useStore } from "~/store";
 import { registerAudioElement } from "~/store/playerSlice";
 
 // Locks the session-id fix for the "plays" metric actually counting
-// listening SEGMENTS (one row per pause/track-change/unload beacon), not
+// listening SEGMENTS (one row per pause/track-change/checkpoint beacon), not
 // plays — see schema.sql's `session_id` comment. Every segment beacon
 // within one continuous engagement with a track must carry the SAME
 // sessionId so read-time COUNT(DISTINCT session_id) collapses them back

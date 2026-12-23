@@ -530,8 +530,8 @@ segment reached 7945s (2h12m) on a 96-minute set, well under the endpoint's
 old `MAX_LISTENED` guard (4h — sized "safely more than anything", not bounded
 by any real track). The mechanism: a network stall or a backgrounded/
 suspended tab can stop real playback without ever firing `pause` or `ended`
-(no `stalled`/`waiting`/`visibilitychange` handling exists anywhere in this
-codebase), so `playStartRef` sits unchanged until *some* later event — a
+(no `stalled`/`waiting`/`visibilitychange` handling existed anywhere in this
+codebase at the time), so `playStartRef` sits unchanged until *some* later event — a
 track switch, or `beforeunload` — eventually flushes it, and whatever
 wall-clock gap accumulated in between, active listening or not, gets reported
 as one segment. **Fixed:** `sendPlay` now caps at the track's own decoded
@@ -545,8 +545,9 @@ seeking. Left as a separate, larger question for if it turns out to matter.
 Since issue #219 a playing set also sends its time at checkpoints (every two
 minutes, when the page is hidden, and on `pagehide`, which replaced
 `beforeunload`), because a phone that closes the app gives no event and the
-whole segment was lost. The cap is still per segment: a stall after a
-checkpoint can over-count up to one track length. `stalled` and `waiting` are
+whole segment was lost. The cap is still per segment, so a stall can
+over-count up to one track length; a set whose position hasn't moved since
+the last checkpoint sends nothing more. `stalled` and `waiting` are
 still not handled.
 
 **b. The public plays number is mostly the operator's own testing, and

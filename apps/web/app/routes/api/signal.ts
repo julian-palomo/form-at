@@ -18,7 +18,7 @@ type TrackBody = {
   // Client-generated id shared by every segment beacon within one
   // continuous engagement with a track (see useAudioPlayer.ts's
   // sessionIdRef and schema.sql's session_id comment) — lets a read-time
-  // COUNT(DISTINCT ...) collapse pause/resume segments back into one real
+  // COUNT(DISTINCT ...) collapse those segments back into one real
   // play. Same optional-by-design tri-state as isOffline: null for rows
   // predating this field, a stale rollout-window client, or anything that
   // fails validation below — never a reason to drop the row.
