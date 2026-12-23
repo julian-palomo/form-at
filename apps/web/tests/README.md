@@ -46,7 +46,7 @@ tests/
 │   ├── components/    # NightHome, CatalogueSync, TicketQr, Celebration, etc. (shared design-system
 │   │                  #   components live in packages/ui and are tested there)
 │   ├── utils/         # fmt, appContext, deeplink, installCapability…
-│   ├── data/          # beacon-queue, sets, setsForRoute (the D1-fallback logic), tickets (real SQLite), ticketEmail (Resend request shape)
+│   ├── data/          # beacon-queue, sets, known-set (a set deleted and uploaded again, real SQLite), setsForRoute (the D1-fallback logic), tickets (real SQLite), ticketEmail (Resend request shape)
 │   ├── routes/        # API handlers — api-signal, api-event, api-event-insert (the INSERT on real SQLite), api-push-subscribe, api-stripe-webhook (real SQLite); pages — dj-detail, event-detail (page order, bracket actions), ticket-success (celebration once per order), ticket-page-head (Open Graph tags without personal data), tap-places (the set page and the full player send their own tap place)
 │   ├── scripts/       # build scripts (optimize-images, generate-peaks, readmeScreenshots)
 │   ├── fakeIntersectionObserver.ts # a stand-in for jsdom's missing IntersectionObserver (pulse on view)

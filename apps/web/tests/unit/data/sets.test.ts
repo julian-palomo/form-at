@@ -189,8 +189,8 @@ describe("getSetByIdWithFallback", () => {
 // `isKnownSetId` is the anti-spam existence check used by
 // `routes/api/event.ts`/`.../signal.ts`, now a thin wrapper around
 // `resolveKnownSet` (see ~/data/sets.ts). Deliberately the OPPOSITE
-// precedence from `getSetByIdWithFallback` above (snapshot-first, D1 only on
-// a miss for the EXISTENCE query) — see that function's comment for why
+// precedence from `getSetByIdWithFallback` above (snapshot-first, the
+// `sets` table only on a miss or for a deleted id) — see that function's comment for why
 // that's correct here even though the read path is D1-first. The tombstone
 // check (`fetchDeletedSetIds`) always runs when a D1 binding exists, though,
 // snapshot hit or miss — that's the fix for a deleted set's snapshot copy

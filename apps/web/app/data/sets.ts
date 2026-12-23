@@ -104,7 +104,7 @@ export const fetchSetForDetailPage = createServerFn({ method: "GET" })
 // direct-SQL edit should show up immediately. This only cares whether an id
 // EXISTS (and, secondarily, its duration), never which copy is "fresher" —
 // so checking the free, always-available static snapshot FIRST and only
-// touching D1 on a miss is strictly better here: it resolves every set that
+// reading `sets` on a miss or a tombstone is strictly better here: it resolves every set that
 // existed at the last deploy without the existence-query D1 read (the
 // overwhelming majority of real traffic — this project's `plays` table
 // sits around ~300 rows total), and only pays that read for a set genuinely
@@ -122,6 +122,12 @@ export const fetchSetForDetailPage = createServerFn({ method: "GET" })
 // function's pre-tombstone-check behaviour (snapshot/D1 existence only)
 // rather than rejecting every id while it's down.
 //
+// A tombstone only takes the snapshot copy out: never let it reject an id on
+// its own. A set deleted and uploaded again under the same id keeps its
+// deletion record next to its new `sets` row, and refusing it there drops
+// every listen, share and save it gets, with a 204 and no error. The row
+// decides, as in `fetchSetById` and `mergeSets`.
+//
 // Fails CLOSED on the existence query itself, unchanged from before
 // (reject, don't assume valid) — matching this table's own "reject, don't
 // sanitize" philosophy (trackableEvents.ts): a D1 hiccup should not become a
@@ -133,8 +139,7 @@ export async function resolveKnownSet(
   const snapshotSet = getSet(id);
   if (!db) return snapshotSet ? { duration: snapshotSet.duration } : null;
   const deletedIds = await fetchDeletedSetIds(db);
-  if (deletedIds.has(id)) return null;
-  if (snapshotSet) return { duration: snapshotSet.duration };
+  if (snapshotSet && !deletedIds.has(id)) return { duration: snapshotSet.duration };
   try {
     const row = await db
       .prepare("SELECT duration FROM sets WHERE id = ?")

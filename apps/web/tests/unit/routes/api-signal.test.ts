@@ -6,7 +6,7 @@ import { MAX_LISTENED_SECONDS, maxListenedSecondsForDuration } from "~/utils/pla
 // Precedence coverage for this endpoint's `validate`, matching
 // api-event.test.ts's. `validate` is `async` — set_id existence (and
 // duration, for the per-track ceiling below) goes through
-// `resolveKnownSet`, snapshot-first then D1-fallback-on-miss. `undefined`
+// `resolveKnownSet`: the snapshot first, D1 on a miss or a deleted id. `undefined`
 // here means "no D1 binding at all" (matches local `vite dev`), same
 // convention as api-event.test.ts.
 
@@ -172,7 +172,7 @@ describe("validate (api/signal)", () => {
   });
 
   // Validation precedence: snapshot first for the existence/duration
-  // query — D1 only on a miss. Same coverage as api-event.test.ts's
+  // query — D1 only on a miss or for a deleted id. Same coverage as api-event.test.ts's
   // isKnownSetId tests, since both endpoints' existence checks share
   // `resolveKnownSet` (signal.ts uses it directly for the duration too;
   // event.ts goes through the `isKnownSetId` wrapper).

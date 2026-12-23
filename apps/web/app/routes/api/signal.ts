@@ -42,7 +42,7 @@ const MAX_STR = 200;
 
 // Exported, matching `api/event.ts`'s convention. `async` because the setId
 // existence check is `resolveKnownSet`, which
-// only touches D1 on a snapshot miss (see the precedence comment on
+// reads `sets` only on a snapshot miss or for a deleted id (see the precedence comment on
 // `resolveKnownSet` in ~/data/sets.ts). `db` is threaded in from the handler
 // rather than read here, so this stays a plain, directly-testable function.
 export async function validate(
