@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env tsx
 /**
  * Pulls all play analytics from the production Cloudflare D1 database
  * and prints a summary report to the terminal.
@@ -9,14 +9,14 @@
  */
 
 import { execFileSync } from "node:child_process";
+import { LISTENS_REPORT } from "@form-at/data/listens";
 
 const DB = "form-at-analytics";
-// One listen is stored as many rows (see session_id in schema.sql), so plays
-// are counted by session and never by row.
-const PLAYS = "COUNT(DISTINCT COALESCE(session_id, 'legacy-' || id))";
 const RAW = process.argv.includes("--raw");
 
-function query(sql) {
+type Row = Record<string, string | number>;
+
+function query(sql: string): Row[] {
   // The SQL goes to wrangler as one argument, with no shell in between, so
   // nothing in it needs escaping. Never rebuild this as a command string:
   // quoting SQL for a shell by hand is how quotes, backslashes and `$` break
@@ -29,42 +29,36 @@ function query(sql) {
   );
   const start = out.indexOf("[");
   if (start === -1) throw new Error(`No JSON in wrangler output:\n${out}`);
-  const parsed = JSON.parse(out.slice(start));
-  return parsed[0]?.results ?? [];
+  const parsed: unknown = JSON.parse(out.slice(start));
+  const first: unknown = Array.isArray(parsed) ? parsed[0] : undefined;
+  if (!first || typeof first !== "object" || !("results" in first) || !Array.isArray(first.results))
+    throw new Error(`No results in wrangler output:\n${out}`);
+  return first.results as Row[];
 }
 
-const fmtDuration = (s) => {
+const fmtDuration = (value: string | number) => {
+  const s = Number(value);
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
   const sec = s % 60;
   return h > 0 ? `${h}h ${m}m` : m > 0 ? `${m}m ${sec}s` : `${sec}s`;
 };
 
-const fmtDate = (ms) => {
+const fmtDate = (ms: string | number) => {
   if (!ms) return "—";
   const d = new Date(Number(ms));
   return Number.isNaN(d.getTime()) ? "—" : d.toISOString().slice(0, 16).replace("T", " ");
 };
 
-const pad = (str, n) => String(str).padEnd(n);
+const pad = (str: string | number, n: number) => String(str).padEnd(n);
 
-function section(title) {
+function section(title: string) {
   console.log(`\n\x1b[1m── ${title} ──────────────────────────────\x1b[0m`);
 }
 
 // ── Per-set stats ──────────────────────────────────────────────────────────
 section("PER-SET STATS");
-const perSet = query(`
-  SELECT set_id, set_title, set_artist,
-         ${PLAYS} AS plays,
-         SUM(listened_seconds) AS total_seconds,
-         ROUND(SUM(listened_seconds) * 1.0 / ${PLAYS}) AS avg_seconds,
-         MIN(started_at) AS first_play,
-         MAX(started_at) AS last_play
-  FROM plays
-  GROUP BY set_id
-  ORDER BY plays DESC
-`);
+const perSet = query(LISTENS_REPORT.perSet);
 
 console.log(
   `${pad("set_id", 30)} ${pad("artist", 14)} ${pad("plays", 7)} ${pad("total", 12)} ${pad("avg", 10)} ${pad("first", 17)} ${pad("last", 17)}`,
@@ -77,14 +71,8 @@ for (const r of perSet) {
 
 // ── Totals ─────────────────────────────────────────────────────────────────
 section("OVERALL TOTALS");
-const totals = query(`
-  SELECT ${PLAYS} AS plays,
-         COUNT(DISTINCT set_id) AS unique_sets,
-         COUNT(DISTINCT country) AS countries,
-         SUM(listened_seconds) AS total_seconds,
-         ROUND(SUM(listened_seconds) * 1.0 / ${PLAYS}) AS avg_seconds
-  FROM plays
-`)[0];
+const totals = query(LISTENS_REPORT.totals)[0];
+if (!totals) throw new Error("The totals came back with no row");
 console.log(`plays:           ${totals.plays}`);
 console.log(`unique sets:     ${totals.unique_sets}`);
 console.log(`countries:       ${totals.countries}`);
@@ -93,38 +81,21 @@ console.log(`avg per play:    ${fmtDuration(totals.avg_seconds)}`);
 
 // ── Countries ──────────────────────────────────────────────────────────────
 section("BY COUNTRY");
-const countries = query(`
-  SELECT country, ${PLAYS} AS plays, SUM(listened_seconds) AS total_seconds
-  FROM plays
-  GROUP BY country
-  ORDER BY plays DESC
-`);
+const countries = query(LISTENS_REPORT.countries);
 for (const r of countries) {
   console.log(`${pad(r.country, 6)} ${pad(r.plays, 6)} plays   ${fmtDuration(r.total_seconds)}`);
 }
 
 // ── Country × set ──────────────────────────────────────────────────────────
 section("COUNTRY × SET");
-const matrix = query(`
-  SELECT set_id, country, ${PLAYS} AS plays
-  FROM plays
-  GROUP BY set_id, country
-  ORDER BY set_id, plays DESC
-`);
+const matrix = query(LISTENS_REPORT.matrix);
 for (const r of matrix) {
   console.log(`${pad(r.set_id, 30)} ${pad(r.country, 6)} ${r.plays}`);
 }
 
 // ── Daily breakdown ────────────────────────────────────────────────────────
 section("BY DAY");
-const daily = query(`
-  SELECT DATE(started_at / 1000, 'unixepoch') AS day,
-         ${PLAYS} AS plays,
-         SUM(listened_seconds) AS total_seconds
-  FROM plays
-  GROUP BY day
-  ORDER BY day DESC
-`);
+const daily = query(LISTENS_REPORT.daily);
 for (const r of daily) {
   console.log(`${pad(r.day, 12)} ${pad(r.plays, 6)} plays   ${fmtDuration(r.total_seconds)}`);
 }

@@ -67,8 +67,8 @@ export const Route = createFileRoute("/sets/")({
 // Not the same query as admin's topSets bug: that split happened because
 // the admin query GROUPED BY denormalized title/artist text that drifted
 // case over time. This query has no GROUP BY on set metadata at all — a
-// single COUNT(*)/SUM(...) over the whole `plays` table — so nothing here
-// can double- or under-count from title-text variance.
+// single count and sum over the whole `plays` table (`readListenTotals`) — so
+// nothing here can double- or under-count from title-text variance.
 //
 // Null-safe: `stats` is null on any failure (network, D1 unreachable, zero
 // rows), and this returns null right back — never a fallback of 0, which

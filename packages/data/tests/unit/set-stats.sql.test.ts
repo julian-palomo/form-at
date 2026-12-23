@@ -1,5 +1,7 @@
 import { expect, it } from "vitest";
-import { readTopCountries } from "~/set-stats";
+import { readTopCountries } from "~/listens";
+import { readSetStats } from "~/set-stats";
+import { noonDaysAgo, seedListens } from "../helpers/listensFixture";
 import { createTestD1 } from "../helpers/sqliteD1";
 
 it("orders a set's countries by listens, not by how many segments each was stored as", async () => {
@@ -18,4 +20,26 @@ it("orders a set's countries by listens, not by how many segments each was store
   segment("b", "ES", "s3");
 
   expect(await readTopCountries(db, "a")).toEqual(["gb", "de"]);
+});
+
+it("gives a set's figures from its listens", async () => {
+  const db = createTestD1();
+  seedListens(db);
+
+  expect(await readSetStats(db, "set-002-til")).toEqual({
+    playCount: 5,
+    totalSeconds: 1105,
+    avgSeconds: 221,
+    // "unknown" counts as one, next to GB, ES and DE.
+    countryCount: 4,
+    firstPlay: noonDaysAgo(90),
+    lastPlay: noonDaysAgo(20) + 43_260_000,
+    topCountries: ["de", "es", "gb"],
+    // Days 50, 30, then 20 and 19: a listen across midnight counts on both.
+    weeklyPlays: [0, 2, 0, 0, 1, 2, 0, 0, 0],
+  });
+});
+
+it("is null for a set with no listens", async () => {
+  expect(await readSetStats(createTestD1(), "set-002-til")).toBeNull();
 });

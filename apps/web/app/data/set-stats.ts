@@ -1,3 +1,4 @@
+import { readListenTotals } from "@form-at/data/listens";
 import { createServerFn } from "@tanstack/react-start";
 import { SAMPLE_OVERALL_STATS } from "./sample-stats";
 
@@ -24,6 +25,18 @@ export function pickStatsForMissingDb(hasCloudflareEnv: boolean | undefined): Ov
   return hasCloudflareEnv ? null : SAMPLE_OVERALL_STATS;
 }
 
+/** The site's totals over every listen; null when there is none. Throws when the read fails. */
+export async function readOverallStats(db: D1Database): Promise<OverallStats | null> {
+  const { listens, seconds, countries } = await readListenTotals(db);
+  if (listens === 0) return null;
+  return {
+    totalPlays: listens,
+    totalSeconds: seconds,
+    countryCount: countries,
+    isSampleData: false,
+  };
+}
+
 export const fetchOverallStats = createServerFn({ method: "GET" }).handler(async ({ context }) => {
   try {
     const cf = (context as unknown as Record<string, unknown>).cloudflare as
@@ -32,28 +45,7 @@ export const fetchOverallStats = createServerFn({ method: "GET" }).handler(async
     const db = cf?.env?.DB;
     if (!db) return pickStatsForMissingDb(cf?.hasCloudflareEnv);
 
-    // COUNT(DISTINCT ...), not COUNT(*): `plays` has one row per ≥3s
-    // LISTENING SEGMENT (sendPlay fires on pause/track-change/checkpoint), not
-    // one row per play — see schema.sql's `session_id` comment for the full
-    // mechanism and why the COALESCE fallback is safe for rows that
-    // predate that column. totalSeconds is untouched — SUM over every
-    // segment is the correct total regardless of how plays are counted.
-    const row = await db
-      .prepare(
-        `SELECT COUNT(DISTINCT COALESCE(session_id, 'legacy-' || id)) as total_plays,
-                COALESCE(SUM(listened_seconds), 0) as total_seconds,
-                COUNT(DISTINCT country) as country_count
-         FROM plays`,
-      )
-      .first<{ total_plays: number; total_seconds: number; country_count: number }>();
-
-    if (!row || row.total_plays === 0) return null;
-    return {
-      totalPlays: row.total_plays,
-      totalSeconds: row.total_seconds,
-      countryCount: row.country_count,
-      isSampleData: false,
-    } satisfies OverallStats;
+    return await readOverallStats(db);
   } catch {
     return null;
   }

@@ -1,3 +1,4 @@
+import { insertSegment } from "@form-at/data/listens";
 import { createFileRoute } from "@tanstack/react-router";
 import { resolveKnownSet } from "~/data/sets";
 import { maxListenedSecondsForDuration } from "~/utils/playTracking";
@@ -102,22 +103,17 @@ export const Route = createFileRoute("/api/signal")({
             (request as unknown as { cf?: { country?: string } }).cf?.country ?? "unknown";
 
           if (db) {
-            await db
-              .prepare(
-                "INSERT INTO plays (set_id, set_title, set_artist, country, started_at, listened_seconds, is_offline, session_id, end_position) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-              )
-              .bind(
-                body.setId,
-                body.setTitle,
-                body.setArtist,
-                country,
-                Date.now(),
-                body.listenedSeconds,
-                body.isOffline === null ? null : body.isOffline ? 1 : 0,
-                body.sessionId,
-                body.endPosition,
-              )
-              .run();
+            await insertSegment(db, {
+              setId: body.setId,
+              setTitle: body.setTitle,
+              setArtist: body.setArtist,
+              country,
+              startedAt: Date.now(),
+              listenedSeconds: body.listenedSeconds,
+              isOffline: body.isOffline,
+              sessionId: body.sessionId,
+              endPosition: body.endPosition,
+            });
           }
         } catch {
           // analytics must never break the app

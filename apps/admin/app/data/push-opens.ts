@@ -1,6 +1,7 @@
 // The Push page's reads: how many devices a push reaches, and what each recent
 // push was followed by (its push opens and the listens started after it
 // against those before it). Read-only.
+import { countListensStarted } from "@form-at/data/listens";
 import { createServerFn } from "@tanstack/react-start";
 import { assertAdminRole } from "~/utils/accessRole";
 import { type LinkMeasure, linkMeasure, pushWindow } from "~/utils/pushWindow";
@@ -44,22 +45,6 @@ async function countPushOpens(db: D1Database, fromMs: number, toMs: number): Pro
   return row.n;
 }
 
-// A listen belongs to the moment of its first segment: one already going when
-// the push went out has segments on both sides of it.
-async function countListens(db: D1Database, fromMs: number, toMs: number): Promise<number> {
-  const row = await db
-    .prepare(
-      `SELECT COUNT(*) AS n
-       FROM (SELECT MIN(started_at) AS first FROM plays
-             GROUP BY COALESCE(session_id, 'legacy-' || id))
-       WHERE first >= ? AND first < ?`,
-    )
-    .bind(fromMs, toMs)
-    .first<{ n: number }>();
-  if (!row) throw new Error("plays count returned no row");
-  return row.n;
-}
-
 /**
  * The most recent pushes, newest first, each with what followed it. Listens
  * are counted for every push; push opens only where the link stores them.
@@ -84,8 +69,8 @@ export async function readPushResults(db: D1Database, now: Date): Promise<PushRe
         link === "yes" && window.opensToMs <= window.opensFromMs ? "same-hour" : link;
       const [pushOpens, listensAfter, listensBefore] = await Promise.all([
         measure === "yes" ? countPushOpens(db, window.opensFromMs, window.opensToMs) : null,
-        countListens(db, send.sentAt, window.listensToMs),
-        countListens(db, window.beforeFromMs, send.sentAt),
+        countListensStarted(db, send.sentAt, window.listensToMs),
+        countListensStarted(db, window.beforeFromMs, send.sentAt),
       ]);
       return {
         sentAt: send.sentAt,
