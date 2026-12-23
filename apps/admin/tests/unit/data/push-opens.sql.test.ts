@@ -99,6 +99,15 @@ describe("readPushResults on SQLite", () => {
     expect(result).toMatchObject({ listensAfter: 2, listensBefore: 1, hours: 48 });
   });
 
+  it("counts a listen already going when the push went out as before it only", async () => {
+    const sent = at("2026-12-20T10:20:00Z");
+    send(sent, "one", "/?ref=push");
+    play("going", sent - 60_000);
+    play("going", sent + 60_000);
+    const [result] = await readPushResults(db, NOW);
+    expect(result).toMatchObject({ listensAfter: 0, listensBefore: 1 });
+  });
+
   it("says why a push cannot be measured, counts no push opens for it, and still counts listens", async () => {
     const sent = at("2026-12-10T10:00:00Z");
     send(sent, "old", null);

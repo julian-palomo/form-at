@@ -9,6 +9,14 @@ import { withAppContext } from "~/utils/audioUrl";
 import { isDevModeActive } from "~/utils/devMode";
 import { MAX_LISTENED_SECONDS } from "~/utils/playTracking";
 
+// A shorter stretch isn't stored: `/api/signal` rejects it too.
+const MIN_SEGMENT_SECONDS = 3;
+
+// How often a playing set sends the time so far. It is the most a listener
+// loses when the phone closes the app with no event to say so. Each
+// checkpoint is a row in `plays`, so a shorter one costs more rows.
+const CHECKPOINT_MS = 2 * 60 * 1000;
+
 type AudioProps = {
   onPlay: () => void;
   onPause: () => void;
@@ -56,17 +64,21 @@ export function useAudioPlayer(audioRef: RefObject<HTMLAudioElement | null>): Au
   // already belongs to the next set, at 0, when the previous set's beacon
   // goes out.
   const lastPositionsRef = useRef(new Map<string, number>());
+  const lastCheckpointRef = useRef<{
+    session: string | null;
+    position: number;
+  } | null>(null);
   const nowPlayingRef = useRef<MusicSet | null>(nowPlaying);
   useEffect(() => {
     nowPlayingRef.current = nowPlaying;
   }, [nowPlaying]);
 
   // useCallback required — React Compiler cannot memoize functions that mutate refs
-  const sendPlay = useCallback((track: MusicSet | null) => {
+  const sendPlay = useCallback((track: MusicSet | null, now = Date.now()) => {
     if (!track || !playStartRef.current) return;
-    const rawElapsed = Math.floor((Date.now() - playStartRef.current) / 1000);
+    const rawElapsed = Math.floor((now - playStartRef.current) / 1000);
     playStartRef.current = null;
-    if (rawElapsed < 3) return;
+    if (rawElapsed < MIN_SEGMENT_SECONDS) return;
     // This browser is the operator's own test rig — see devMode.ts. Reset
     // above already happened; nothing past this point should run.
     if (isDevModeActive()) return;
@@ -120,6 +132,38 @@ export function useAudioPlayer(audioRef: RefObject<HTMLAudioElement | null>): Au
     if (!sent) void queueSignalForReplay(payload);
   }, []);
 
+  // Sends the time listened so far without waiting for the segment to end; a
+  // set that is still playing goes on in a new segment of the same listen.
+  // The new segment starts where the last whole second sent ended, not now,
+  // so the fraction isn't lost at each checkpoint. A stretch too short to be
+  // stored is left running instead of being dropped.
+  //
+  // A set stalled on a lost connection fires no `pause`, so its clock keeps
+  // running: when the position hasn't moved since the last checkpoint nothing
+  // was heard, and the time is dropped instead of being sent at every hide.
+  // useCallback: the effects below depend on its identity.
+  const checkpoint = useCallback(() => {
+    const track = nowPlayingRef.current;
+    const start = playStartRef.current;
+    const audio = audioRef.current;
+    if (!track || !audio || start === null) return;
+    const now = Date.now();
+    const elapsed = Math.floor((now - start) / 1000);
+    if (elapsed < MIN_SEGMENT_SECONDS) return;
+    const session = sessionIdRef.current;
+    // Read from the element, not from its last `timeupdate`: a hidden page
+    // may get those late, and a set that did play would look stalled.
+    const position = audio.currentTime;
+    const last = lastCheckpointRef.current;
+    if (last?.session === session && last.position === position) {
+      playStartRef.current = now;
+      return;
+    }
+    lastCheckpointRef.current = { session, position };
+    sendPlay(track, now);
+    if (!audio.paused) playStartRef.current = start + elapsed * 1000;
+  }, [sendPlay, audioRef]);
+
   useEffect(() => {
     if (!nowPlaying) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -145,23 +189,36 @@ export function useAudioPlayer(audioRef: RefObject<HTMLAudioElement | null>): Au
     const onTime = () => {
       const trackId = audio.dataset.trackId;
       if (trackId) lastPositionsRef.current.set(trackId, Math.floor(audio.currentTime));
+      const start = playStartRef.current;
+      if (start !== null && Date.now() - start >= CHECKPOINT_MS) checkpoint();
     };
     audio.addEventListener("timeupdate", onTime);
     return () => audio.removeEventListener("timeupdate", onTime);
-  }, [audioRef]);
+  }, [audioRef, checkpoint]);
 
+  // Becoming hidden is the last thing a phone reliably tells a page: an app
+  // swiped away or killed in the background fires neither `pagehide` nor
+  // `beforeunload`. `pagehide` covers a page that closes while visible; when
+  // both fire, the second finds nothing left to send.
   useEffect(() => {
-    const handleUnload = () => {
-      sendPlay(nowPlayingRef.current);
+    const handleLeave = () => {
+      checkpoint();
       const audio = audioRef.current;
       const track = nowPlayingRef.current;
       if (audio && track && !audio.paused && audio.currentTime > 0) {
         useStore.getState().setLastPosition(track.id, Math.floor(audio.currentTime));
       }
     };
-    window.addEventListener("beforeunload", handleUnload);
-    return () => window.removeEventListener("beforeunload", handleUnload);
-  }, [sendPlay, audioRef]);
+    const handleVisibility = () => {
+      if (document.visibilityState === "hidden") handleLeave();
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
+    window.addEventListener("pagehide", handleLeave);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibility);
+      window.removeEventListener("pagehide", handleLeave);
+    };
+  }, [checkpoint, audioRef]);
 
   // True until a track has been mounted via this effect once. The very first
   // mount is the persist-rehydration restore — silent, paused, with a saved

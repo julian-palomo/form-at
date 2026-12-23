@@ -11,6 +11,9 @@
 import { execFileSync } from "node:child_process";
 
 const DB = "form-at-analytics";
+// One listen is stored as many rows (see session_id in schema.sql), so plays
+// are counted by session and never by row.
+const PLAYS = "COUNT(DISTINCT COALESCE(session_id, 'legacy-' || id))";
 const RAW = process.argv.includes("--raw");
 
 function query(sql) {
@@ -53,9 +56,9 @@ function section(title) {
 section("PER-SET STATS");
 const perSet = query(`
   SELECT set_id, set_title, set_artist,
-         COUNT(*) AS plays,
+         ${PLAYS} AS plays,
          SUM(listened_seconds) AS total_seconds,
-         ROUND(AVG(listened_seconds)) AS avg_seconds,
+         ROUND(SUM(listened_seconds) * 1.0 / ${PLAYS}) AS avg_seconds,
          MIN(started_at) AS first_play,
          MAX(started_at) AS last_play
   FROM plays
@@ -75,11 +78,11 @@ for (const r of perSet) {
 // ── Totals ─────────────────────────────────────────────────────────────────
 section("OVERALL TOTALS");
 const totals = query(`
-  SELECT COUNT(*) AS plays,
+  SELECT ${PLAYS} AS plays,
          COUNT(DISTINCT set_id) AS unique_sets,
          COUNT(DISTINCT country) AS countries,
          SUM(listened_seconds) AS total_seconds,
-         ROUND(AVG(listened_seconds)) AS avg_seconds
+         ROUND(SUM(listened_seconds) * 1.0 / ${PLAYS}) AS avg_seconds
   FROM plays
 `)[0];
 console.log(`plays:           ${totals.plays}`);
@@ -91,7 +94,7 @@ console.log(`avg per play:    ${fmtDuration(totals.avg_seconds)}`);
 // ── Countries ──────────────────────────────────────────────────────────────
 section("BY COUNTRY");
 const countries = query(`
-  SELECT country, COUNT(*) AS plays, SUM(listened_seconds) AS total_seconds
+  SELECT country, ${PLAYS} AS plays, SUM(listened_seconds) AS total_seconds
   FROM plays
   GROUP BY country
   ORDER BY plays DESC
@@ -103,7 +106,7 @@ for (const r of countries) {
 // ── Country × set ──────────────────────────────────────────────────────────
 section("COUNTRY × SET");
 const matrix = query(`
-  SELECT set_id, country, COUNT(*) AS plays
+  SELECT set_id, country, ${PLAYS} AS plays
   FROM plays
   GROUP BY set_id, country
   ORDER BY set_id, plays DESC
@@ -116,7 +119,7 @@ for (const r of matrix) {
 section("BY DAY");
 const daily = query(`
   SELECT DATE(started_at / 1000, 'unixepoch') AS day,
-         COUNT(*) AS plays,
+         ${PLAYS} AS plays,
          SUM(listened_seconds) AS total_seconds
   FROM plays
   GROUP BY day

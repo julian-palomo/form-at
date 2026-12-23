@@ -4,7 +4,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { assertAdminRole } from "~/utils/accessRole";
 import { type LinkMeasure, linkMeasure, pushWindow } from "~/utils/pushWindow";
-import { DISTINCT_PLAYS } from "./admin-stats";
 import { orNull } from "./overview";
 import { fetchRecentPushSends } from "./push-sends";
 import { SAMPLE_DEVICE_COUNT, samplePushResults } from "./sample-push";
@@ -45,9 +44,16 @@ async function countPushOpens(db: D1Database, fromMs: number, toMs: number): Pro
   return row.n;
 }
 
+// A listen belongs to the moment of its first segment: one already going when
+// the push went out has segments on both sides of it.
 async function countListens(db: D1Database, fromMs: number, toMs: number): Promise<number> {
   const row = await db
-    .prepare(`SELECT ${DISTINCT_PLAYS} AS n FROM plays WHERE started_at >= ? AND started_at < ?`)
+    .prepare(
+      `SELECT COUNT(*) AS n
+       FROM (SELECT MIN(started_at) AS first FROM plays
+             GROUP BY COALESCE(session_id, 'legacy-' || id))
+       WHERE first >= ? AND first < ?`,
+    )
     .bind(fromMs, toMs)
     .first<{ n: number }>();
   if (!row) throw new Error("plays count returned no row");

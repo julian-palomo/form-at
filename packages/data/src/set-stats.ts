@@ -21,9 +21,8 @@ export const TREND_WINDOW_DAYS = 60;
 
 /**
  * Seconds listened per play: everything listened ÷ distinct plays. Never an
- * AVG over `plays` rows: a row is one listening SEGMENT (a pause starts a
- * new one), so that average is "time until the next pause", well short of a
- * play. Rows from before session_id existed still count as one play each,
+ * AVG over `plays` rows: a row is one listening SEGMENT (a pause or a
+ * checkpoint starts a new one), so that average is well short of a play. Rows from before session_id existed still count as one play each,
  * so older sets read low by however often their listeners paused. 0 with no
  * plays.
  */
@@ -59,6 +58,24 @@ export function bucketByWeek(daily: number[], bucketDays: number): number[] {
   return buckets;
 }
 
+/**
+ * The three countries with the most listens of a set, in lower case. Listens,
+ * not rows: one long listen is stored as many segments.
+ */
+export async function readTopCountries(db: D1Database, setId: string): Promise<string[]> {
+  const rows = await db
+    .prepare(
+      `SELECT country FROM plays
+       WHERE set_id = ? AND country != 'unknown'
+       GROUP BY country
+       ORDER BY COUNT(DISTINCT COALESCE(session_id, 'legacy-' || id)) DESC, country
+       LIMIT 3`,
+    )
+    .bind(setId)
+    .all<{ country: string }>();
+  return rows.results.map((r) => r.country.toLowerCase());
+}
+
 export const fetchSetStats = createServerFn({ method: "GET" })
   .inputValidator(parseSetId)
   .handler(async ({ data: setId, context }) => {
@@ -69,9 +86,9 @@ export const fetchSetStats = createServerFn({ method: "GET" })
       const db = cf?.env?.DB;
       if (!db) return null;
 
-      const [row, countries, daily] = await Promise.all([
+      const [row, topCountries, daily] = await Promise.all([
         // COUNT(DISTINCT ...), not COUNT(*): `plays` has one row per ≥3s
-        // LISTENING SEGMENT (sendPlay fires on pause/track-change/unload),
+        // LISTENING SEGMENT (sendPlay fires on pause/track-change/checkpoint),
         // not one row per play — see schema.sql's `session_id` comment for
         // the full mechanism and why the COALESCE fallback is safe for rows
         // that predate that column.
@@ -92,14 +109,7 @@ export const fetchSetStats = createServerFn({ method: "GET" })
             first_play: number | null;
             last_play: number | null;
           }>(),
-        db
-          .prepare(
-            `SELECT country FROM plays
-             WHERE set_id = ? AND country != 'unknown'
-             GROUP BY country ORDER BY COUNT(*) DESC LIMIT 3`,
-          )
-          .bind(setId)
-          .all<{ country: string }>(),
+        readTopCountries(db, setId),
         // Same COUNT(DISTINCT ...) dedup as play_count above, applied per
         // day — a session spanning midnight counts once on each day it
         // touches, which is the right trend semantics (activity happened on
@@ -129,7 +139,7 @@ export const fetchSetStats = createServerFn({ method: "GET" })
         countryCount: row.country_count,
         firstPlay: row.first_play,
         lastPlay: row.last_play,
-        topCountries: countries.results.map((r) => r.country.toLowerCase()),
+        topCountries,
         weeklyPlays: bucketByWeek(dailyDense, TREND_BUCKET_DAYS),
       } satisfies SetStats;
     } catch {

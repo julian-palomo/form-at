@@ -33,7 +33,7 @@ export const fetchOverallStats = createServerFn({ method: "GET" }).handler(async
     if (!db) return pickStatsForMissingDb(cf?.hasCloudflareEnv);
 
     // COUNT(DISTINCT ...), not COUNT(*): `plays` has one row per ≥3s
-    // LISTENING SEGMENT (sendPlay fires on pause/track-change/unload), not
+    // LISTENING SEGMENT (sendPlay fires on pause/track-change/checkpoint), not
     // one row per play — see schema.sql's `session_id` comment for the full
     // mechanism and why the COALESCE fallback is safe for rows that
     // predate that column. totalSeconds is untouched — SUM over every

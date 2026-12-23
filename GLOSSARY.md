@@ -103,6 +103,14 @@ stops or moves to another set, however many times it was paused in between
 as its own listen). Time listened is counted apart, in seconds.\
 _Avoid_: play (for the count), stream.
 
+**Segment**: One stretch of a listen, stored as one row of `plays`. A pause,
+a change of set or a **checkpoint** ends it. Count listens, never segments.\
+_Avoid_: play, chunk.
+
+**Checkpoint**: Sending the time listened so far while a set plays, every two
+minutes and when the page is hidden, so an app the phone closes loses little.\
+_Avoid_: heartbeat, flush, ping.
+
 **Leaving curve**: For one set, the share of its listens still going at
 each tenth of the set, from where each listen ended (`plays.end_position`).
 Drawn only once the set has 20 listens with a known end.\
