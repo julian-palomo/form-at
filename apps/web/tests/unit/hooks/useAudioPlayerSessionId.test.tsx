@@ -67,7 +67,7 @@ describe("useAudioPlayer sendPlay — session id", () => {
     expect(bodies[1].sessionId).toBe(bodies[0].sessionId);
   });
 
-  it("the beforeunload beacon carries the session id set at track load, not null", async () => {
+  it("the pagehide beacon carries the session id set at track load, not null", async () => {
     const track = sets[0];
     if (!track) throw new Error("catalogue empty");
     const beaconSpy = vi.spyOn(navigator, "sendBeacon").mockReturnValue(true);
@@ -81,9 +81,9 @@ describe("useAudioPlayer sendPlay — session id", () => {
     await act(async () => vi.advanceTimersByTime(3500));
 
     // No onPause — the only beacon for this engagement comes from the
-    // beforeunload handler, which reads the SAME sessionIdRef set when the
+    // pagehide handler, which reads the SAME sessionIdRef set when the
     // track loaded (it's a ref, not React state torn down between renders).
-    act(() => window.dispatchEvent(new Event("beforeunload")));
+    act(() => window.dispatchEvent(new Event("pagehide")));
 
     const bodies = await capturedBeacons(beaconSpy);
     expect(bodies).toHaveLength(1);

@@ -542,6 +542,12 @@ never again exceed its bound — it does not turn the measurement into true
 active-decode-time tracking, which would need a different signal
 (`audio.currentTime` deltas) and carries its own tradeoff against scrubbing/
 seeking. Left as a separate, larger question for if it turns out to matter.
+Since issue #219 a playing set also sends its time at checkpoints (every two
+minutes, when the page is hidden, and on `pagehide`, which replaced
+`beforeunload`), because a phone that closes the app gives no event and the
+whole segment was lost. The cap is still per segment: a stall after a
+checkpoint can over-count up to one track length. `stalled` and `waiting` are
+still not handled.
 
 **b. The public plays number is mostly the operator's own testing, and
 nothing in the data can prove how much.** Day-distribution audit: 157 of 373

@@ -147,7 +147,7 @@ describe("useAudioPlayer sendPlay — end position", () => {
     act(() => result.current.audioProps.onPlay());
     await act(async () => vi.advanceTimersByTime(3500));
     timeUpdateAt(42);
-    act(() => window.dispatchEvent(new Event("beforeunload")));
+    act(() => window.dispatchEvent(new Event("pagehide")));
 
     const bodies = await capturedBeacons(beaconSpy);
     expect(bodies[0].endPosition).toBe(42);

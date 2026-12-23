@@ -9,6 +9,14 @@ import { withAppContext } from "~/utils/audioUrl";
 import { isDevModeActive } from "~/utils/devMode";
 import { MAX_LISTENED_SECONDS } from "~/utils/playTracking";
 
+// A shorter stretch isn't stored: `/api/signal` rejects it too.
+const MIN_SEGMENT_SECONDS = 3;
+
+// How often a playing set sends the time so far. It is the most a listener
+// loses when the phone closes the app with no event to say so. Each
+// checkpoint is a row in `plays`, so a shorter one costs more rows.
+const CHECKPOINT_MS = 2 * 60 * 1000;
+
 type AudioProps = {
   onPlay: () => void;
   onPause: () => void;
@@ -66,7 +74,7 @@ export function useAudioPlayer(audioRef: RefObject<HTMLAudioElement | null>): Au
     if (!track || !playStartRef.current) return;
     const rawElapsed = Math.floor((Date.now() - playStartRef.current) / 1000);
     playStartRef.current = null;
-    if (rawElapsed < 3) return;
+    if (rawElapsed < MIN_SEGMENT_SECONDS) return;
     // This browser is the operator's own test rig — see devMode.ts. Reset
     // above already happened; nothing past this point should run.
     if (isDevModeActive()) return;
@@ -120,6 +128,22 @@ export function useAudioPlayer(audioRef: RefObject<HTMLAudioElement | null>): Au
     if (!sent) void queueSignalForReplay(payload);
   }, []);
 
+  // Sends the time listened so far without waiting for the segment to end; a
+  // set that is still playing goes on in a new segment of the same listen.
+  // The new segment starts where the last whole second sent ended, not now,
+  // so the fraction isn't lost at each checkpoint. A stretch too short to be
+  // stored is left running instead of being dropped.
+  const checkpoint = useCallback(() => {
+    const track = nowPlayingRef.current;
+    const start = playStartRef.current;
+    if (!track || start === null) return;
+    const elapsed = Math.floor((Date.now() - start) / 1000);
+    if (elapsed < MIN_SEGMENT_SECONDS) return;
+    sendPlay(track);
+    const audio = audioRef.current;
+    if (audio && !audio.paused) playStartRef.current = start + elapsed * 1000;
+  }, [sendPlay, audioRef]);
+
   useEffect(() => {
     if (!nowPlaying) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -145,23 +169,36 @@ export function useAudioPlayer(audioRef: RefObject<HTMLAudioElement | null>): Au
     const onTime = () => {
       const trackId = audio.dataset.trackId;
       if (trackId) lastPositionsRef.current.set(trackId, Math.floor(audio.currentTime));
+      const start = playStartRef.current;
+      if (start !== null && Date.now() - start >= CHECKPOINT_MS) checkpoint();
     };
     audio.addEventListener("timeupdate", onTime);
     return () => audio.removeEventListener("timeupdate", onTime);
-  }, [audioRef]);
+  }, [audioRef, checkpoint]);
 
+  // Becoming hidden is the last thing a phone reliably tells a page: an app
+  // swiped away or killed in the background fires neither `pagehide` nor
+  // `beforeunload`. `pagehide` covers a page that closes while visible; when
+  // both fire, the second finds nothing left to send.
   useEffect(() => {
-    const handleUnload = () => {
-      sendPlay(nowPlayingRef.current);
+    const handleLeave = () => {
+      checkpoint();
       const audio = audioRef.current;
       const track = nowPlayingRef.current;
       if (audio && track && !audio.paused && audio.currentTime > 0) {
         useStore.getState().setLastPosition(track.id, Math.floor(audio.currentTime));
       }
     };
-    window.addEventListener("beforeunload", handleUnload);
-    return () => window.removeEventListener("beforeunload", handleUnload);
-  }, [sendPlay, audioRef]);
+    const handleVisibility = () => {
+      if (document.visibilityState === "hidden") handleLeave();
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
+    window.addEventListener("pagehide", handleLeave);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibility);
+      window.removeEventListener("pagehide", handleLeave);
+    };
+  }, [checkpoint, audioRef]);
 
   // True until a track has been mounted via this effect once. The very first
   // mount is the persist-rehydration restore — silent, paused, with a saved

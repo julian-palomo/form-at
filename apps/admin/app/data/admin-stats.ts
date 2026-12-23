@@ -59,7 +59,7 @@ export type AppLaunchStats = {
 
 export type PlayStats = {
   total: number;
-  /** Rows with `is_offline IS NULL` (recorded before `is_offline` tracking
+  /** Listens whose every row has `is_offline IS NULL` (recorded before `is_offline` tracking
    *  existed, or by a stale client mid-rollout) count toward `total` but not
    *  toward either of these two — the same exclusion schema.sql's own "useful
    *  queries" comment documents for this ratio. */
@@ -386,21 +386,21 @@ export async function fetchPlayStats(db: D1Database): Promise<PlayStats> {
   // `total`, `topSets.play_count` and the trend below all use
   // COUNT(DISTINCT COALESCE(session_id, 'legacy-' || id)), not COUNT(*):
   // `plays` has one row per ≥3s LISTENING SEGMENT (sendPlay fires on
-  // pause/track-change/unload), not one row per play — see schema.sql's
+  // pause/track-change/checkpoint), not one row per play — see schema.sql's
   // `session_id` comment for the full mechanism and why the COALESCE
   // fallback is safe for rows that predate that column.
   //
-  // offline_count/online_count deliberately stay COUNT(*): that ratio
-  // measures volume of listening ACTIVITY by delivery mode, not distinct
-  // plays, and a session that crosses connectivity states has no single
-  // correct bucket to collapse into.
+  // offline_count/online_count count listens as well, by the Music page's
+  // rule (readSavedShare): offline when any segment was. Counting rows would
+  // weigh one long listen as dozens.
   const [totals, topSets, trend] = await Promise.all([
     db
       .prepare(
-        `SELECT COUNT(DISTINCT COALESCE(session_id, 'legacy-' || id)) as total,
-                COALESCE(SUM(CASE WHEN is_offline = 1 THEN 1 ELSE 0 END), 0) as offline_count,
-                COALESCE(SUM(CASE WHEN is_offline = 0 THEN 1 ELSE 0 END), 0) as online_count
-         FROM plays`,
+        `SELECT COUNT(*) as total,
+                COALESCE(SUM(saved = 1), 0) as offline_count,
+                COALESCE(SUM(saved = 0), 0) as online_count
+         FROM (SELECT MAX(is_offline) AS saved FROM plays
+               GROUP BY COALESCE(session_id, 'legacy-' || id))`,
       )
       .first<{ total: number; offline_count: number; online_count: number }>(),
     db

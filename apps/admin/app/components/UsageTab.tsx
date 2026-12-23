@@ -342,8 +342,8 @@ export function UsageTab({ stats, edgeTraffic, rumVisits, rumHistory }: UsageTab
             <TerminalRow label="avg_per_play" value={avgPerPlayLabel} dimValue />
           </div>
           <p className="mt-1 text-xs text-grey/70">
-            minutes actually played, summed over every pause-to-pause segment. avg_per_play divides
-            by distinct plays: cumulative, so a replayed section counts twice and it can run past a
+            minutes actually played, summed over every stored segment. avg_per_play divides by
+            distinct plays: cumulative, so a replayed section counts twice and it can run past a
             set's length. plays from before 2026-08-20 each count every segment as a play, so older
             sets read low.
           </p>

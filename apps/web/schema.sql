@@ -44,7 +44,8 @@ ALTER TABLE plays ADD COLUMN is_offline INTEGER;
 -- once when a track loads, unchanged across pause/resume of that same
 -- track, and regenerated on the next track load (including returning to a
 -- track played earlier). Exists because `plays` has one row per ≥3s
--- LISTENING SEGMENT (sendPlay fires on pause/track-change/unload), not one
+-- LISTENING SEGMENT (sendPlay fires on pause, on a track change and at each
+-- checkpoint, about every two minutes while a set plays), not one
 -- row per play: a listener who pauses three times during one set produces
 -- four rows for one real play. `COUNT(*)` over this table therefore counts
 -- segments, not plays, and inflates visibly at normal pause/resume
@@ -162,14 +163,14 @@ ALTER TABLE events ADD COLUMN place TEXT;
 -- Useful queries:
 --
 -- Play counts per set — COUNT(DISTINCT ...) dedupes the listening-segment
--- rows sendPlay writes on every pause/track-change/unload back down to real
--- plays (see session_id's own comment above). avg_secs stays a per-segment
--- average deliberately — "how long a segment lasts before a pause" is a
--- different, still-useful number from "how long a play lasts", and turning
--- it into the latter needs summing per-session first, not asked for here:
+-- rows sendPlay writes on every pause/track-change/checkpoint back down to
+-- real plays (see session_id's own comment above). avg_secs is the time per
+-- play, never AVG(listened_seconds): that averages segments, which a
+-- checkpoint ends about every two minutes:
 --   SELECT set_title, set_artist,
 --          COUNT(DISTINCT COALESCE(session_id, 'legacy-' || id)) AS plays,
---          ROUND(AVG(listened_seconds)) AS avg_secs
+--          SUM(listened_seconds) /
+--            COUNT(DISTINCT COALESCE(session_id, 'legacy-' || id)) AS avg_secs
 --   FROM plays GROUP BY set_id ORDER BY plays DESC;
 --
 -- Listeners by country:
@@ -181,13 +182,12 @@ ALTER TABLE events ADD COLUMN place TEXT;
 --          COUNT(DISTINCT COALESCE(session_id, 'legacy-' || id)) AS plays
 --   FROM plays GROUP BY day ORDER BY day DESC;
 --
--- Offline vs network SEGMENTS (NULL = pre-is_offline rows, exclude from the
--- ratio). Deliberately COUNT(*), not deduped by session: this measures
--- volume of listening activity by delivery mode, not distinct plays, and a
--- session that crosses connectivity states has no single correct bucket to
--- collapse into:
---   SELECT is_offline, COUNT(*) AS segments FROM plays
---   WHERE is_offline IS NOT NULL GROUP BY is_offline;
+-- Offline vs network plays (NULL = pre-is_offline rows, exclude from the
+-- ratio). A play is offline when any of its segments was:
+--   SELECT offline, COUNT(*) AS plays FROM (
+--     SELECT MAX(is_offline) AS offline FROM plays
+--     GROUP BY COALESCE(session_id, 'legacy-' || id)
+--   ) WHERE offline IS NOT NULL GROUP BY offline;
 --
 -- Install funnel (shown → accepted / dismissed), last 30 days:
 --   SELECT event_type, COUNT(*) AS n FROM events
