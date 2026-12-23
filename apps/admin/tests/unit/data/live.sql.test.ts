@@ -81,7 +81,27 @@ describe("readLive", () => {
       arrivals: none,
       appOpens: none,
       setsToday: [],
+      intakeProblems: 0,
     });
+  });
+
+  it("adds up what couldn't be stored in the last seven days, without what the rules leave out", async () => {
+    const problem = (day: string, reason: string, count: number) =>
+      db.raw
+        .prepare(
+          "INSERT INTO intake_problems (day, kind, reason, count) VALUES (?, 'listen', ?, ?)",
+        )
+        .run(day, reason, count);
+    problem("2026-12-23", "malformed", 2);
+    problem("2026-12-17", "failed_tries", 3);
+    problem("2026-12-16", "malformed", 50);
+    problem("2026-12-23", "not_kept", 70);
+    expect((await readLive(db, NOW)).intakeProblems).toBe(5);
+  });
+
+  it("gives null, never 0, when the problems can't be read", async () => {
+    db.raw.exec("DROP TABLE intake_problems");
+    expect((await readLive(db, NOW)).intakeProblems).toBeNull();
   });
 
   it("gives null for a source that fails, and the others as they are", async () => {
@@ -117,6 +137,7 @@ describe("keepLastRead", () => {
     arrivals: { today: 1, week: 1 },
     appOpens: { today: 1, week: 1 },
     setsToday: [],
+    intakeProblems: 0,
     ...over,
   });
 
@@ -131,6 +152,12 @@ describe("keepLastRead", () => {
   it("is complete once everything was read, zeros included", () => {
     const zeros = live({ arrivals: { today: 0, week: 0 } });
     expect(keepLastRead(live(), zeros)).toEqual({ data: zeros, isComplete: true });
+  });
+
+  it("keeps the last count of problems when it can't be read", () => {
+    const kept = keepLastRead(live({ intakeProblems: 4 }), live({ intakeProblems: null }));
+    expect(kept.data.intakeProblems).toBe(4);
+    expect(kept.isComplete).toBe(false);
   });
 
   it("has nothing to keep for a source never read", () => {

@@ -104,5 +104,6 @@ export function sampleLive(now: Date): Live {
       { setId: "sample-7", name: "Julz Lever · Form:at 004", seconds: 52 * 60 },
       { setId: "sample-8", name: "Dzeko · Form:at 004", seconds: 21 * 60 },
     ],
+    intakeProblems: 0,
   };
 }

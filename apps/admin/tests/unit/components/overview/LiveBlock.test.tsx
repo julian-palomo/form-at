@@ -66,6 +66,25 @@ it("has words for a day with nothing and for no answer at all", () => {
   expect(screen.getByText("Today's numbers couldn't be read.")).toBeTruthy();
 });
 
+it("says nothing about storing when every message was stored", () => {
+  render(<LiveBlock initial={live({ intakeProblems: 0 })} />);
+  expect(screen.queryByText(/couldn't be stored/)).toBeNull();
+  expect(screen.queryByText(/failed to store/)).toBeNull();
+});
+
+it("says how many messages couldn't be stored, one or several", () => {
+  const { unmount } = render(<LiveBlock initial={live({ intakeProblems: 1 })} />);
+  expect(screen.getByText("1 message couldn't be stored in the last 7 days.")).toBeTruthy();
+  unmount();
+  render(<LiveBlock initial={live({ intakeProblems: 12 })} />);
+  expect(screen.getByText("12 messages couldn't be stored in the last 7 days.")).toBeTruthy();
+});
+
+it("says so when it can't read whether messages failed to store", () => {
+  render(<LiveBlock initial={live({ intakeProblems: null })} />);
+  expect(screen.getByText("Whether messages failed to store couldn't be read.")).toBeTruthy();
+});
+
 it("says how long a listen takes to show, when a day starts and what the charts leave out", () => {
   render(<LiveBlock initial={live()} />);
   const note = screen.getByText(/This block updates by itself every 30 seconds/).textContent;

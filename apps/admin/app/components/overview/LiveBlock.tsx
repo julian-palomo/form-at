@@ -106,6 +106,15 @@ export function LiveBlock({ initial }: { initial: Live | null }) {
               )}
             </div>
           </div>
+          {data.intakeProblems === null && (
+            <Unavailable>Whether messages failed to store couldn't be read.</Unavailable>
+          )}
+          {data.intakeProblems !== null && data.intakeProblems > 0 && (
+            <p className="mt-3 rounded-card border border-gold/40 px-3 py-3 text-sm text-white">
+              {data.intakeProblems} {data.intakeProblems === 1 ? "message" : "messages"} couldn't be
+              stored in the last 7 days.
+            </p>
+          )}
         </>
       ) : (
         <Unavailable>Today's numbers couldn't be read.</Unavailable>
