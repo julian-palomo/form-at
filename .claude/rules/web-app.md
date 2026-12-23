@@ -93,4 +93,4 @@ A route with only `server.handlers` and no `component` is a pure endpoint — th
 router never tries to render it. Use `createServerFn` for data fetching from
 client code, never a raw `fetch` to an internal API route. The one exception is
 `GET /api/figures` (`useFigures`), whose figures must be fresh on every read:
-the service worker answers `/_serverFn/*` with the previous response.
+the service worker answers a `GET` to `/_serverFn/*` with the previous response.

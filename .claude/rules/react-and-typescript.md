@@ -59,8 +59,9 @@ React 19.2 with the React Compiler (`babel-plugin-react-compiler` in both apps'
 
 - **Data from client code goes through `createServerFn`**, never a raw `fetch` to
   an internal API route. One exception, `GET /api/figures`: the service worker
-  answers `/_serverFn/*` with the previous response, so data that must be fresh
-  on every read can't go through a server function.
+  answers a `GET` to `/_serverFn/*` with the previous response, and these figures
+  must be fresh on every read. Another read that must be can be a `POST` server
+  function, which it leaves alone.
 - **Anything taking client input chains `.inputValidator()`** (the method's name
   in the installed `@tanstack/start-client-core`) and narrows `unknown` there.
   Annotating the parameter isn't validation. A set id goes through
