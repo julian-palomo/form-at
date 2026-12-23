@@ -4,6 +4,7 @@
 // whatever day it is run. Every figure is invented.
 import { STATIC_MILESTONES } from "~/utils/milestones";
 import { overviewPeriod } from "~/utils/period";
+import type { Live } from "./live";
 import type { Overview } from "./overview";
 
 // How a week's total falls on its days, Monday to Sunday: more at the weekend.
@@ -83,5 +84,24 @@ export function sampleOverview(now: Date): Overview {
     },
     milestones: [...STATIC_MILESTONES],
     isSampleData: true,
+  };
+}
+
+export function sampleLive(now: Date): Live {
+  const readAt = now.getTime();
+  return {
+    readAt,
+    now: { goingOn: 2, lastStoredAt: readAt - 60_000 },
+    listening: {
+      listens: { today: 6, week: 31 },
+      seconds: { today: 2.4 * HOUR, week: 11.8 * HOUR },
+    },
+    arrivals: { today: 14, week: 52 },
+    appOpens: { today: 9, week: 37 },
+    setsToday: [
+      { setId: "sample-6", name: "hubey · Form:at 004", seconds: 71 * 60 },
+      { setId: "sample-7", name: "Julz Lever · Form:at 004", seconds: 52 * 60 },
+      { setId: "sample-8", name: "Dzeko · Form:at 004", seconds: 21 * 60 },
+    ],
   };
 }

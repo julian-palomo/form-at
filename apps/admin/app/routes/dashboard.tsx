@@ -14,16 +14,23 @@ import { createFileRoute } from "@tanstack/react-router";
 // Pure display: aggregate COUNT/GROUP BY reads only (see
 // ~/data/overview.ts), no mutations, no forms, nothing that writes.
 import { OverviewPage } from "~/components/overview/OverviewPage";
+import { fetchLive } from "~/data/live";
 import { fetchOverview } from "~/data/overview";
 
 export const Route = createFileRoute("/dashboard")({
   // Awaited, not deferred: the read is the whole page, and each block inside
   // it already degrades on its own.
-  loader: () => fetchOverview(),
+  loader: async () => {
+    const [overview, live] = await Promise.all([fetchOverview(), fetchLive()]);
+    return { overview, live };
+  },
+  // Never kept after leaving: the live block dates these numbers when it mounts,
+  // so the last visit's would show as just read.
+  gcTime: 0,
   head: () => ({ meta: [{ title: "Overview · Form:at Admin" }] }),
   component: Overview,
 });
 
 function Overview() {
-  return <OverviewPage overview={Route.useLoaderData()} />;
+  return <OverviewPage {...Route.useLoaderData()} />;
 }

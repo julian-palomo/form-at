@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { fillDays, halves, overviewPeriod, sumIfComplete, sumRead, toWeeks } from "~/utils/period";
+import {
+  fillDays,
+  halves,
+  liveBounds,
+  overviewPeriod,
+  sumIfComplete,
+  sumRead,
+  toWeeks,
+} from "~/utils/period";
 
 describe("overviewPeriod", () => {
   // Wednesday 16 December 2026.
@@ -91,5 +99,17 @@ describe("halves and sums", () => {
   it("sums what was read, and null when nothing was", () => {
     expect(sumRead([1, null, 3])).toBe(4);
     expect(sumRead([null, null])).toBeNull();
+  });
+});
+
+describe("liveBounds", () => {
+  it.each([
+    ["a Monday as it starts", "2026-12-21T00:00:00Z", "2026-12-21", "2026-12-21"],
+    ["a Sunday as it ends", "2026-12-27T23:59:59Z", "2026-12-27", "2026-12-21"],
+    ["a week across the year", "2027-01-02T10:00:00Z", "2027-01-02", "2026-12-28"],
+  ])("gives the day and its Monday on %s", (_name, now, day, monday) => {
+    const { dayMs, weekMs } = liveBounds(new Date(now));
+    expect(dayMs).toBe(Date.parse(day));
+    expect(weekMs).toBe(Date.parse(monday));
   });
 });

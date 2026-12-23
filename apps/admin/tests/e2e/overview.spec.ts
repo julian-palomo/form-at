@@ -4,11 +4,12 @@ import { gotoAndHydrate } from "./_helpers";
 // The e2e server has no D1 binding and no Cloudflare env, so the loader
 // returns the sample Overview: these check the page as a whole with it.
 test.describe("admin overview", () => {
-  test("answers the five questions with sample data", async ({ page }) => {
+  test("opens with now and answers the five questions with sample data", async ({ page }) => {
     await gotoAndHydrate(page, "/dashboard");
     await expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
     await expect(page.getByText("sample data")).toBeVisible();
     for (const question of [
+      "What is happening now?",
       "Are we growing?",
       "Is the music being listened to?",
       "Are people coming?",
@@ -44,6 +45,31 @@ test.describe("admin overview", () => {
     await gotoAndHydrate(page, "/dashboard");
     await page.getByRole("link", { name: "More in Music →" }).click();
     await expect(page).toHaveURL(/\/sets$/);
+  });
+
+  test("coming back waits for new numbers instead of showing the last visit's", async ({
+    page,
+  }) => {
+    await gotoAndHydrate(page, "/dashboard");
+    await page.getByRole("link", { name: "More in Music →" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Music" })).toBeVisible();
+
+    let release = () => {};
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let held = 0;
+    await page.route("**/_serverFn/**", async (route) => {
+      held += 1;
+      await released;
+      await route.continue();
+    });
+    await page.goBack();
+    await expect.poll(() => held).toBeGreaterThan(0);
+    const now = page.getByRole("heading", { level: 2, name: "What is happening now?" });
+    await expect(now).toBeHidden();
+    release();
+    await expect(now).toBeVisible();
   });
 
   for (const width of [375, 412]) {

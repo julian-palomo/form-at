@@ -26,7 +26,7 @@ On a phone, the public site (top row) and the admin dashboard (bottom row). The 
     <td align="center">ticket</td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/admin-overview.png" width="180" alt="Admin Overview: visits, app opens, push devices and hours listened, each against the four weeks before"></td>
+    <td><img src="docs/screenshots/admin-overview.png" width="180" alt="Admin Overview: the listens going on now, with today's listens, time listened, arrivals and opens of the app"></td>
     <td><img src="docs/screenshots/admin-music.png" width="180" alt="Admin Music: hours listened each week, as a bar chart, with how to read it"></td>
     <td><img src="docs/screenshots/admin-nights.png" width="180" alt="Admin Nights: how the sale of Form:at 004 is going, tickets sold at each price and the money taken"></td>
     <td><img src="docs/screenshots/admin-door.png" width="180" alt="Admin Door: people inside, room left, cash and card counters and the QR scan button"></td>
