@@ -82,7 +82,10 @@ describe("a listen counts from 20 seconds", () => {
     );
     expect(await countListensStarted(db, 0, 5000)).toBe(1);
     expect(await countListensStarted(db, 5000, 10_000)).toBe(0);
-    expect(await countListensEachSide(db, 0, 5000, 10_000)).toEqual({ before: 1, after: 0 });
+    expect(await countListensEachSide(db, 0, 5000, 10_000)).toEqual({
+      before: { listens: 1, seconds: 30 },
+      after: { listens: 0, seconds: 0 },
+    });
     expect(await readListeningBySetBetween(db, 5000, 10_000)).toEqual([
       { setId: "a", listens: 0, seconds: 15, countedSeconds: 0 },
     ]);

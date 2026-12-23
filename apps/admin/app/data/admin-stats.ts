@@ -189,9 +189,9 @@ export type StoryFunnel = {
 export type ListeningStats = {
   /** Every second listened, as whole minutes. */
   totalMinutes: number;
-  /** Distinct plays (session_id, with each pre-session_id row its own play). */
+  /** Listens that count, a row with no session_id being one of its own. */
   plays: number;
-  /** totalMinutes ÷ plays, one decimal; null with no plays. */
+  /** The minutes of those listens ÷ plays, one decimal; null with no plays. */
   avgMinutesPerPlay: number | null;
   /** Minutes listened per TREND_BUCKET_DAYS bucket over the last
    *  TREND_WINDOW_DAYS, oldest first. */

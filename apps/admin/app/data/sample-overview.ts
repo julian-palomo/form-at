@@ -33,6 +33,7 @@ export function sampleOverview(now: Date): Overview {
       dailySeconds: spread([4.0, 2.6, 5.2, 6.8, 5.9, 6.4, 10.2, 8.6].map((h) => h * HOUR)),
       listensBefore: 31,
       listensLast: 52,
+      countedSecondsLast: 31 * HOUR,
     },
     visits,
     // Counting has just started, as on the day the table got its first row.

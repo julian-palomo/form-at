@@ -37,9 +37,11 @@ export const MILESTONE_WINDOW_DAYS = 70;
 export type Listening = {
   /** Seconds listened on each day of the period. */
   dailySeconds: number[];
-  /** Distinct listens in the four weeks before, and in the last four. */
+  /** Listens that count in the four weeks before, and in the last four. */
   listensBefore: number;
   listensLast: number;
+  /** The seconds of `listensLast`: what their average divides. */
+  countedSecondsLast: number;
 };
 
 export type TopSet = { setId: string; title: string; artist: string; seconds: number };
@@ -108,8 +110,9 @@ export async function readDailyListening(db: D1Database, period: Period): Promis
   ]);
   return {
     dailySeconds: fillDays(period, daily),
-    listensBefore: listens.before,
-    listensLast: listens.after,
+    listensBefore: listens.before.listens,
+    listensLast: listens.after.listens,
+    countedSecondsLast: listens.after.seconds,
   };
 }
 

@@ -213,13 +213,13 @@ export function tapPlacesSentence(tapPlaces: TapPlaces | null): Part[] {
 
 export const MUSIC_HOW_TO_READ = {
   howMuch:
-    "Each bar is the time people spent listening, all sets together. A listen is one go at a set, from pressing play until it stops or they move to another set. Played from a saved set means the set was kept on the phone, so it plays with no signal. A few listens don't say whether they were, and are left out of that percentage.",
+    "Each bar is the time people spent listening, all sets together. A listen is one go at a set, from pressing play until it stops or they move to another set, and it counts once it reaches 20 seconds; the time of shorter ones is still in the bars. Played from a saved set means the set was kept on the phone, so it plays with no signal. A few listens don't say whether they were, and are left out of that percentage.",
   sets: "Hours is the total time listened. The small bar shows how far into the set an average listen gets: a long set with a short bar means people start it and leave early. Saved is how many times it was kept on a phone to play with no signal.",
   countries:
     "The country is the one the connection comes from, so someone on holiday counts where they are. Unknown means the connection did not say.",
   leaving:
-    "The first bar is everyone who pressed play; each bar after it is who was still listening a tenth of the set later. Where the bars drop steeply, many people left at that point of the set; bars that stay tall mean people stay to the end. A set gets its chart once 20 listens are counted, because with fewer one person moves it too much.",
-  when: "A listen is counted at the moment it starts, on the day and in the hour it was in Glasgow, even when the listener is abroad. The bars add up the same eight weeks as the rest of the page, so each day of the week is in them eight times. Around 9pm means the hour from 9:00 to 9:59. With few listens a quiet day or hour may just be chance, not a pattern.",
+    "The first bar is everyone who listened for 20 seconds or more; each bar after it is who was still listening a tenth of the set later. Where the bars drop steeply, many people left at that point of the set; bars that stay tall mean people stay to the end. A set gets its chart once 20 listens are counted, because with fewer one person moves it too much.",
+  when: "A listen of 20 seconds or more is counted at the moment it starts, on the day and in the hour it was in Glasgow, even when the listener is abroad. The bars add up the same eight weeks as the rest of the page, so each day of the week is in them eight times. Around 9pm means the hour from 9:00 to 9:59. With few listens a quiet day or hour may just be chance, not a pattern.",
   tapPlaces:
     "A share or a save can be tapped in three places: a set's card in a list, the set's own page, or the full-screen player. Each tap is stored with its place since 16 Dec; taps from before have none and are left out. These are taps, not people: one person sharing twice counts twice. The sentence names a place for shares, and for saves, only from 10 taps of that kind, because with fewer one person moves it too much; the bars show every tap either way. Unlike the blocks above, this one also counts this week so far.",
   countedBetter:

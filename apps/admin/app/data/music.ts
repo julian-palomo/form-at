@@ -94,7 +94,7 @@ export async function readSavedShare(db: D1Database, period: Period): Promise<Sa
 
 /**
  * One row per set of the live catalogue, most listened first, over the last
- * four weeks. A set nobody listened to has 0 listens, which is a real zero.
+ * four weeks. A set with no listen that counts has 0 listens, which is a real zero.
  */
 export async function readSetRows(db: D1Database, period: Period): Promise<SetRow[]> {
   const [sets, plays, saves] = await Promise.all([

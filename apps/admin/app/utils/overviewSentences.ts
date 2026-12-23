@@ -49,17 +49,23 @@ export function comparison(change: Change): Part[] {
 }
 
 export function musicSentence(
-  listening: { secondsLast: number; secondsBefore: number; listensLast: number } | null,
+  listening: {
+    secondsLast: number;
+    secondsBefore: number;
+    /** The seconds of `listensLast`, the listens that count. */
+    countedSecondsLast: number;
+    listensLast: number;
+  } | null,
 ): Part[] {
   if (!listening) return [plain("The listening numbers couldn't be read just now.")];
-  const { secondsLast, secondsBefore, listensLast } = listening;
+  const { secondsLast, secondsBefore, countedSecondsLast, listensLast } = listening;
   if (secondsLast === 0) return [plain("Nothing was listened to in the last 4 weeks.")];
 
   const parts = [strong(fmtHours(secondsLast)), plain(" listened in the last 4 weeks")];
   parts.push(...comparison(percentChange(secondsLast, secondsBefore)));
   if (secondsBefore === 0) parts.push(plain(" Nothing was listened to in the 4 before."));
   if (listensLast > 0) {
-    const minutes = Math.round(secondsLast / 60 / listensLast);
+    const minutes = Math.round(countedSecondsLast / 60 / listensLast);
     parts.push(
       plain(" A listen lasts "),
       strong(`${minutes} ${plural(minutes, "minute", "minutes")}`),

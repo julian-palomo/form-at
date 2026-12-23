@@ -38,7 +38,9 @@ export function SetRows({ rows }: { rows: SetRow[] }) {
             <span className="col-span-3 text-sm text-white sm:col-span-1">{row.name}</span>
             {row.listens === 0 ? (
               <span className="col-span-3 text-sm text-grey/50 sm:col-span-3">
-                not listened to in the last 4 weeks
+                {row.seconds === 0
+                  ? "not listened to in the last 4 weeks"
+                  : "no listen reached 20 seconds in the last 4 weeks"}
               </span>
             ) : (
               <>

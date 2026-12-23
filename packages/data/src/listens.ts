@@ -332,24 +332,27 @@ export async function readDailySecondsBetween(
   return rows.results;
 }
 
-/** Listens that started on each side of `middleMs`. */
+/** The listens that started on each side of `middleMs`, and the seconds of those listens. */
 export async function countListensEachSide(
   db: D1Database,
   fromMs: number,
   middleMs: number,
   toMs: number,
-): Promise<{ before: number; after: number }> {
+): Promise<Record<"before" | "after", { listens: number; seconds: number }>> {
   const rows = await db
     .prepare(
-      `SELECT started >= ? AS half, COUNT(*) AS listens
+      `SELECT started >= ? AS half, COUNT(*) AS listens, SUM(seconds) AS seconds
        FROM ${LISTENS}
        WHERE counts AND ${STARTED_BETWEEN}
        GROUP BY half`,
     )
     .bind(middleMs, fromMs, toMs)
-    .all<{ half: number; listens: number }>();
-  const listensIn = (half: number) => rows.results.find((row) => row.half === half)?.listens ?? 0;
-  return { before: listensIn(0), after: listensIn(1) };
+    .all<{ half: number; listens: number; seconds: number }>();
+  const side = (half: number) => {
+    const row = rows.results.find((found) => found.half === half);
+    return { listens: row?.listens ?? 0, seconds: row?.seconds ?? 0 };
+  };
+  return { before: side(0), after: side(1) };
 }
 
 /**

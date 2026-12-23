@@ -22,11 +22,11 @@ export const TREND_WINDOW_DAYS = 60;
 
 /**
  * Seconds listened per play: the time of the listens that count (their
- * `countedSeconds`) ÷ how many they are. Never an
- * AVG over `plays` rows: a row is one listening SEGMENT (a pause or a
- * checkpoint starts a new one), so that average is well short of a play. Rows from before session_id existed still count as one play each,
- * so older sets read low by however often their listeners paused. 0 with no
- * plays.
+ * `countedSeconds`) ÷ how many they are. Never an AVG over `plays` rows: a row
+ * is one listening SEGMENT (a pause or a checkpoint starts a new one), so that
+ * average is well short of a play. A row from before session_id existed is a
+ * play of its own, so older sets read low by however often their listeners
+ * paused. 0 with no plays.
  */
 export function avgSecondsPerPlay(countedSeconds: number, plays: number): number {
   return plays > 0 ? Math.round(countedSeconds / plays) : 0;

@@ -50,6 +50,7 @@ it("Overview", async () => {
   const listening = await readDailyListening(db, period);
   expect(listening.listensBefore).toBe(3);
   expect(listening.listensLast).toBe(2);
+  expect(listening.countedSecondsLast).toBe(450);
   const heard = listening.dailySeconds.flatMap((seconds, day) => (seconds ? [[day, seconds]] : []));
   expect(heard).toEqual([
     [dayIndex(50), 70],
