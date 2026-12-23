@@ -26,8 +26,8 @@ const MAX_STR = 200;
 // exported; not fixing that pre-existing gap here, out of scope.
 //
 // `async` because the set_id existence check is `isKnownSetId`, which
-// only touches D1 on a snapshot miss (see the precedence comment on
-// `isKnownSetId` itself in ~/data/sets.ts). `db` is threaded in from the
+// reads `sets` only on a snapshot miss or for a deleted id (see the
+// precedence comment on `resolveKnownSet` in ~/data/sets.ts). `db` is threaded in from the
 // handler rather than read here, so this stays a plain, directly-testable
 // function against a fake D1 — same convention as `getAllSetsWithFallback`.
 export async function validate(

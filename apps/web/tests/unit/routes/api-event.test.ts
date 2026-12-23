@@ -11,7 +11,7 @@ const realSetId = sets[0]?.id;
 if (!realSetId) throw new Error("test needs at least one set in the catalogue");
 
 // `validate` is `async` — set_id existence now goes through
-// `isKnownSetId`, snapshot-first then D1-fallback-on-miss. `undefined` here
+// `isKnownSetId`: the snapshot first, D1 on a miss or a deleted id. `undefined` here
 // means "no D1 binding at all" (matches local `vite dev`), which
 // `isKnownSetId` already treats as "snapshot-only, reject on miss".
 describe("validate (api/event)", () => {
@@ -127,7 +127,7 @@ describe("validate (api/event)", () => {
   });
 
   // Validation precedence: snapshot first — free, covers every
-  // set that existed at last deploy — D1 only on a miss. Proven here via a
+  // set that existed at last deploy — D1 only on a miss or for a deleted id. Proven here via a
   // fake D1 whose `.first()` is a spy: a snapshot-hit id must never reach it.
   it("snapshot-hit set_id never touches D1", async () => {
     const first = vi.fn();
