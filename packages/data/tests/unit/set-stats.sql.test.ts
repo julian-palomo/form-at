@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
-import { readSetStats, readTopCountries } from "~/set-stats";
+import { readTopCountries } from "~/listens";
+import { readSetStats } from "~/set-stats";
 import { noonDaysAgo, seedListens } from "../helpers/listensFixture";
 import { createTestD1 } from "../helpers/sqliteD1";
 

@@ -8,6 +8,7 @@
     "./sets": "./src/sets.ts",
     "./djs": "./src/djs.ts",
     "./events": "./src/events.ts",
+    "./listens": "./src/listens.ts",
     "./set-stats": "./src/set-stats.ts",
     "./webPush": "./src/webPush.ts",
     "./pushEndpoints": "./src/pushEndpoints.ts",

@@ -1,13 +1,8 @@
 // @vitest-environment node
+import { countListensStartedByHour, readListenEnds } from "@form-at/data/listens";
 import { beforeEach, expect, it } from "vitest";
 import { fetchListeningStats, fetchPlayStats } from "~/data/admin-stats";
-import {
-  readCountries,
-  readLeavingEnds,
-  readListeningTimes,
-  readSavedShare,
-  readSetRows,
-} from "~/data/music";
+import { readCountries, readSavedShare, readSetRows } from "~/data/music";
 import { readDailyListening, readTopSets } from "~/data/overview";
 import { readPushResults } from "~/data/push-opens";
 import { fetchSetsWithPlayCounts } from "~/data/sets-admin";
@@ -78,14 +73,14 @@ it("Music", async () => {
     { label: "Spain", seconds: 150 },
     { label: "Unknown", seconds: 300 },
   ]);
-  expect(await readLeavingEnds(db, Date.now() + DAY_MS)).toEqual(
+  expect(await readListenEnds(db, Date.now() + DAY_MS)).toEqual(
     expect.arrayContaining([
       { setId: "set-002-til", end: 285 },
       { setId: "not-in-the-catalogue", end: 10 },
     ]),
   );
   const hour = (ms: number) => Math.floor(ms / 3_600_000);
-  expect(await readListeningTimes(db, period)).toEqual([
+  expect(await countListensStartedByHour(db, period.startMs, period.endMs)).toEqual([
     { hour: hour(noonDaysAgo(50)), n: 2 },
     { hour: hour(noonDaysAgo(30)), n: 1 },
     { hour: hour(noonDaysAgo(25)), n: 1 },

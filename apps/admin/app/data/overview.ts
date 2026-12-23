@@ -6,6 +6,11 @@
 // A block that can't be read is null, never 0 and never an empty list: the
 // page says "couldn't read it" for that block and renders the rest.
 import { events, type Event, getEvent } from "@form-at/data/events";
+import {
+  countListensEachSide,
+  readDailySecondsBetween,
+  readMostListenedSets,
+} from "@form-at/data/listens";
 import { getSet } from "@form-at/data/sets";
 import { createServerFn } from "@tanstack/react-start";
 import { assertAdminRole } from "~/utils/accessRole";
@@ -18,7 +23,7 @@ import {
   sourcesWindow,
   toSourceList,
 } from "~/utils/visitSources";
-import { DISTINCT_PLAYS, fetchMilestones } from "./admin-stats";
+import { fetchMilestones } from "./admin-stats";
 import { readDoorSummary } from "./door-sales";
 import { type RumHistory, readRumHistory } from "./rum-history";
 import { sampleOverview } from "./sample-overview";
@@ -96,56 +101,27 @@ export async function readDailyAppOpens(db: D1Database, period: Period): Promise
 }
 
 export async function readDailyListening(db: D1Database, period: Period): Promise<Listening> {
-  const [daily, byHalf] = await Promise.all([
-    db
-      .prepare(
-        `SELECT DATE(started_at/1000, 'unixepoch') AS day, SUM(listened_seconds) AS count
-         FROM plays
-         WHERE started_at >= ? AND started_at < ?
-         GROUP BY day`,
-      )
-      .bind(period.startMs, period.endMs)
-      .all<DayCount>(),
-    // A listen is one play session, however many segments it was stored as:
-    // the same expression every play count in admin-stats.ts uses.
-    db
-      .prepare(
-        `SELECT CASE WHEN started_at >= ? THEN 1 ELSE 0 END AS half, ${DISTINCT_PLAYS} AS listens
-         FROM plays
-         WHERE started_at >= ? AND started_at < ?
-         GROUP BY half`,
-      )
-      .bind(period.midMs, period.startMs, period.endMs)
-      .all<{ half: number; listens: number }>(),
+  const { startMs, midMs, endMs } = period;
+  const [daily, listens] = await Promise.all([
+    readDailySecondsBetween(db, startMs, endMs),
+    countListensEachSide(db, startMs, midMs, endMs),
   ]);
-  const listensIn = (half: number) => byHalf.results.find((row) => row.half === half)?.listens ?? 0;
   return {
-    dailySeconds: fillDays(period, daily.results),
-    listensBefore: listensIn(0),
-    listensLast: listensIn(1),
+    dailySeconds: fillDays(period, daily),
+    listensBefore: listens.before,
+    listensLast: listens.after,
   };
 }
 
 export async function readTopSets(db: D1Database, period: Period): Promise<TopSet[]> {
-  const rows = await db
-    .prepare(
-      `SELECT set_id, MAX(set_title) AS set_title, MAX(set_artist) AS set_artist,
-              SUM(listened_seconds) AS seconds
-       FROM plays
-       WHERE started_at >= ? AND started_at < ?
-       GROUP BY set_id
-       ORDER BY seconds DESC
-       LIMIT 5`,
-    )
-    .bind(period.midMs, period.endMs)
-    .all<{ set_id: string; set_title: string; set_artist: string; seconds: number }>();
-  return rows.results.map((row) => {
-    const set = getSet(row.set_id);
+  const rows = await readMostListenedSets(db, period.midMs, period.endMs);
+  return rows.map(({ setId, storedTitle, storedArtist, seconds }) => {
+    const set = getSet(setId);
     return {
-      setId: row.set_id,
-      title: set?.title ?? row.set_title,
-      artist: set?.artist ?? row.set_artist,
-      seconds: row.seconds,
+      setId,
+      title: set?.title ?? storedTitle,
+      artist: set?.artist ?? storedArtist,
+      seconds,
     };
   });
 }

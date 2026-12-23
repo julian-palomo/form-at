@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { readSetDailyListens, readSetTotals, readTopCountries } from "./listens";
 import { parseSetId } from "./r2Keys";
 
 export type SetStats = {
@@ -58,82 +59,25 @@ export function bucketByWeek(daily: number[], bucketDays: number): number[] {
   return buckets;
 }
 
-/**
- * The three countries with the most listens of a set, in lower case. Listens,
- * not rows: one long listen is stored as many segments.
- */
-export async function readTopCountries(db: D1Database, setId: string): Promise<string[]> {
-  const rows = await db
-    .prepare(
-      `SELECT country FROM plays
-       WHERE set_id = ? AND country != 'unknown'
-       GROUP BY country
-       ORDER BY COUNT(DISTINCT COALESCE(session_id, 'legacy-' || id)) DESC, country
-       LIMIT 3`,
-    )
-    .bind(setId)
-    .all<{ country: string }>();
-  return rows.results.map((r) => r.country.toLowerCase());
-}
-
 /** What a set's page shows of its listens; null when it has none. Throws when a read fails. */
 export async function readSetStats(db: D1Database, setId: string): Promise<SetStats | null> {
-  const [row, topCountries, daily] = await Promise.all([
-    // COUNT(DISTINCT ...), not COUNT(*): `plays` has one row per ≥3s
-    // LISTENING SEGMENT (sendPlay fires on pause/track-change/checkpoint),
-    // not one row per play — see schema.sql's `session_id` comment for
-    // the full mechanism and why the COALESCE fallback is safe for rows
-    // that predate that column.
-    db
-      .prepare(
-        `SELECT COUNT(DISTINCT COALESCE(session_id, 'legacy-' || id)) as play_count,
-          COALESCE(SUM(listened_seconds), 0) as total_seconds,
-          COUNT(DISTINCT country) as country_count,
-          MIN(started_at) as first_play,
-          MAX(started_at) as last_play
-         FROM plays WHERE set_id = ?`,
-      )
-      .bind(setId)
-      .first<{
-        play_count: number;
-        total_seconds: number;
-        country_count: number;
-        first_play: number | null;
-        last_play: number | null;
-      }>(),
+  const [totals, topCountries, daily] = await Promise.all([
+    readSetTotals(db, setId),
     readTopCountries(db, setId),
-    // Same COUNT(DISTINCT ...) dedup as play_count above, applied per
-    // day — a session spanning midnight counts once on each day it
-    // touches, which is the right trend semantics (activity happened on
-    // both days), not a double-count within either day.
-    db
-      .prepare(
-        `SELECT DATE(started_at/1000, 'unixepoch') AS day,
-                COUNT(DISTINCT COALESCE(session_id, 'legacy-' || id)) AS count
-         FROM plays
-         WHERE set_id = ?
-           AND started_at >= (strftime('%s', 'now', '-${TREND_WINDOW_DAYS} days') * 1000)
-         GROUP BY day
-         ORDER BY day ASC`,
-      )
-      .bind(setId)
-      .all<{ day: string; count: number }>(),
+    readSetDailyListens(db, setId, TREND_WINDOW_DAYS),
   ]);
-
-  if (!row || row.play_count === 0) return null;
-
-  const dailyDense = fillDailyWindow(daily.results, TREND_WINDOW_DAYS);
+  if (totals.listens === 0) return null;
 
   return {
-    playCount: row.play_count,
-    totalSeconds: row.total_seconds,
-    avgSeconds: avgSecondsPerPlay(row.total_seconds, row.play_count),
-    countryCount: row.country_count,
-    firstPlay: row.first_play,
-    lastPlay: row.last_play,
+    playCount: totals.listens,
+    totalSeconds: totals.seconds,
+    avgSeconds: avgSecondsPerPlay(totals.seconds, totals.listens),
+    countryCount: totals.countries,
+    firstPlay: totals.firstPlay,
+    lastPlay: totals.lastPlay,
     topCountries,
-    weeklyPlays: bucketByWeek(dailyDense, TREND_BUCKET_DAYS),
-  } satisfies SetStats;
+    weeklyPlays: bucketByWeek(fillDailyWindow(daily, TREND_WINDOW_DAYS), TREND_BUCKET_DAYS),
+  };
 }
 
 export const fetchSetStats = createServerFn({ method: "GET" })

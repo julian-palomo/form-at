@@ -1,6 +1,7 @@
 import { djs } from "@form-at/data/djs";
 import { events } from "@form-at/data/events";
 import { FINE_PEAKS_PER_SECOND, decodeFinePeaks } from "@form-at/data/finePeaks";
+import { countSetListens } from "@form-at/data/listens";
 import { isValidUploadVersion, uploadedArtworkName } from "@form-at/data/r2Keys";
 import { createFileRoute } from "@tanstack/react-router";
 import { roleFor } from "~/utils/accessRole";
@@ -402,17 +403,7 @@ export async function deleteSetWithAudit(
 
   let playCount = 0;
   try {
-    // COUNT(DISTINCT ...), not COUNT(*): `plays` has one row per ≥3s
-    // LISTENING SEGMENT, not one row per play — see schema.sql's
-    // `session_id` comment. The audit log should record the real play
-    // count a set had at deletion, not an inflated segment count.
-    const playCountRow = await db
-      .prepare(
-        "SELECT COUNT(DISTINCT COALESCE(session_id, 'legacy-' || id)) AS n FROM plays WHERE set_id = ?",
-      )
-      .bind(id)
-      .first<{ n: number }>();
-    playCount = playCountRow?.n ?? 0;
+    playCount = await countSetListens(db, id);
   } catch {
     playCount = 0;
   }

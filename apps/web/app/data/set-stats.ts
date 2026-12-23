@@ -1,3 +1,4 @@
+import { readListenTotals } from "@form-at/data/listens";
 import { createServerFn } from "@tanstack/react-start";
 import { SAMPLE_OVERALL_STATS } from "./sample-stats";
 
@@ -26,28 +27,14 @@ export function pickStatsForMissingDb(hasCloudflareEnv: boolean | undefined): Ov
 
 /** The site's totals over every listen; null when there is none. Throws when the read fails. */
 export async function readOverallStats(db: D1Database): Promise<OverallStats | null> {
-  // COUNT(DISTINCT ...), not COUNT(*): `plays` has one row per ≥3s
-  // LISTENING SEGMENT (sendPlay fires on pause/track-change/checkpoint), not
-  // one row per play — see schema.sql's `session_id` comment for the full
-  // mechanism and why the COALESCE fallback is safe for rows that
-  // predate that column. totalSeconds is untouched — SUM over every
-  // segment is the correct total regardless of how plays are counted.
-  const row = await db
-    .prepare(
-      `SELECT COUNT(DISTINCT COALESCE(session_id, 'legacy-' || id)) as total_plays,
-              COALESCE(SUM(listened_seconds), 0) as total_seconds,
-              COUNT(DISTINCT country) as country_count
-       FROM plays`,
-    )
-    .first<{ total_plays: number; total_seconds: number; country_count: number }>();
-
-  if (!row || row.total_plays === 0) return null;
+  const { listens, seconds, countries } = await readListenTotals(db);
+  if (listens === 0) return null;
   return {
-    totalPlays: row.total_plays,
-    totalSeconds: row.total_seconds,
-    countryCount: row.country_count,
+    totalPlays: listens,
+    totalSeconds: seconds,
+    countryCount: countries,
     isSampleData: false,
-  } satisfies OverallStats;
+  };
 }
 
 export const fetchOverallStats = createServerFn({ method: "GET" }).handler(async ({ context }) => {

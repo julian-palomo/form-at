@@ -1,4 +1,12 @@
 import {
+  countListensBySaved,
+  readDailyListens,
+  readDailySeconds,
+  readListenTotals,
+  readListeningBySet,
+  readMostPlayedSets,
+} from "@form-at/data/listens";
+import {
   TREND_BUCKET_DAYS,
   TREND_WINDOW_DAYS,
   bucketByWeek,
@@ -383,60 +391,18 @@ export async function fetchAppLaunchStats(db: D1Database): Promise<AppLaunchStat
 }
 
 export async function fetchPlayStats(db: D1Database): Promise<PlayStats> {
-  // `total`, `topSets.play_count` and the trend below all use
-  // COUNT(DISTINCT COALESCE(session_id, 'legacy-' || id)), not COUNT(*):
-  // `plays` has one row per ≥3s LISTENING SEGMENT (sendPlay fires on
-  // pause/track-change/checkpoint), not one row per play — see schema.sql's
-  // `session_id` comment for the full mechanism and why the COALESCE
-  // fallback is safe for rows that predate that column.
-  //
-  // offline_count/online_count count listens as well, by the Music page's
-  // rule (readSavedShare): offline when any segment was. Counting rows would
-  // weigh one long listen as dozens.
-  const [totals, topSets, trend] = await Promise.all([
-    db
-      .prepare(
-        `SELECT COUNT(*) as total,
-                COALESCE(SUM(saved = 1), 0) as offline_count,
-                COALESCE(SUM(saved = 0), 0) as online_count
-         FROM (SELECT MAX(is_offline) AS saved FROM plays
-               GROUP BY COALESCE(session_id, 'legacy-' || id))`,
-      )
-      .first<{ total: number; offline_count: number; online_count: number }>(),
-    db
-      .prepare(
-        `SELECT set_id, COUNT(DISTINCT COALESCE(session_id, 'legacy-' || id)) as play_count
-         FROM plays
-         GROUP BY set_id
-         ORDER BY play_count DESC
-         LIMIT 5`,
-      )
-      .all<{ set_id: string; play_count: number }>(),
-    // `started_at` (unix ms), not `created_at` — `plays` has no created_at
-    // column; the play's own start time is the event time here. Same
-    // per-day dedup as `total` above — a session spanning midnight counts
-    // once on each day it touches, which is the right trend semantics.
-    db
-      .prepare(
-        `SELECT DATE(started_at/1000, 'unixepoch') AS day,
-                COUNT(DISTINCT COALESCE(session_id, 'legacy-' || id)) AS count
-         FROM plays
-         WHERE started_at >= (strftime('%s', 'now', '-${TREND_WINDOW_DAYS} days') * 1000)
-         GROUP BY day
-         ORDER BY day ASC`,
-      )
-      .all<{ day: string; count: number }>(),
+  const [counts, topSets, daily] = await Promise.all([
+    countListensBySaved(db),
+    readMostPlayedSets(db, 5),
+    readDailyListens(db, TREND_WINDOW_DAYS),
   ]);
 
-  const total = totals?.total ?? 0;
-  const offlineCount = totals?.offline_count ?? 0;
-  const onlineCount = totals?.online_count ?? 0;
   return {
-    total,
-    offlineCount,
-    onlineCount,
-    excludedCount: total - offlineCount - onlineCount,
-    weeklyTrend: bucketByWeek(fillDailyWindow(trend.results, TREND_WINDOW_DAYS), TREND_BUCKET_DAYS),
+    total: counts.total,
+    offlineCount: counts.saved,
+    onlineCount: counts.notSaved,
+    excludedCount: counts.total - counts.saved - counts.notSaved,
+    weeklyTrend: bucketByWeek(fillDailyWindow(daily, TREND_WINDOW_DAYS), TREND_BUCKET_DAYS),
     // Title/artist come from the catalogue, not the row — `plays` denormalizes
     // both onto every play event, captured at play time rather than joined
     // live, so a set whose title text changed (even just casing — "FORM:AT
@@ -446,13 +412,13 @@ export async function fetchPlayStats(db: D1Database): Promise<PlayStats> {
     // Grouping on set_id alone and resolving the label from the catalogue
     // matches fetchClickStats' identical fix for `events`, which never
     // denormalized title/artist for exactly this reason.
-    topSets: topSets.results.map((r) => {
-      const set = getSet(r.set_id);
+    topSets: topSets.map(({ setId, listens }) => {
+      const set = getSet(setId);
       return {
-        setId: r.set_id,
-        setTitle: set?.title ?? r.set_id,
+        setId,
+        setTitle: set?.title ?? setId,
         setArtist: set?.artist ?? "unknown",
-        playCount: r.play_count,
+        playCount: listens,
       };
     }),
   };
@@ -584,59 +550,32 @@ const toMinutes = (seconds: number) => Math.round(seconds / 60);
 const minutesPerPlay = (seconds: number, plays: number) =>
   plays > 0 ? Math.round((seconds / 60 / plays) * 10) / 10 : null;
 
-// Plays are distinct session_ids, never rows: a row is one listening segment
-// (see schema.sql's session_id comment). Minutes are SUM(listened_seconds),
-// which is right per row.
-export const DISTINCT_PLAYS = "COUNT(DISTINCT COALESCE(session_id, 'legacy-' || id))";
-
 export async function fetchListeningStats(db: D1Database): Promise<ListeningStats> {
-  const [totals, trend, perSetRows] = await Promise.all([
-    db
-      .prepare(
-        `SELECT COALESCE(SUM(listened_seconds), 0) AS seconds, ${DISTINCT_PLAYS} AS plays FROM plays`,
-      )
-      .first<{ seconds: number; plays: number }>(),
-    db
-      .prepare(
-        `SELECT DATE(started_at/1000, 'unixepoch') AS day, SUM(listened_seconds) AS count
-         FROM plays
-         WHERE started_at >= (strftime('%s', 'now', '-${TREND_WINDOW_DAYS} days') * 1000)
-         GROUP BY day
-         ORDER BY day ASC`,
-      )
-      .all<{ day: string; count: number }>(),
-    db
-      .prepare(
-        `SELECT set_id, SUM(listened_seconds) AS seconds, ${DISTINCT_PLAYS} AS plays
-         FROM plays GROUP BY set_id`,
-      )
-      .all<{ set_id: string; seconds: number; plays: number }>(),
+  const [totals, daily, bySet] = await Promise.all([
+    readListenTotals(db),
+    readDailySeconds(db, TREND_WINDOW_DAYS),
+    readListeningBySet(db),
   ]);
 
-  const seconds = totals?.seconds ?? 0;
-  const plays = totals?.plays ?? 0;
-  const weeklySeconds = bucketByWeek(
-    fillDailyWindow(trend.results, TREND_WINDOW_DAYS),
-    TREND_BUCKET_DAYS,
-  );
-  const perSet = perSetRows.results
-    .map((row) => {
-      const set = getSet(row.set_id);
+  const weeklySeconds = bucketByWeek(fillDailyWindow(daily, TREND_WINDOW_DAYS), TREND_BUCKET_DAYS);
+  const perSet = bySet
+    .map(({ setId, seconds, listens }) => {
+      const set = getSet(setId);
       return {
-        setId: row.set_id,
-        setTitle: set?.title ?? row.set_id,
+        setId,
+        setTitle: set?.title ?? setId,
         setArtist: set?.artist ?? "unknown",
-        minutes: toMinutes(row.seconds),
-        plays: row.plays,
-        avgMinutesPerPlay: minutesPerPlay(row.seconds, row.plays),
+        minutes: toMinutes(seconds),
+        plays: listens,
+        avgMinutesPerPlay: minutesPerPlay(seconds, listens),
       };
     })
     .sort((a, b) => b.minutes - a.minutes);
 
   return {
-    totalMinutes: toMinutes(seconds),
-    plays,
-    avgMinutesPerPlay: minutesPerPlay(seconds, plays),
+    totalMinutes: toMinutes(totals.seconds),
+    plays: totals.listens,
+    avgMinutesPerPlay: minutesPerPlay(totals.seconds, totals.listens),
     weeklyMinutes: weeklySeconds.map(toMinutes),
     perSet,
   };

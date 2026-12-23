@@ -1,6 +1,7 @@
 // @vitest-environment node
+import { countListensStartedByHour, readListenEnds } from "@form-at/data/listens";
 import { beforeEach, describe, expect, it } from "vitest";
-import { readLeavingEnds, readListeningTimes, readSavedShare, readTapPlaces } from "~/data/music";
+import { readSavedShare, readTapPlaces } from "~/data/music";
 import { overviewPeriod } from "~/utils/period";
 import { type TestD1, createTestD1 } from "../../../../../packages/data/tests/helpers/sqliteD1";
 
@@ -62,39 +63,39 @@ describe("readSavedShare on SQLite", () => {
   });
 });
 
-describe("readLeavingEnds on SQLite", () => {
+describe("readListenEnds on SQLite", () => {
   it("takes where a listen's latest segment ended", async () => {
     play({ session: "s1", at: 1000, end: 120 });
     play({ session: "s1", at: 2000, end: 900 });
-    expect(await readLeavingEnds(db, 5000)).toEqual([{ setId: "a", end: 900 }]);
+    expect(await readListenEnds(db, 5000)).toEqual([{ setId: "a", end: 900 }]);
   });
 
   it("takes the later-inserted of two segments stored at the same instant", async () => {
     play({ session: "s1", at: 1000, end: 120 });
     play({ session: "s1", at: 1000, end: 300 });
-    expect(await readLeavingEnds(db, 5000)).toEqual([{ setId: "a", end: 300 }]);
+    expect(await readListenEnds(db, 5000)).toEqual([{ setId: "a", end: 300 }]);
   });
 
   it("leaves a listen out when its latest segment's end is unknown", async () => {
     play({ session: "s1", at: 1000, end: 120 });
     play({ session: "s1", at: 2000, end: null });
-    expect(await readLeavingEnds(db, 5000)).toEqual([]);
+    expect(await readListenEnds(db, 5000)).toEqual([]);
   });
 
   it("takes each row without a session as its own listen", async () => {
     play({ session: null, at: 1000, end: 50 });
     play({ session: null, at: 2000, end: 70 });
-    const ends = await readLeavingEnds(db, 5000);
+    const ends = await readListenEnds(db, 5000);
     expect(ends.map((row) => row.end).sort()).toEqual([50, 70]);
   });
 
   it("leaves out listens stored at or after the given instant", async () => {
     play({ session: "s1", at: 5000, end: 120 });
-    expect(await readLeavingEnds(db, 5000)).toEqual([]);
+    expect(await readListenEnds(db, 5000)).toEqual([]);
   });
 });
 
-describe("readListeningTimes on SQLite", () => {
+describe("countListensStartedByHour on SQLite", () => {
   const HOUR = 3_600_000;
   const first = period.startMs + 10 * HOUR;
 
@@ -102,19 +103,21 @@ describe("readListeningTimes on SQLite", () => {
     play({ session: "s1", at: first + 2 * HOUR });
     play({ session: "s1", at: first });
     play({ session: "s1", at: first + 5 * HOUR });
-    expect(await readListeningTimes(db, period)).toEqual([{ hour: first / HOUR, n: 1 }]);
+    expect(await countListensStartedByHour(db, period.startMs, period.endMs)).toEqual([
+      { hour: first / HOUR, n: 1 },
+    ]);
   });
 
   it("leaves out a listen that started before the period", async () => {
     play({ session: "early", at: period.startMs - HOUR });
     play({ session: "early", at: period.startMs + HOUR });
-    expect(await readListeningTimes(db, period)).toEqual([]);
+    expect(await countListensStartedByHour(db, period.startMs, period.endMs)).toEqual([]);
   });
 
   it("counts each row with no session as its own listen", async () => {
     play({ session: null, at: first });
     play({ session: null, at: first + 3 * HOUR });
-    expect(await readListeningTimes(db, period)).toEqual([
+    expect(await countListensStartedByHour(db, period.startMs, period.endMs)).toEqual([
       { hour: first / HOUR, n: 1 },
       { hour: first / HOUR + 3, n: 1 },
     ]);
@@ -123,7 +126,9 @@ describe("readListeningTimes on SQLite", () => {
   it("takes a listen just before the period's end and not one at it", async () => {
     play({ session: "in", at: period.endMs - 1 });
     play({ session: "out", at: period.endMs });
-    expect(await readListeningTimes(db, period)).toEqual([{ hour: period.endMs / HOUR - 1, n: 1 }]);
+    expect(await countListensStartedByHour(db, period.startMs, period.endMs)).toEqual([
+      { hour: period.endMs / HOUR - 1, n: 1 },
+    ]);
   });
 });
 

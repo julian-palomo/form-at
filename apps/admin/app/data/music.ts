@@ -5,6 +5,13 @@
 //
 // Every read stands on its own, as on the Overview: a block that can't be
 // read is null, never 0 and never an empty list, and the rest still renders.
+import {
+  countListensBySavedBetween,
+  countListensStartedByHour,
+  readListenEnds,
+  readListeningBySetBetween,
+  readSecondsByCountry,
+} from "@form-at/data/listens";
 import { fetchUploadedSets } from "@form-at/data/sets";
 import { createServerFn } from "@tanstack/react-start";
 import { assertAdminRole } from "~/utils/accessRole";
@@ -13,7 +20,7 @@ import { durationToSeconds } from "~/utils/duration";
 import { type ListeningTimes, toListeningTimes } from "~/utils/listeningTimes";
 import type { Milestone } from "~/utils/milestones";
 import { type Period, overviewPeriod } from "~/utils/period";
-import { DISTINCT_PLAYS, fetchMilestones } from "./admin-stats";
+import { fetchMilestones } from "./admin-stats";
 import { type Listening, MILESTONE_WINDOW_DAYS, orNull, readDailyListening } from "./overview";
 import { sampleMusic } from "./sample-music";
 
@@ -71,29 +78,18 @@ export type Music = {
   isSampleData: boolean;
 };
 
-// The key that makes a listen out of its stored segments: the same one
-// DISTINCT_PLAYS counts by.
-const LISTEN_KEY = "COALESCE(session_id, 'legacy-' || id)";
-
 /**
  * Listens of the last four weeks, by whether they played from a saved set. A
  * listen counts as from a saved set when any of its segments did, and as
  * unknown only when none of them says.
  */
 export async function readSavedShare(db: D1Database, period: Period): Promise<SavedShare> {
-  const rows = await db
-    .prepare(
-      `SELECT saved, COUNT(*) AS listens FROM (
-         SELECT MAX(is_offline) AS saved FROM plays
-         WHERE started_at >= ? AND started_at < ?
-         GROUP BY ${LISTEN_KEY}
-       ) GROUP BY saved`,
-    )
-    .bind(period.midMs, period.endMs)
-    .all<{ saved: number | null; listens: number }>();
-  const listensWhere = (saved: number | null) =>
-    rows.results.find((row) => row.saved === saved)?.listens ?? 0;
-  return { fromSaved: listensWhere(1), notFromSaved: listensWhere(0), unknown: listensWhere(null) };
+  const listens = await countListensBySavedBetween(db, period.midMs, period.endMs);
+  return {
+    fromSaved: listens.saved,
+    notFromSaved: listens.notSaved,
+    unknown: listens.unknown,
+  };
 }
 
 /**
@@ -103,15 +99,7 @@ export async function readSavedShare(db: D1Database, period: Period): Promise<Sa
 export async function readSetRows(db: D1Database, period: Period): Promise<SetRow[]> {
   const [sets, plays, saves] = await Promise.all([
     fetchUploadedSets(db),
-    db
-      .prepare(
-        `SELECT set_id, SUM(listened_seconds) AS seconds, ${DISTINCT_PLAYS} AS listens
-         FROM plays
-         WHERE started_at >= ? AND started_at < ?
-         GROUP BY set_id`,
-      )
-      .bind(period.midMs, period.endMs)
-      .all<{ set_id: string; seconds: number; listens: number }>(),
+    readListeningBySetBetween(db, period.midMs, period.endMs),
     db
       .prepare(
         `SELECT set_id, COUNT(*) AS n FROM events
@@ -122,7 +110,7 @@ export async function readSetRows(db: D1Database, period: Period): Promise<SetRo
       .bind(period.midMs, period.endMs)
       .all<{ set_id: string; n: number }>(),
   ]);
-  const playsById = new Map(plays.results.map((row) => [row.set_id, row]));
+  const playsById = new Map(plays.map((row) => [row.setId, row]));
   const savesById = new Map(saves.results.map((row) => [row.set_id, row.n]));
   return sets
     .map((set) => {
@@ -164,41 +152,7 @@ export function toCountryShares(rows: { country: string; seconds: number }[]): C
 }
 
 export async function readCountries(db: D1Database, period: Period): Promise<CountryShare[]> {
-  const rows = await db
-    .prepare(
-      `SELECT country, SUM(listened_seconds) AS seconds FROM plays
-       WHERE started_at >= ? AND started_at < ?
-       GROUP BY country`,
-    )
-    .bind(period.midMs, period.endMs)
-    .all<{ country: string; seconds: number }>();
-  return toCountryShares(rows.results);
-}
-
-/**
- * Where each listen stored before `beforeMs` ended, in seconds into its set.
- * A listen's end is that of its latest segment (the later-inserted of two
- * stored at the same instant); when that one is unknown the listen is left
- * out, and an earlier segment's position never stands in for it.
- */
-export async function readLeavingEnds(
-  db: D1Database,
-  beforeMs: number,
-): Promise<{ setId: string; end: number }[]> {
-  const rows = await db
-    .prepare(
-      `SELECT set_id, end_position FROM (
-         SELECT set_id, end_position,
-                ROW_NUMBER() OVER (
-                  PARTITION BY ${LISTEN_KEY} ORDER BY started_at DESC, id DESC
-                ) AS latest
-         FROM plays
-         WHERE started_at < ?
-       ) WHERE latest = 1 AND end_position IS NOT NULL`,
-    )
-    .bind(beforeMs)
-    .all<{ set_id: string; end_position: number }>();
-  return rows.results.map((row) => ({ setId: row.set_id, end: row.end_position }));
+  return toCountryShares(await readSecondsByCountry(db, period.midMs, period.endMs));
 }
 
 /**
@@ -219,7 +173,7 @@ export function leavingCurve(ends: number[], lengthSeconds: number | null): Leav
 
 /** The leaving curve of every set of the live catalogue, from every listen with a known end. */
 async function readLeavingCurves(db: D1Database, beforeMs: number): Promise<SetCurve[]> {
-  const [sets, ends] = await Promise.all([fetchUploadedSets(db), readLeavingEnds(db, beforeMs)]);
+  const [sets, ends] = await Promise.all([fetchUploadedSets(db), readListenEnds(db, beforeMs)]);
   return sets.map((set) => ({
     setId: set.id,
     name: `${set.artist} · ${set.title}`,
@@ -228,29 +182,6 @@ async function readLeavingCurves(db: D1Database, beforeMs: number): Promise<SetC
       durationToSeconds(set.duration),
     ),
   }));
-}
-
-/**
- * Listens that started in the period, counted by the whole hour (hours since
- * the epoch) of their earliest segment. The inner query reads every listen:
- * one that started before the period and has a segment inside it must stay
- * out, which a filter on the segments could not do.
- */
-export async function readListeningTimes(
-  db: D1Database,
-  period: Period,
-): Promise<{ hour: number; n: number }[]> {
-  const result = await db
-    .prepare(
-      `SELECT first / 3600000 AS hour, COUNT(*) AS n
-       FROM (SELECT MIN(started_at) AS first FROM plays GROUP BY ${LISTEN_KEY})
-       WHERE first >= ? AND first < ?
-       GROUP BY hour
-       ORDER BY hour`,
-    )
-    .bind(period.startMs, period.endMs)
-    .all<{ hour: number; n: number }>();
-  return result.results;
 }
 
 const isTapPlace = (value: string): value is TapPlace =>
@@ -301,7 +232,9 @@ export async function readMusic(db: D1Database, now: Date): Promise<Music> {
       // Ends are stored only for recent listens, so the curve reads up to now
       // and not the period, which stops at the last whole week.
       orNull(() => readLeavingCurves(db, now.getTime())),
-      orNull(async () => toListeningTimes(await readListeningTimes(db, period))),
+      orNull(async () =>
+        toListeningTimes(await countListensStartedByHour(db, period.startMs, period.endMs)),
+      ),
       orNull(() => fetchMilestones(db, MILESTONE_WINDOW_DAYS)),
     ]);
   return {
