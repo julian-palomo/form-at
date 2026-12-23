@@ -41,3 +41,4 @@ dated entries stay as they are. New decisions go here.
 | 2026-12-16 | [The web answers a tap at once and keeps expressive motion for rare moments](2026-12-16-motion-feedback.md) |
 | 2026-12-17 | [A past ticket keeps no QR on the tickets tab](2026-12-17-past-tickets-lose-their-qr.md) |
 | 2026-12-17 | [Interface sounds are on by default behind a kill switch, with no toggle, and never with a set](2026-12-17-interface-sounds.md) |
+| 2026-12-23 | [A listen counts from 20 seconds, whenever it was stored](2026-12-23-a-listen-counts-from-20-seconds.md) |

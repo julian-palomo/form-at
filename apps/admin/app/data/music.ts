@@ -114,15 +114,18 @@ export async function readSetRows(db: D1Database, period: Period): Promise<SetRo
   const savesById = new Map(saves.results.map((row) => [row.set_id, row.n]));
   return sets
     .map((set) => {
-      const seconds = playsById.get(set.id)?.seconds ?? 0;
-      const listens = playsById.get(set.id)?.listens ?? 0;
+      const { seconds, listens, countedSeconds } = playsById.get(set.id) ?? {
+        seconds: 0,
+        listens: 0,
+        countedSeconds: 0,
+      };
       const length = durationToSeconds(set.duration);
       return {
         setId: set.id,
         name: `${set.artist} · ${set.title}`,
         seconds,
         listens,
-        reach: length && listens > 0 ? Math.min(1, seconds / listens / length) : null,
+        reach: length && listens > 0 ? Math.min(1, countedSeconds / listens / length) : null,
         saves: savesById.get(set.id) ?? 0,
       };
     })

@@ -1,7 +1,9 @@
 // Every statement that reads or writes `plays`, so one place says what a
 // listen is. A row of `plays` is one SEGMENT of a listen (a pause, a change of
-// set or a checkpoint ends one), never a listen: count listens with `LISTENS`,
-// never with COUNT(*). Seconds are summed over the rows, which is right as is.
+// set or a checkpoint ends one), never a listen: count listens from
+// `listensOf`, never from the rows. A listen counts once it reaches
+// `COUNTED_FROM_SECONDS`, and belongs to the moment and the country it started
+// in. Time listened is every second of every segment, counted or not.
 //
 // Each read takes the database first and its bounds in unix ms, `from`
 // included and `to` not. None catches: a failed read throws, and the caller
@@ -9,8 +11,31 @@
 
 /** What makes one listen out of its segments. A row with no session is a listen of its own. */
 const LISTEN_KEY = "COALESCE(session_id, 'legacy-' || id)";
-const LISTENS = `COUNT(DISTINCT ${LISTEN_KEY})`;
+
+/** The seconds from which a listen counts, over all its segments. */
+const COUNTED_FROM_SECONDS = 20;
+
+/**
+ * One row per listen of the segments `where` lets through, for a FROM. `counts`
+ * is 1 or 0. `where` may only pick whole sets: a listen is judged on all its
+ * seconds, so bounds in time go outside, on `started`.
+ *
+ * MIN must stay the only MIN or MAX in it: then SQLite takes `country`, the
+ * title and the artist from the first segment.
+ */
+const listensOf = (where = "") => `(
+  SELECT set_id, set_title, set_artist, country,
+         MIN(started_at) AS started,
+         SUM(is_offline) > 0 AS saved,
+         SUM(listened_seconds) AS seconds,
+         SUM(listened_seconds) >= ${COUNTED_FROM_SECONDS} AS counts
+  FROM plays ${where}
+  GROUP BY set_id, ${LISTEN_KEY})`;
+const LISTENS = listensOf();
+const LISTENS_OF_SET = listensOf("WHERE set_id = ?");
+
 const DAY = "DATE(started_at/1000, 'unixepoch')";
+const START_DAY = "DATE(started/1000, 'unixepoch')";
 
 type DayCount = { day: string; count: number };
 
@@ -48,20 +73,29 @@ export async function insertSegment(db: D1Database, segment: NewSegment): Promis
 
 // ── Every listen ───────────────────────────────────────────────────────────
 
+/** What a set, or all of them, was listened to. */
+type Listening = {
+  listens: number;
+  seconds: number;
+  /** The seconds of the listens that count: what an average per listen divides. */
+  countedSeconds: number;
+};
+
 /** `countries` counts "unknown" as one. */
-export async function readListenTotals(
-  db: D1Database,
-): Promise<{ listens: number; seconds: number; countries: number }> {
+export async function readListenTotals(db: D1Database): Promise<Listening & { countries: number }> {
   const row = await db
     .prepare(
-      `SELECT COALESCE(SUM(listened_seconds), 0) AS seconds, ${LISTENS} AS plays,
-              COUNT(DISTINCT country) AS countries
-       FROM plays`,
+      `SELECT COALESCE(SUM(seconds), 0) AS seconds,
+              COALESCE(SUM(counts), 0) AS listens,
+              COALESCE(SUM(seconds * counts), 0) AS counted_seconds,
+              COUNT(DISTINCT CASE WHEN counts THEN country END) AS countries
+       FROM ${LISTENS}`,
     )
-    .first<{ seconds: number; plays: number; countries: number }>();
+    .first<{ seconds: number; listens: number; counted_seconds: number; countries: number }>();
   return {
-    listens: row?.plays ?? 0,
+    listens: row?.listens ?? 0,
     seconds: row?.seconds ?? 0,
+    countedSeconds: row?.counted_seconds ?? 0,
     countries: row?.countries ?? 0,
   };
 }
@@ -78,7 +112,7 @@ export async function countListensBySaved(
       `SELECT COUNT(*) as total,
               COALESCE(SUM(saved = 1), 0) as offline_count,
               COALESCE(SUM(saved = 0), 0) as online_count
-       FROM (SELECT MAX(is_offline) AS saved FROM plays GROUP BY ${LISTEN_KEY})`,
+       FROM ${LISTENS} WHERE counts`,
     )
     .first<{ total: number; offline_count: number; online_count: number }>();
   return {
@@ -95,8 +129,8 @@ export async function readMostPlayedSets(
 ): Promise<{ setId: string; listens: number }[]> {
   const rows = await db
     .prepare(
-      `SELECT set_id, ${LISTENS} as play_count
-       FROM plays
+      `SELECT set_id, COUNT(*) AS play_count
+       FROM ${LISTENS} WHERE counts
        GROUP BY set_id
        ORDER BY play_count DESC
        LIMIT ?`,
@@ -106,32 +140,35 @@ export async function readMostPlayedSets(
   return rows.results.map((row) => ({ setId: row.set_id, listens: row.play_count }));
 }
 
+/** A set with time listened and no listen that counts is in it, with 0 listens. */
 export async function readListeningBySet(
   db: D1Database,
-): Promise<{ setId: string; seconds: number; listens: number }[]> {
+): Promise<({ setId: string } & Listening)[]> {
   const rows = await db
     .prepare(
-      `SELECT set_id, SUM(listened_seconds) AS seconds, ${LISTENS} AS plays
-       FROM plays GROUP BY set_id`,
+      `SELECT set_id, SUM(seconds) AS seconds, SUM(counts) AS listens,
+              SUM(seconds * counts) AS counted_seconds
+       FROM ${LISTENS} GROUP BY set_id`,
     )
-    .all<{ set_id: string; seconds: number; plays: number }>();
+    .all<{ set_id: string; seconds: number; listens: number; counted_seconds: number }>();
   return rows.results.map((row) => ({
     setId: row.set_id,
     seconds: row.seconds,
-    listens: row.plays,
+    listens: row.listens,
+    countedSeconds: row.counted_seconds,
   }));
 }
 
 /** Listens by set id. A set with none is not in it. */
 export async function countListensBySet(db: D1Database): Promise<Map<string, number>> {
   const rows = await db
-    .prepare(`SELECT set_id, ${LISTENS} AS n FROM plays GROUP BY set_id`)
+    .prepare(`SELECT set_id, COUNT(*) AS n FROM ${LISTENS} WHERE counts GROUP BY set_id`)
     .all<{ set_id: string; n: number }>();
   return new Map(rows.results.map((row) => [row.set_id, row.n]));
 }
 
 /**
- * Where each listen stored before `beforeMs` ended, in seconds into its set.
+ * Where each listen that counts, stored before `beforeMs` ended, in seconds into its set.
  * A listen's end is that of its latest segment (the later-inserted of two
  * stored at the same instant); when that one is unknown the listen is left
  * out, and an earlier segment's position never stands in for it.
@@ -148,7 +185,11 @@ export async function readListenEnds(
                   PARTITION BY ${LISTEN_KEY} ORDER BY started_at DESC, id DESC
                 ) AS latest
          FROM plays
-         WHERE started_at < ?
+         WHERE started_at < ? AND ${LISTEN_KEY} IN (
+           SELECT ${LISTEN_KEY} FROM plays
+           GROUP BY set_id, ${LISTEN_KEY}
+           HAVING SUM(listened_seconds) >= ${COUNTED_FROM_SECONDS}
+         )
        ) WHERE latest = 1 AND end_position IS NOT NULL`,
     )
     .bind(beforeMs)
@@ -157,17 +198,18 @@ export async function readListenEnds(
 }
 
 // ── The last days, by UTC day ──────────────────────────────────────────────
-// Days with nothing are not in the rows. A listen across midnight counts on
-// each day it touches.
+// Days with nothing are not in the rows. A listen across midnight counts on the
+// day it started; its seconds go to the day each segment was stored.
 
-const lastDays = (days: number) => `started_at >= (strftime('%s', 'now', '-${days} days') * 1000)`;
+const lastDays = (moment: "started" | "started_at", days: number) =>
+  `${moment} >= (strftime('%s', 'now', '-${days} days') * 1000)`;
 
 export async function readDailyListens(db: D1Database, days: number): Promise<DayCount[]> {
   const rows = await db
     .prepare(
-      `SELECT ${DAY} AS day, ${LISTENS} AS count
-       FROM plays
-       WHERE ${lastDays(days)}
+      `SELECT ${START_DAY} AS day, COUNT(*) AS count
+       FROM ${LISTENS}
+       WHERE counts AND ${lastDays("started", days)}
        GROUP BY day
        ORDER BY day ASC`,
     )
@@ -180,7 +222,7 @@ export async function readDailySeconds(db: D1Database, days: number): Promise<Da
     .prepare(
       `SELECT ${DAY} AS day, SUM(listened_seconds) AS count
        FROM plays
-       WHERE ${lastDays(days)}
+       WHERE ${lastDays("started_at", days)}
        GROUP BY day
        ORDER BY day ASC`,
     )
@@ -190,29 +232,26 @@ export async function readDailySeconds(db: D1Database, days: number): Promise<Da
 
 // ── One set ────────────────────────────────────────────────────────────────
 
+/** `firstPlay` and `lastPlay` are when the first and the last listen that count started. */
 export async function readSetTotals(
   db: D1Database,
   setId: string,
-): Promise<{
-  listens: number;
-  seconds: number;
-  countries: number;
-  firstPlay: number | null;
-  lastPlay: number | null;
-}> {
+): Promise<Listening & { countries: number; firstPlay: number | null; lastPlay: number | null }> {
   const row = await db
     .prepare(
-      `SELECT ${LISTENS} as play_count,
-              COALESCE(SUM(listened_seconds), 0) as total_seconds,
-              COUNT(DISTINCT country) as country_count,
-              MIN(started_at) as first_play,
-              MAX(started_at) as last_play
-       FROM plays WHERE set_id = ?`,
+      `SELECT COALESCE(SUM(counts), 0) AS play_count,
+              COALESCE(SUM(seconds), 0) AS total_seconds,
+              COALESCE(SUM(seconds * counts), 0) AS counted_seconds,
+              COUNT(DISTINCT CASE WHEN counts THEN country END) AS country_count,
+              MIN(CASE WHEN counts THEN started END) AS first_play,
+              MAX(CASE WHEN counts THEN started END) AS last_play
+       FROM ${LISTENS_OF_SET}`,
     )
     .bind(setId)
     .first<{
       play_count: number;
       total_seconds: number;
+      counted_seconds: number;
       country_count: number;
       first_play: number | null;
       last_play: number | null;
@@ -220,6 +259,7 @@ export async function readSetTotals(
   return {
     listens: row?.play_count ?? 0,
     seconds: row?.total_seconds ?? 0,
+    countedSeconds: row?.counted_seconds ?? 0,
     countries: row?.country_count ?? 0,
     firstPlay: row?.first_play ?? null,
     lastPlay: row?.last_play ?? null,
@@ -228,7 +268,7 @@ export async function readSetTotals(
 
 export async function countSetListens(db: D1Database, setId: string): Promise<number> {
   const row = await db
-    .prepare(`SELECT ${LISTENS} AS n FROM plays WHERE set_id = ?`)
+    .prepare(`SELECT COUNT(*) AS n FROM ${LISTENS_OF_SET} WHERE counts`)
     .bind(setId)
     .first<{ n: number }>();
   return row?.n ?? 0;
@@ -241,9 +281,9 @@ export async function readSetDailyListens(
 ): Promise<DayCount[]> {
   const rows = await db
     .prepare(
-      `SELECT ${DAY} AS day, ${LISTENS} AS count
-       FROM plays
-       WHERE set_id = ? AND ${lastDays(days)}
+      `SELECT ${START_DAY} AS day, COUNT(*) AS count
+       FROM ${LISTENS_OF_SET}
+       WHERE counts AND ${lastDays("started", days)}
        GROUP BY day
        ORDER BY day ASC`,
     )
@@ -256,10 +296,10 @@ export async function readSetDailyListens(
 export async function readTopCountries(db: D1Database, setId: string): Promise<string[]> {
   const rows = await db
     .prepare(
-      `SELECT country FROM plays
-       WHERE set_id = ? AND country != 'unknown'
+      `SELECT country FROM ${LISTENS_OF_SET}
+       WHERE counts AND country != 'unknown'
        GROUP BY country
-       ORDER BY ${LISTENS} DESC, country
+       ORDER BY COUNT(*) DESC, country
        LIMIT 3`,
     )
     .bind(setId)
@@ -268,9 +308,12 @@ export async function readTopCountries(db: D1Database, setId: string): Promise<s
 }
 
 // ── Between two moments ────────────────────────────────────────────────────
-// These take the segments stored between the bounds, except the last two.
+// Seconds are those of the segments stored between the bounds. Listens are the
+// ones that started between them, judged whole: that reads every row, because a
+// listen from before the bounds with a segment inside them must stay out.
 
 const BETWEEN = "started_at >= ? AND started_at < ?";
+const STARTED_BETWEEN = "started >= ? AND started < ?";
 
 export async function readDailySecondsBetween(
   db: D1Database,
@@ -289,7 +332,7 @@ export async function readDailySecondsBetween(
   return rows.results;
 }
 
-/** Listens on each side of `middleMs`. One with segments on both counts in both. */
+/** Listens that started on each side of `middleMs`. */
 export async function countListensEachSide(
   db: D1Database,
   fromMs: number,
@@ -298,9 +341,9 @@ export async function countListensEachSide(
 ): Promise<{ before: number; after: number }> {
   const rows = await db
     .prepare(
-      `SELECT CASE WHEN started_at >= ? THEN 1 ELSE 0 END AS half, ${LISTENS} AS listens
-       FROM plays
-       WHERE ${BETWEEN}
+      `SELECT started >= ? AS half, COUNT(*) AS listens
+       FROM ${LISTENS}
+       WHERE counts AND ${STARTED_BETWEEN}
        GROUP BY half`,
     )
     .bind(middleMs, fromMs, toMs)
@@ -338,21 +381,39 @@ export async function readMostListenedSets(
   }));
 }
 
+/** A set with time listened and no listen that counts is in it, with 0 listens. */
 export async function readListeningBySetBetween(
   db: D1Database,
   fromMs: number,
   toMs: number,
-): Promise<{ setId: string; seconds: number; listens: number }[]> {
-  const rows = await db
-    .prepare(
-      `SELECT set_id, SUM(listened_seconds) AS seconds, ${LISTENS} AS listens
-       FROM plays
-       WHERE ${BETWEEN}
-       GROUP BY set_id`,
-    )
-    .bind(fromMs, toMs)
-    .all<{ set_id: string; seconds: number; listens: number }>();
-  return rows.results.map(({ set_id, seconds, listens }) => ({ setId: set_id, seconds, listens }));
+): Promise<({ setId: string } & Listening)[]> {
+  const [stored, counted] = await Promise.all([
+    db
+      .prepare(
+        `SELECT set_id, SUM(listened_seconds) AS seconds
+         FROM plays
+         WHERE ${BETWEEN}
+         GROUP BY set_id`,
+      )
+      .bind(fromMs, toMs)
+      .all<{ set_id: string; seconds: number }>(),
+    db
+      .prepare(
+        `SELECT set_id, COUNT(*) AS listens, SUM(seconds) AS seconds
+         FROM ${LISTENS}
+         WHERE counts AND ${STARTED_BETWEEN}
+         GROUP BY set_id`,
+      )
+      .bind(fromMs, toMs)
+      .all<{ set_id: string; listens: number; seconds: number }>(),
+  ]);
+  const countedOf = new Map(counted.results.map((row) => [row.set_id, row]));
+  return stored.results.map(({ set_id, seconds }) => ({
+    setId: set_id,
+    seconds,
+    listens: countedOf.get(set_id)?.listens ?? 0,
+    countedSeconds: countedOf.get(set_id)?.seconds ?? 0,
+  }));
 }
 
 export async function readSecondsByCountry(
@@ -371,7 +432,7 @@ export async function readSecondsByCountry(
   return rows.results;
 }
 
-/** `countListensBySaved`'s rule, over the segments between the bounds. */
+/** `countListensBySaved`'s rule, over the listens that started between the bounds. */
 export async function countListensBySavedBetween(
   db: D1Database,
   fromMs: number,
@@ -379,11 +440,10 @@ export async function countListensBySavedBetween(
 ): Promise<{ saved: number; notSaved: number; unknown: number }> {
   const rows = await db
     .prepare(
-      `SELECT saved, COUNT(*) AS listens FROM (
-         SELECT MAX(is_offline) AS saved FROM plays
-         WHERE ${BETWEEN}
-         GROUP BY ${LISTEN_KEY}
-       ) GROUP BY saved`,
+      `SELECT saved, COUNT(*) AS listens
+       FROM ${LISTENS}
+       WHERE counts AND ${STARTED_BETWEEN}
+       GROUP BY saved`,
     )
     .bind(fromMs, toMs)
     .all<{ saved: number | null; listens: number }>();
@@ -391,12 +451,6 @@ export async function countListensBySavedBetween(
     rows.results.find((row) => row.saved === saved)?.listens ?? 0;
   return { saved: listensWhere(1), notSaved: listensWhere(0), unknown: listensWhere(null) };
 }
-
-// A listen belongs to the moment of its first segment. The inner query of the
-// two reads below takes every row: a listen that started before the bounds
-// and has a segment inside them must stay out, which a filter on the segments
-// could not do.
-const FIRST_SEGMENTS = `(SELECT MIN(started_at) AS first FROM plays GROUP BY ${LISTEN_KEY})`;
 
 export async function countListensStarted(
   db: D1Database,
@@ -406,8 +460,8 @@ export async function countListensStarted(
   const row = await db
     .prepare(
       `SELECT COUNT(*) AS n
-       FROM ${FIRST_SEGMENTS}
-       WHERE first >= ? AND first < ?`,
+       FROM ${LISTENS}
+       WHERE counts AND ${STARTED_BETWEEN}`,
     )
     .bind(fromMs, toMs)
     .first<{ n: number }>();
@@ -423,9 +477,9 @@ export async function countListensStartedByHour(
 ): Promise<{ hour: number; n: number }[]> {
   const rows = await db
     .prepare(
-      `SELECT first / 3600000 AS hour, COUNT(*) AS n
-       FROM ${FIRST_SEGMENTS}
-       WHERE first >= ? AND first < ?
+      `SELECT started / 3600000 AS hour, COUNT(*) AS n
+       FROM ${LISTENS}
+       WHERE counts AND ${STARTED_BETWEEN}
        GROUP BY hour
        ORDER BY hour`,
     )
@@ -438,36 +492,37 @@ export async function countListensStartedByHour(
 export const LISTENS_REPORT = {
   perSet: `
     SELECT set_id, set_title, set_artist,
-           ${LISTENS} AS plays,
-           SUM(listened_seconds) AS total_seconds,
-           ROUND(SUM(listened_seconds) * 1.0 / ${LISTENS}) AS avg_seconds,
-           MIN(started_at) AS first_play,
-           MAX(started_at) AS last_play
-    FROM plays
+           SUM(counts) AS plays,
+           SUM(seconds) AS total_seconds,
+           ROUND(SUM(seconds * counts) * 1.0 / SUM(counts)) AS avg_seconds,
+           MIN(CASE WHEN counts THEN started END) AS first_play,
+           MAX(CASE WHEN counts THEN started END) AS last_play
+    FROM ${LISTENS}
     GROUP BY set_id
     ORDER BY plays DESC`,
   totals: `
-    SELECT ${LISTENS} AS plays,
-           COUNT(DISTINCT set_id) AS unique_sets,
-           COUNT(DISTINCT country) AS countries,
-           SUM(listened_seconds) AS total_seconds,
-           ROUND(SUM(listened_seconds) * 1.0 / ${LISTENS}) AS avg_seconds
-    FROM plays`,
+    SELECT SUM(counts) AS plays,
+           COUNT(DISTINCT CASE WHEN counts THEN set_id END) AS unique_sets,
+           COUNT(DISTINCT CASE WHEN counts THEN country END) AS countries,
+           SUM(seconds) AS total_seconds,
+           ROUND(SUM(seconds * counts) * 1.0 / SUM(counts)) AS avg_seconds
+    FROM ${LISTENS}`,
   countries: `
-    SELECT country, ${LISTENS} AS plays, SUM(listened_seconds) AS total_seconds
-    FROM plays
+    SELECT country, SUM(counts) AS plays, SUM(seconds) AS total_seconds
+    FROM ${LISTENS}
     GROUP BY country
     ORDER BY plays DESC`,
   matrix: `
-    SELECT set_id, country, ${LISTENS} AS plays
-    FROM plays
+    SELECT set_id, country, COUNT(*) AS plays
+    FROM ${LISTENS} WHERE counts
     GROUP BY set_id, country
     ORDER BY set_id, plays DESC`,
   daily: `
-    SELECT ${DAY} AS day,
-           ${LISTENS} AS plays,
-           SUM(listened_seconds) AS total_seconds
-    FROM plays
-    GROUP BY day
+    SELECT day, COALESCE(started_here, 0) AS plays, total_seconds
+    FROM (SELECT ${DAY} AS day, SUM(listened_seconds) AS total_seconds FROM plays GROUP BY day)
+    LEFT JOIN (
+      SELECT ${START_DAY} AS day, COUNT(*) AS started_here
+      FROM ${LISTENS} WHERE counts GROUP BY day
+    ) USING (day)
     ORDER BY day DESC`,
 };

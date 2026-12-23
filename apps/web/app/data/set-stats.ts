@@ -25,7 +25,7 @@ export function pickStatsForMissingDb(hasCloudflareEnv: boolean | undefined): Ov
   return hasCloudflareEnv ? null : SAMPLE_OVERALL_STATS;
 }
 
-/** The site's totals over every listen; null when there is none. Throws when the read fails. */
+/** The site's totals over every listen; null when none counts. Throws when the read fails. */
 export async function readOverallStats(db: D1Database): Promise<OverallStats | null> {
   const { listens, seconds, countries } = await readListenTotals(db);
   if (listens === 0) return null;

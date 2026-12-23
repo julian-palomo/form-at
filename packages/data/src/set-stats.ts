@@ -5,7 +5,7 @@ import { parseSetId } from "./r2Keys";
 export type SetStats = {
   playCount: number;
   totalSeconds: number;
-  /** Listening per play: totalSeconds ÷ playCount (avgSecondsPerPlay). */
+  /** Listening per play, over the listens that count (avgSecondsPerPlay). */
   avgSeconds: number;
   countryCount: number;
   firstPlay: number | null;
@@ -21,14 +21,15 @@ export type SetStats = {
 export const TREND_WINDOW_DAYS = 60;
 
 /**
- * Seconds listened per play: everything listened ÷ distinct plays. Never an
+ * Seconds listened per play: the time of the listens that count (their
+ * `countedSeconds`) ÷ how many they are. Never an
  * AVG over `plays` rows: a row is one listening SEGMENT (a pause or a
  * checkpoint starts a new one), so that average is well short of a play. Rows from before session_id existed still count as one play each,
  * so older sets read low by however often their listeners paused. 0 with no
  * plays.
  */
-export function avgSecondsPerPlay(totalSeconds: number, plays: number): number {
-  return plays > 0 ? Math.round(totalSeconds / plays) : 0;
+export function avgSecondsPerPlay(countedSeconds: number, plays: number): number {
+  return plays > 0 ? Math.round(countedSeconds / plays) : 0;
 }
 export const TREND_BUCKET_DAYS = 7;
 
@@ -59,7 +60,7 @@ export function bucketByWeek(daily: number[], bucketDays: number): number[] {
   return buckets;
 }
 
-/** What a set's page shows of its listens; null when it has none. Throws when a read fails. */
+/** What a set's page shows of its listens; null when none counts. Throws when a read fails. */
 export async function readSetStats(db: D1Database, setId: string): Promise<SetStats | null> {
   const [totals, topCountries, daily] = await Promise.all([
     readSetTotals(db, setId),
@@ -71,7 +72,7 @@ export async function readSetStats(db: D1Database, setId: string): Promise<SetSt
   return {
     playCount: totals.listens,
     totalSeconds: totals.seconds,
-    avgSeconds: avgSecondsPerPlay(totals.seconds, totals.listens),
+    avgSeconds: avgSecondsPerPlay(totals.countedSeconds, totals.listens),
     countryCount: totals.countries,
     firstPlay: totals.firstPlay,
     lastPlay: totals.lastPlay,

@@ -545,8 +545,8 @@ export async function fetchStoryFunnel(db: D1Database): Promise<StoryFunnel> {
 }
 
 const toMinutes = (seconds: number) => Math.round(seconds / 60);
-const minutesPerPlay = (seconds: number, plays: number) =>
-  plays > 0 ? Math.round((seconds / 60 / plays) * 10) / 10 : null;
+const minutesPerPlay = (countedSeconds: number, plays: number) =>
+  plays > 0 ? Math.round((countedSeconds / 60 / plays) * 10) / 10 : null;
 
 export async function fetchListeningStats(db: D1Database): Promise<ListeningStats> {
   const [totals, daily, bySet] = await Promise.all([
@@ -557,7 +557,7 @@ export async function fetchListeningStats(db: D1Database): Promise<ListeningStat
 
   const weeklySeconds = bucketByWeek(fillDailyWindow(daily, TREND_WINDOW_DAYS), TREND_BUCKET_DAYS);
   const perSet = bySet
-    .map(({ setId, seconds, listens }) => {
+    .map(({ setId, seconds, countedSeconds, listens }) => {
       const set = getSet(setId);
       return {
         setId,
@@ -565,7 +565,7 @@ export async function fetchListeningStats(db: D1Database): Promise<ListeningStat
         setArtist: set?.artist ?? "unknown",
         minutes: toMinutes(seconds),
         plays: listens,
-        avgMinutesPerPlay: minutesPerPlay(seconds, listens),
+        avgMinutesPerPlay: minutesPerPlay(countedSeconds, listens),
       };
     })
     .sort((a, b) => b.minutes - a.minutes);
@@ -573,7 +573,7 @@ export async function fetchListeningStats(db: D1Database): Promise<ListeningStat
   return {
     totalMinutes: toMinutes(totals.seconds),
     plays: totals.listens,
-    avgMinutesPerPlay: minutesPerPlay(totals.seconds, totals.listens),
+    avgMinutesPerPlay: minutesPerPlay(totals.countedSeconds, totals.listens),
     weeklyMinutes: weeklySeconds.map(toMinutes),
     perSet,
   };

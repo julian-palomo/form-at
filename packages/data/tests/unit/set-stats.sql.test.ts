@@ -33,10 +33,10 @@ it("gives a set's figures from its listens", async () => {
     // "unknown" counts as one, next to GB, ES and DE.
     countryCount: 4,
     firstPlay: noonDaysAgo(90),
-    lastPlay: noonDaysAgo(20) + 43_260_000,
+    lastPlay: noonDaysAgo(20) + 43_140_000,
     topCountries: ["de", "es", "gb"],
-    // Days 50, 30, then 20 and 19: a listen across midnight counts on both.
-    weeklyPlays: [0, 2, 0, 0, 1, 2, 0, 0, 0],
+    // Days 50, 30 and 20: the listen across midnight counts on the day it started.
+    weeklyPlays: [0, 2, 0, 0, 1, 1, 0, 0, 0],
   });
 });
 

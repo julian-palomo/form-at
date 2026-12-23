@@ -63,7 +63,7 @@ describe("readSavedShare", () => {
   it("counts listens from a saved set, not from one, and unknown, over the last four weeks", async () => {
     const { db, calls } = fakeD1([
       [
-        "MAX(is_offline)",
+        "SELECT saved",
         [
           { saved: 1, listens: 6 },
           { saved: 0, listens: 18 },
@@ -199,10 +199,7 @@ describe("leavingCurve", () => {
 
 describe("readMusic", () => {
   it("keeps every other block when one read fails, and that block is null", async () => {
-    const { db } = fakeD1(
-      [["GROUP BY country", [{ country: "GB", seconds: 10 }]]],
-      "MAX(is_offline)",
-    );
+    const { db } = fakeD1([["GROUP BY country", [{ country: "GB", seconds: 10 }]]], "SELECT saved");
     const music = await readMusic(db, NOW);
     expect(music.savedShare).toBeNull();
     expect(music.countries).toEqual([{ label: "United Kingdom", seconds: 10 }]);

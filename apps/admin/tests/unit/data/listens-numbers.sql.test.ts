@@ -74,10 +74,8 @@ it("Music", async () => {
     { label: "Unknown", seconds: 300 },
   ]);
   expect(await readListenEnds(db, Date.now() + DAY_MS)).toEqual(
-    expect.arrayContaining([
-      { setId: "set-002-til", end: 285 },
-      { setId: "not-in-the-catalogue", end: 10 },
-    ]),
+    // The listen of 10 seconds doesn't count, so its end isn't here.
+    [{ setId: "set-002-til", end: 285 }],
   );
   const hour = (ms: number) => Math.floor(ms / 3_600_000);
   expect(await countListensStartedByHour(db, period.startMs, period.endMs)).toEqual([
@@ -90,24 +88,24 @@ it("Music", async () => {
 
 it("People's earlier charts", async () => {
   expect(await fetchPlayStats(db)).toMatchObject({
-    total: 7,
+    total: 6,
     offlineCount: 2,
-    onlineCount: 3,
+    onlineCount: 2,
     excludedCount: 2,
-    weeklyTrend: [0, 2, 0, 0, 2, 2, 0, 0, 1],
+    weeklyTrend: [0, 2, 0, 0, 2, 1, 0, 0, 0],
     topSets: [
       { setId: "set-002-til", playCount: 5 },
-      { setId: "not-in-the-catalogue", playCount: 2 },
+      { setId: "not-in-the-catalogue", playCount: 1 },
     ],
   });
   expect(await fetchListeningStats(db)).toMatchObject({
     totalMinutes: 24,
-    plays: 7,
-    avgMinutesPerPlay: 3.4,
+    plays: 6,
+    avgMinutesPerPlay: 3.9,
     weeklyMinutes: [0, 1, 0, 0, 10, 3, 0, 0, 0],
     perSet: [
       { setId: "set-002-til", minutes: 18, plays: 5, avgMinutesPerPlay: 3.7 },
-      { setId: "not-in-the-catalogue", minutes: 5, plays: 2, avgMinutesPerPlay: 2.6 },
+      { setId: "not-in-the-catalogue", minutes: 5, plays: 1, avgMinutesPerPlay: 5 },
     ],
   });
 });

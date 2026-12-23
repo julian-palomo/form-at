@@ -721,7 +721,7 @@ describe("fetchStoryFunnel link opens", () => {
 
 describe("fetchListeningStats", () => {
   const totalsRoute = (first: Record<string, unknown> | null): FakeRoute => ({
-    match: /SELECT COALESCE\(SUM\(listened_seconds\), 0\) AS seconds/,
+    match: /SELECT COALESCE\(SUM\(seconds\), 0\) AS seconds/,
     first,
   });
   const trendRoute = (all: Record<string, unknown>[] = []): FakeRoute => ({
@@ -733,24 +733,21 @@ describe("fetchListeningStats", () => {
     all,
   });
 
-  it("divides minutes by distinct plays, never by segment rows", async () => {
-    const { db, queries } = createFakeD1([
-      totalsRoute({ seconds: 3 * 60 * 60, plays: 4 }),
+  it("divides the minutes of the listens that count by how many they are", async () => {
+    const { db } = createFakeD1([
+      totalsRoute({ seconds: 3 * 60 * 60, listens: 4, counted_seconds: 2 * 60 * 60 }),
       trendRoute(),
       perSetRoute(),
     ]);
 
     const result = await fetchListeningStats(db);
 
-    expect(result).toMatchObject({ totalMinutes: 180, plays: 4, avgMinutesPerPlay: 45 });
-    expect(
-      queries.some((q) => q.includes("COUNT(DISTINCT COALESCE(session_id, 'legacy-' || id))")),
-    ).toBe(true);
+    expect(result).toMatchObject({ totalMinutes: 180, plays: 4, avgMinutesPerPlay: 30 });
   });
 
   it("returns avgMinutesPerPlay null with no plays", async () => {
     const { db } = createFakeD1([
-      totalsRoute({ seconds: 0, plays: 0 }),
+      totalsRoute({ seconds: 0, listens: 0, counted_seconds: 0 }),
       trendRoute(),
       perSetRoute(),
     ]);
@@ -764,7 +761,7 @@ describe("fetchListeningStats", () => {
   it("buckets listened seconds into weekly minutes", async () => {
     const today = new Date().toISOString().slice(0, 10);
     const { db } = createFakeD1([
-      totalsRoute({ seconds: 0, plays: 0 }),
+      totalsRoute({ seconds: 0, listens: 0, counted_seconds: 0 }),
       trendRoute([{ day: today, count: 1800 }]),
       perSetRoute(),
     ]);
@@ -777,11 +774,11 @@ describe("fetchListeningStats", () => {
 
   it("ranks sets by minutes, titled from the catalogue, with their own per-play average", async () => {
     const { db } = createFakeD1([
-      totalsRoute({ seconds: 0, plays: 0 }),
+      totalsRoute({ seconds: 0, listens: 0, counted_seconds: 0 }),
       trendRoute(),
       perSetRoute([
-        { set_id: "set-002-til", seconds: 600, plays: 2 },
-        { set_id: "set-003-unreal", seconds: 5400, plays: 3 },
+        { set_id: "set-002-til", seconds: 600, listens: 2, counted_seconds: 600 },
+        { set_id: "set-003-unreal", seconds: 5400, listens: 3, counted_seconds: 5400 },
       ]),
     ]);
 
