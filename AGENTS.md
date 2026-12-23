@@ -36,6 +36,8 @@ least once; the rest guard something that would.
 - **Never claim something is verified without having run it.** If you didn't run
   the command, read the file or see the test pass, say which. Docs here get
   trusted by sessions that can't re-check them.
+- **Never state a deduction as a fact**, in a reply, an issue, a doc or a choice
+  put to the owner → §2, "Facts and deductions".
 - **Pass `-a` when grepping fetched HTML**, and grep a known-present string as a
   control: grep suppresses all output on files it classes as binary, and the SSR'd
   HTML qualifies.
@@ -110,6 +112,12 @@ You commit, push and open the PR; the repo owner reviews and squash-merges.
   sentences; the owner asks when more is wanted. The PR body ends with
   "What this practises": the concept the issue names and one sentence on how
   it was applied.
+- **Facts and deductions.** A figure goes with its source (the query, file,
+  command or link) and says only what that source measured. Before "this
+  means…", look for what else could give the same number, and name it. Check
+  what can be checked first; mark the rest as a deduction in the same sentence,
+  with what would prove it. "I don't know" is an answer. A mistake is called
+  what it was ("I assumed it without checking") and corrected where it was said.
 - **One word per concept.** Issues, plans, tests, code names and docs use the
   terms in `GLOSSARY.md`; a new concept, or a sharper word for one, goes into
   it in the same PR.
