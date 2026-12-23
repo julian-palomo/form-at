@@ -11,8 +11,8 @@ const SHARED_SECONDS = 10;
  * means there are none; a read that fails is a 503, never a null.
  *
  * A plain route and not a server function because the service worker answers
- * `/_serverFn/*` with the previous response, which would leave these figures
- * one read behind.
+ * a `GET` to `/_serverFn/*` with the previous response, which would leave these
+ * figures one read behind.
  */
 export async function answerFigures(
   request: Request,

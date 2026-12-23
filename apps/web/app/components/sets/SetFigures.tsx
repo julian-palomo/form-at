@@ -3,6 +3,7 @@ import type { MusicSet } from "@form-at/data/sets";
 import { Label, TerminalRow } from "@form-at/ui";
 import type { ReactNode } from "react";
 import { useFigures } from "~/hooks/useFigures";
+import { isSetStats } from "~/utils/figures";
 import { asciiBar, countryFlag, fmtDate } from "~/utils/fmt";
 
 function buildStatsRows(stats: SetStats): Array<[string, ReactNode]> {
@@ -51,7 +52,7 @@ export function SetFigures({
   initial: SetStats | null;
   status: ReactNode;
 }) {
-  const stats = useFigures(`/api/figures?set=${set.id}`, initial);
+  const stats = useFigures(`/api/figures?set=${set.id}`, initial, isSetStats);
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-8 mt-8 mb-8">
       <div>

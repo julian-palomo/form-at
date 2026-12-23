@@ -7,6 +7,7 @@ import { SetsBrowser } from "~/components/sets/SetsBrowser";
 import { type OverallStats, fetchOverallStats } from "~/data/set-stats";
 import { fetchAllSetsForRoute } from "~/data/setsForRoute";
 import { useFigures } from "~/hooks/useFigures";
+import { isOverallStats } from "~/utils/figures";
 import { fmtDuration } from "~/utils/fmt";
 import { pageHead } from "~/utils/head";
 
@@ -94,7 +95,7 @@ function HeroStats({ promise }: { promise: Promise<OverallStats | null> }) {
 }
 
 function HeroFigures({ initial }: { initial: OverallStats }) {
-  const stats = useFigures("/api/figures", initial);
+  const stats = useFigures("/api/figures", initial, isOverallStats);
   return (
     <div className="mb-10 animate-fade-in">
       <div className="grid grid-cols-3 gap-4 sm:gap-10">

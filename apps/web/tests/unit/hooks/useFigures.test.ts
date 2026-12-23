@@ -26,7 +26,10 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const start = () => renderHook(() => useFigures("/api/figures?set=a", { plays: 1 }));
+type Plays = { plays: number };
+const isPlays = (raw: unknown): raw is Plays =>
+  typeof (raw as Partial<Plays> | null)?.plays === "number";
+const start = () => renderHook(() => useFigures("/api/figures?set=a", { plays: 1 }, isPlays));
 
 it("reads on loading and every 10 seconds", async () => {
   answers({ plays: 2 });
@@ -53,18 +56,20 @@ it("asks for nothing offline, and once on being back online", async () => {
 });
 
 it("reads nothing when the page loaded with no figures", async () => {
-  renderHook(() => useFigures("/api/figures?set=a", null));
+  renderHook(() => useFigures("/api/figures?set=a", null, isPlays));
   await pass(60_000);
   expect(fetchMock).not.toHaveBeenCalled();
 });
 
-it("keeps the last figures when a read fails or has none", async () => {
+it("keeps the last figures when a read fails, has none or has another shape", async () => {
   answers({ error: "x" }, 503);
   const { result } = start();
   await pass(0);
   expect(result.current).toEqual({ plays: 1 });
   answers(null);
   await pass(10_000);
-  expect(fetchMock).toHaveBeenCalledTimes(2);
+  answers({ renamed: 5 });
+  await pass(10_000);
+  expect(fetchMock).toHaveBeenCalledTimes(3);
   expect(result.current).toEqual({ plays: 1 });
 });
