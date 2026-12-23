@@ -207,10 +207,16 @@ export async function readLastSegmentAt(db: D1Database): Promise<number | null> 
   return row.last;
 }
 
-/** Listens with a segment stored from `fromMs` on. */
+/** Listens that count, with a segment stored from `fromMs` on. */
 export async function countListensSince(db: D1Database, fromMs: number): Promise<number> {
   const row = await db
-    .prepare(`SELECT ${LISTENS} AS n FROM plays WHERE started_at >= ?`)
+    .prepare(
+      `SELECT COUNT(*) AS n FROM (
+         SELECT 1 FROM plays
+         GROUP BY set_id, ${LISTEN_KEY}
+         HAVING MAX(started_at) >= ? AND SUM(listened_seconds) >= ${COUNTED_FROM_SECONDS}
+       )`,
+    )
     .bind(fromMs)
     .first<{ n: number }>();
   if (!row) throw new Error("plays count returned no row");

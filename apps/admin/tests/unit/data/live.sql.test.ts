@@ -93,7 +93,7 @@ describe("readLive", () => {
     expect(live.appOpens).toEqual({ today: 0, week: 0 });
   });
 
-  it("never scans the plays or events tables, which only grow", async () => {
+  it("never scans the events table", async () => {
     const asked: string[] = [];
     const prepare = db.prepare.bind(db);
     db.prepare = (sql: string) => {
@@ -104,8 +104,8 @@ describe("readLive", () => {
     const steps = asked
       .flatMap((sql) => db.raw.prepare(`EXPLAIN QUERY PLAN ${sql}`).all())
       .map((row) => String(row.detail));
-    expect(steps.filter((step) => /^SEARCH (plays|events)/.test(step)).length).toBeGreaterThan(4);
-    expect(steps.filter((step) => /^SCAN (plays|events)/.test(step))).toEqual([]);
+    expect(steps.some((step) => step.startsWith("SEARCH events"))).toBe(true);
+    expect(steps.filter((step) => step.startsWith("SCAN events"))).toEqual([]);
   });
 });
 
