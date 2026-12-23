@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { OverviewPage } from "~/components/overview/OverviewPage";
 import type { Overview } from "~/data/overview";
-import { sampleOverview } from "~/data/sample-overview";
+import { sampleLive, sampleOverview } from "~/data/sample-overview";
 
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ to, children, ...rest }: { to: string; children: React.ReactNode }) => (
@@ -15,14 +15,16 @@ vi.mock("@tanstack/react-router", () => ({
 
 const NOW = new Date("2026-12-16T12:00:00Z");
 const sample = () => sampleOverview(NOW);
+const live = () => sampleLive(NOW);
 const chart = (name: string) => screen.getByRole("group", { name });
 const bars = (name: string) => within(chart(name)).getAllByRole("button");
 const sentences = () => screen.getAllByTestId("answer").map((p) => p.textContent);
 
 describe("OverviewPage", () => {
-  it("asks the five questions and says the period", () => {
-    render(<OverviewPage overview={sample()} />);
+  it("opens with now, asks the five questions and says the period", () => {
+    render(<OverviewPage live={live()} overview={sample()} />);
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
+      "What is happening now?",
       "Are we growing?",
       "Is the music being listened to?",
       "Are people coming?",
@@ -35,7 +37,7 @@ describe("OverviewPage", () => {
 
   it("draws eight weeks, and 56 days after the switch, with the same sentences", async () => {
     const user = userEvent.setup();
-    render(<OverviewPage overview={sample()} />);
+    render(<OverviewPage live={live()} overview={sample()} />);
     const before = sentences();
     expect(bars("Hours listened each week")).toHaveLength(8);
     expect(bars("Visits each week")).toHaveLength(8);
@@ -50,7 +52,7 @@ describe("OverviewPage", () => {
 
   it("draws a day that was not read as a gap, never as a bar of 0", async () => {
     const user = userEvent.setup();
-    render(<OverviewPage overview={sample()} />);
+    render(<OverviewPage live={live()} overview={sample()} />);
     await user.click(screen.getByRole("button", { name: "days" }));
     const gaps = bars("Visits each day").filter((bar) => bar.dataset.state === "gap");
     expect(gaps).toHaveLength(2);
@@ -59,7 +61,7 @@ describe("OverviewPage", () => {
   });
 
   it("marks a week with a day missing as incomplete and says how many days were read", () => {
-    render(<OverviewPage overview={sample()} />);
+    render(<OverviewPage live={live()} overview={sample()} />);
     const incomplete = bars("Visits each week").filter((bar) => bar.dataset.state === "incomplete");
     expect(incomplete).toHaveLength(1);
     expect(incomplete[0]?.getAttribute("aria-label")).toMatch(
@@ -68,18 +70,18 @@ describe("OverviewPage", () => {
   });
 
   it("leaves out the last night while no night has ended", () => {
-    render(<OverviewPage overview={{ ...sample(), lastNight: undefined }} />);
+    render(<OverviewPage live={live()} overview={{ ...sample(), lastNight: undefined }} />);
     expect(screen.queryByRole("heading", { name: "How did the last night go?" })).toBeNull();
   });
 
   it("asks how the last night went when one has ended", () => {
-    render(<OverviewPage overview={sample()} />);
+    render(<OverviewPage live={live()} overview={sample()} />);
     expect(screen.getByRole("heading", { name: "How did the last night go?" })).toBeInTheDocument();
   });
 
   it("shows a bar's number under the chart when it is focused", async () => {
     const user = userEvent.setup();
-    render(<OverviewPage overview={sample()} />);
+    render(<OverviewPage live={live()} overview={sample()} />);
     const last = bars("Hours listened each week")[7];
     if (!last) throw new Error("no eighth bar");
     await user.hover(last);
@@ -90,7 +92,7 @@ describe("OverviewPage", () => {
 
   it("shows a block that couldn't be read as unavailable, with no 0, and keeps the rest", () => {
     const overview: Overview = { ...sample(), appOpens: null, listening: null, push: null };
-    render(<OverviewPage overview={overview} />);
+    render(<OverviewPage live={live()} overview={overview} />);
     const opens = screen.getByTestId("tile-Opens of the installed app");
     expect(opens.textContent).toContain("couldn't read it");
     expect(opens.textContent).not.toMatch(/\d/);
@@ -101,7 +103,7 @@ describe("OverviewPage", () => {
   });
 
   it("gives the growth tiles their change against the four weeks before", () => {
-    render(<OverviewPage overview={sample()} />);
+    render(<OverviewPage live={live()} overview={sample()} />);
     const push = screen.getByTestId("tile-Devices that get our push");
     expect(push.textContent).toContain("17");
     expect(push.textContent).toContain("+5");
@@ -112,7 +114,7 @@ describe("OverviewPage", () => {
   });
 
   it("says the visits can't be compared while part of the period is not covered", () => {
-    render(<OverviewPage overview={sample()} />);
+    render(<OverviewPage live={live()} overview={sample()} />);
     expect(sentences().some((s) => s?.includes("2 days of the period could not be read"))).toBe(
       true,
     );
@@ -121,7 +123,7 @@ describe("OverviewPage", () => {
   });
 
   it("lists where arrivals come from, with its line and the so-far caption", () => {
-    render(<OverviewPage overview={sample()} />);
+    render(<OverviewPage live={live()} overview={sample()} />);
     const list = screen.getByRole("list", { name: "where arrivals come from" });
     const rows = within(list).getAllByRole("listitem");
     expect(rows[0]?.textContent).toContain("Instagram bio");
@@ -137,12 +139,14 @@ describe("OverviewPage", () => {
     if (!base.visitSources) throw new Error("sample has no visit sources");
     const { rerender } = render(
       <OverviewPage
+        live={live()}
         overview={{ ...base, visitSources: { ...base.visitSources, kind: "since" } }}
       />,
     );
     expect(screen.getByText(/since 16 Dec$/)).toBeTruthy();
     rerender(
       <OverviewPage
+        live={live()}
         overview={{ ...base, visitSources: { ...base.visitSources, kind: "whole" } }}
       />,
     );
@@ -150,7 +154,7 @@ describe("OverviewPage", () => {
   });
 
   it("shows the sources as unavailable when their read failed, and keeps the visits chart", () => {
-    render(<OverviewPage overview={{ ...sample(), visitSources: null }} />);
+    render(<OverviewPage live={live()} overview={{ ...sample(), visitSources: null }} />);
     expect(screen.queryByRole("list", { name: "where arrivals come from" })).toBeNull();
     expect(screen.getByTestId("sources-line").textContent).toBe(
       "Where arrivals come from couldn't be read just now.",
@@ -161,6 +165,7 @@ describe("OverviewPage", () => {
   it("says there are no arrivals yet with no list and no 0", () => {
     render(
       <OverviewPage
+        live={live()}
         overview={{ ...sample(), visitSources: { sources: [], kind: "soFar", sinceDay: null } }}
       />,
     );
@@ -169,7 +174,7 @@ describe("OverviewPage", () => {
   });
 
   it("tells a deployment with no data from an empty one", () => {
-    render(<OverviewPage overview={null} />);
+    render(<OverviewPage live={live()} overview={null} />);
     expect(screen.getByText(/isn't reachable/)).toBeTruthy();
   });
 });

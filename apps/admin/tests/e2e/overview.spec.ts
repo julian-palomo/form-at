@@ -4,11 +4,12 @@ import { gotoAndHydrate } from "./_helpers";
 // The e2e server has no D1 binding and no Cloudflare env, so the loader
 // returns the sample Overview: these check the page as a whole with it.
 test.describe("admin overview", () => {
-  test("answers the five questions with sample data", async ({ page }) => {
+  test("opens with now and answers the five questions with sample data", async ({ page }) => {
     await gotoAndHydrate(page, "/dashboard");
     await expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
     await expect(page.getByText("sample data")).toBeVisible();
     for (const question of [
+      "What is happening now?",
       "Are we growing?",
       "Is the music being listened to?",
       "Are people coming?",

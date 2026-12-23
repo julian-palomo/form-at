@@ -1,6 +1,7 @@
 import { events } from "@form-at/data/events";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import type { Live } from "~/data/live";
 import type { Overview, VisitSources } from "~/data/overview";
 import {
   HOW_TO_READ,
@@ -18,6 +19,7 @@ import { halves, sumIfComplete, sumRead, toWeeks } from "~/utils/period";
 import { sourcesLine } from "~/utils/visitSources";
 import { type Granularity, GranularitySwitch } from "./GranularitySwitch";
 import { GrowthTiles, type Tile } from "./GrowthTiles";
+import { LiveBlock } from "./LiveBlock";
 import { PeriodBars } from "./PeriodBars";
 import { Caption, HowToRead, QuestionBlock, Unavailable } from "./QuestionBlock";
 import { RankBars } from "./RankBars";
@@ -85,10 +87,11 @@ function growthTiles(overview: Overview): Tile[] {
 }
 
 // The Overview: the collective's questions, each answered with a sentence, a
-// chart and a note on how to read it. The period is fixed (the last four
+// chart and a note on how to read it. First, a block for today and this week so
+// far, which keeps itself up to date. The period of the rest is fixed (the last four
 // whole weeks against the four before); the switch only changes whether the
 // charts draw weeks or days.
-export function OverviewPage({ overview }: { overview: Overview | null }) {
+export function OverviewPage({ overview, live }: { overview: Overview | null; live: Live | null }) {
   const [granularity, setGranularity] = useState<Granularity>("weeks");
 
   if (!overview) {
@@ -142,11 +145,14 @@ export function OverviewPage({ overview }: { overview: Overview | null }) {
         )}
         <div className="flex w-full items-center justify-between gap-3 sm:ml-auto sm:w-auto">
           <p className="text-xs text-grey/70">
-            last 4 weeks against the 4 before · {fmtDay(period.startDay)} to {fmtDay(period.endDay)}
+            charts: last 4 weeks against the 4 before · {fmtDay(period.startDay)} to{" "}
+            {fmtDay(period.endDay)}
           </p>
           <GranularitySwitch value={granularity} onChange={setGranularity} />
         </div>
       </div>
+
+      <LiveBlock initial={live} />
 
       <section className="space-y-3">
         <h2 className="pt-2 text-xs font-semibold uppercase tracking-widest text-grey/70">

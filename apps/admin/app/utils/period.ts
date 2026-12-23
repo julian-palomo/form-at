@@ -24,10 +24,15 @@ export type Period = {
   endMs: number;
 };
 
-export function overviewPeriod(now: Date): Period {
-  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+/** When today and this week started, in UTC: the days and weeks the charts draw. */
+export function liveBounds(now: Date): { dayMs: number; weekMs: number } {
+  const dayMs = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
   const daysSinceMonday = (now.getUTCDay() + 6) % WEEK_DAYS;
-  const endMs = today - daysSinceMonday * DAY_MS;
+  return { dayMs, weekMs: dayMs - daysSinceMonday * DAY_MS };
+}
+
+export function overviewPeriod(now: Date): Period {
+  const endMs = liveBounds(now).weekMs;
   const startMs = endMs - PERIOD_DAYS * DAY_MS;
   const midMs = endMs - (PERIOD_DAYS / 2) * DAY_MS;
   return {

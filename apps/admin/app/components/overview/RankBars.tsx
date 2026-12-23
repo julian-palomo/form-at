@@ -1,6 +1,8 @@
 import { cn } from "@form-at/ui";
 
 type Row = {
+  /** Tells apart two rows with the same label. */
+  key?: string;
   label: string;
   /** Null for a row that was not read: it gets no bar, only its `shown` words. */
   value: number | null;
@@ -28,7 +30,7 @@ export function RankBars({
         const share = row.value !== null && largest > 0 ? (row.value / largest) * 100 : 0;
         return (
           <li
-            key={row.label}
+            key={row.key ?? row.label}
             className={cn(
               "grid items-center gap-2.5 text-sm",
               hasWideValues

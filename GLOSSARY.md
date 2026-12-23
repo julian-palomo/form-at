@@ -107,6 +107,11 @@ _Avoid_: play (for the count), stream.
 a change of set or a **checkpoint** ends it. Count listens, never segments.\
 _Avoid_: play, chunk.
 
+**Going on now**: A **listen** with a **segment** stored in the last three
+minutes. It takes about two minutes to appear and stays up to three after it
+stops.\
+_Avoid_: active, online, live listener.
+
 **Checkpoint**: Sending the time listened so far while a set plays, every two
 minutes and when the page is hidden, so an app the phone closes loses little.\
 _Avoid_: heartbeat, flush, ping.
