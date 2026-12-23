@@ -25,10 +25,8 @@ import {
 } from "./sample-stats";
 
 // Read-only aggregate queries for the internal admin dashboard
-// (`routes/people.tsx`). Same `createServerFn` + D1 pattern as
-// packages/data/src/set-stats.ts's `fetchSetStats` — one difference: each
-// query is its OWN exported, directly-callable function (not inlined in the
-// handler) so it's unit-testable with a fake D1Database.
+// (`routes/people.tsx`). Each block is its own exported function, not inlined
+// in the server function's handler, so a test can call it with a database.
 
 export type InstallFunnel = {
   /** An install CTA on screen with Chrome's native prompt behind it. */
