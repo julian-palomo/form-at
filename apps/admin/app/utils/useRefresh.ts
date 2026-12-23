@@ -21,9 +21,13 @@ type Refreshed<T> = {
 
 /**
  * Keeps an answer up to date while its page is on screen: every `everyMs`,
- * once on coming back to the page, never while it is hidden and never two at a
- * time. A read that takes longer than `everyMs` counts as failed, so one that
- * never answers can't stop the next.
+ * once on coming back to the page, never while it is hidden, and never before the
+ * last read has answered or failed. A read that takes longer than `everyMs`
+ * counts as failed and its answer is dropped, so one that never answers can't
+ * stop the next.
+ *
+ * `initial` is dated when the page mounts, so it must be a fresh read: a route
+ * that loads it keeps nothing in the router's cache (`gcTime: 0`).
  */
 export function useRefresh<T>({ read, initial, everyMs, merge }: Options<T>): Refreshed<T> {
   const [state, setState] = useState<Refreshed<T>>(() => ({

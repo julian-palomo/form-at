@@ -47,6 +47,31 @@ test.describe("admin overview", () => {
     await expect(page).toHaveURL(/\/sets$/);
   });
 
+  test("coming back waits for new numbers instead of showing the last visit's", async ({
+    page,
+  }) => {
+    await gotoAndHydrate(page, "/dashboard");
+    await page.getByRole("link", { name: "More in Music →" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Music" })).toBeVisible();
+
+    let release = () => {};
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let held = 0;
+    await page.route("**/_serverFn/**", async (route) => {
+      held += 1;
+      await released;
+      await route.continue();
+    });
+    await page.goBack();
+    await expect.poll(() => held).toBeGreaterThan(0);
+    const now = page.getByRole("heading", { level: 2, name: "What is happening now?" });
+    await expect(now).toBeHidden();
+    release();
+    await expect(now).toBeVisible();
+  });
+
   for (const width of [375, 412]) {
     test(`does not scroll sideways at ${width}px, by weeks or by days`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });

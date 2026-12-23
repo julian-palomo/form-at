@@ -275,8 +275,8 @@ _Avoid_: sound effect, SFX, UI audio.
 Cloudflare Access.\
 _Avoid_: backoffice, CMS.
 
-**Section**: One part of the admin, reached from its nav: **Overview** (how
-things are going, at `/dashboard`), **Music** (the sets, `/sets`), **Nights**
+**Section**: One part of the admin, reached from its nav: **Overview** (what
+is happening now and how things are going, at `/dashboard`), **Music** (the sets, `/sets`), **Nights**
 (one night at a time: how it sold, who came in, the money and its orders, `/tickets`), **People** (whether the app is installed, push is turned on and the
 app is opened again, with the earlier usage, growth and sets charts folded
 below, `/people`), **Push** (`/notifications`), **Links** and **Door**. The names are the nav's; the addresses keep their earlier words.\

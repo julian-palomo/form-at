@@ -24,6 +24,9 @@ export const Route = createFileRoute("/dashboard")({
     const [overview, live] = await Promise.all([fetchOverview(), fetchLive()]);
     return { overview, live };
   },
+  // Never kept after leaving: the live block dates these numbers when it mounts,
+  // so the last visit's would show as just read.
+  gcTime: 0,
   head: () => ({ meta: [{ title: "Overview · Form:at Admin" }] }),
   component: Overview,
 });
