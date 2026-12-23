@@ -67,9 +67,8 @@ export async function validate(
   return { eventType: r.event_type, setId, isStandalone: r.is_standalone, place };
 }
 
-// Exported so a test runs this statement against the real schema: the handler
-// below swallows every error, so a column missing from the table would
-// otherwise lose every event without a sign.
+// Exported so a test runs this statement against the real schema: a column
+// the statement names and the table lacks would fail every event.
 //
 // With a `messageId`, a second copy of the same message is ignored. Without
 // one the statement names no `message_id`, so this endpoint works on a

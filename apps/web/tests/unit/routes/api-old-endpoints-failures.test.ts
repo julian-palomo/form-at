@@ -1,5 +1,5 @@
-import { DatabaseSync } from "node:sqlite";
 // @vitest-environment node
+import { DatabaseSync } from "node:sqlite";
 import { sets as snapshot } from "@form-at/data/sets";
 import { beforeEach, describe, expect, it } from "vitest";
 import { Route as eventRoute, insertEvent } from "~/routes/api/event";

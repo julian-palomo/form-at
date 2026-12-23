@@ -131,10 +131,11 @@ _Avoid_: beacon, ping, update, heartbeat.
 action.\
 _Avoid_: event (for the thing done; `events` is the table), interaction.
 
-**Intake problem**: A message `/api/collect` didn't store, counted by day, kind
-and reason in `intake_problems` with none of its content. `not_kept` is a
-message the app's rules leave out; the other reasons mean something was lost or
-held back, and the admin says so.\
+**Intake problem**: One time `/api/collect` didn't store something, counted by
+day, kind and reason in `intake_problems` with none of its content. `not_kept`
+is a message the app's rules leave out. The other reasons are times storing
+went wrong, which the admin adds up: a count of times, not of messages lost,
+because what was held back may be stored on a later try.\
 _Avoid_: error, dropped event, rejection.
 
 **Leaving curve**: For one set, the share of its listens still going at

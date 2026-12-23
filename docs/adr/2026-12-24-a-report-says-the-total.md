@@ -36,9 +36,10 @@ is free to send again whenever it isn't sure.
   kept, and whether it counts is decided when it is read.
 - A time is sent on the phone's clock together with the moment of sending, and
   the server moves it to its own clock by the difference.
-- What is refused or held back is counted in `intake_problems` by day, kind and
-  reason, with none of its content, and the admin's live block says when there
-  is any.
+- What is refused, held back or fails is counted in `intake_problems` by day,
+  kind and reason, with none of its content, and the admin's live block says
+  how many times storing went wrong. It is a count of times, not of messages
+  lost: a message held back is counted on each try.
 
 Limits: 50 messages and 32 KB a request, 200 characters a text field, 24 hours
 a listen, 20,000 new listens a UTC day and 1,000 of them of sets the server

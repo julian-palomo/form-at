@@ -22,8 +22,9 @@ export async function countProblems(
 }
 
 /**
- * The messages lost or held back from a UTC day on. `not_kept` is left out:
- * those are messages the app's rules leave out, not a fault.
+ * The times storing went wrong from a UTC day on: a count of times, not of
+ * messages, because a message held back is counted on each try and may be
+ * stored later. `not_kept` is left out: the app's rules leave those out.
  */
 export async function sumProblemsSince(db: D1Database, day: string): Promise<number> {
   const row = await db

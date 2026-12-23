@@ -58,7 +58,9 @@ export async function answerCollect(
   const problem = (kind: ProblemKind, reason: ProblemReason, times = 1) =>
     problems.set(`${kind}/${reason}`, (problems.get(`${kind}/${reason}`) ?? 0) + times);
 
-  const text = await request.text().catch(() => "");
+  // A body that didn't arrive whole isn't a bad request: the phone sends again.
+  const text = await request.text().catch(() => null);
+  if (text === null) return new Response(null, { status: 503 });
   const tooBig = new TextEncoder().encode(text).length > MAX_REQUEST_BYTES;
   let raw: unknown = null;
   try {
@@ -112,6 +114,7 @@ export async function answerCollect(
     try {
       if (message.kind === "listen") {
         if (!before) {
+          problem("listen", "failed");
           answer.failed.push(message.id);
           continue;
         }
@@ -173,10 +176,13 @@ export async function answerCollect(
         answer.refused.push(message.id);
       }
     } catch {
+      problem(message.kind, "failed");
       answer.failed.push(message.id);
     }
   }
 
+  // If this write fails the day counts fewer new listens than it stored: the
+  // ceilings are a guard, not a count.
   if (newListens > 0) {
     await addToIntakeDay(db, day, { newListens, newUnknownListens }).catch(() => {});
   }

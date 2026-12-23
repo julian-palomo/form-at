@@ -66,23 +66,26 @@ it("has words for a day with nothing and for no answer at all", () => {
   expect(screen.getByText("Today's numbers couldn't be read.")).toBeTruthy();
 });
 
-it("says nothing about storing when every message was stored", () => {
+it("says nothing about storing when nothing went wrong", () => {
   render(<LiveBlock initial={live({ intakeProblems: 0 })} />);
-  expect(screen.queryByText(/couldn't be stored/)).toBeNull();
-  expect(screen.queryByText(/failed to store/)).toBeNull();
+  expect(screen.queryByText(/went wrong/)).toBeNull();
 });
 
-it("says how many messages couldn't be stored, one or several", () => {
+it("says how many times storing went wrong, once or several, and that it isn't a count of losses", () => {
   const { unmount } = render(<LiveBlock initial={live({ intakeProblems: 1 })} />);
-  expect(screen.getByText("1 message couldn't be stored in the last 7 days.")).toBeTruthy();
+  expect(
+    screen.getByText(
+      "Storing what the site was sent went wrong once in the last 7 days. It may have been stored on a later try.",
+    ),
+  ).toBeTruthy();
   unmount();
   render(<LiveBlock initial={live({ intakeProblems: 12 })} />);
-  expect(screen.getByText("12 messages couldn't be stored in the last 7 days.")).toBeTruthy();
+  expect(screen.getByText(/went wrong 12 times in the last 7 days/)).toBeTruthy();
 });
 
-it("says so when it can't read whether messages failed to store", () => {
+it("says so when it can't read whether storing went wrong", () => {
   render(<LiveBlock initial={live({ intakeProblems: null })} />);
-  expect(screen.getByText("Whether messages failed to store couldn't be read.")).toBeTruthy();
+  expect(screen.getByText("Whether storing went wrong couldn't be read.")).toBeTruthy();
 });
 
 it("says how long a listen takes to show, when a day starts and what the charts leave out", () => {

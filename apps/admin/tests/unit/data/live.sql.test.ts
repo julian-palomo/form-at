@@ -85,7 +85,7 @@ describe("readLive", () => {
     });
   });
 
-  it("adds up what couldn't be stored in the last seven days, without what the rules leave out", async () => {
+  it("adds up the times storing went wrong in the last seven days, without what the rules leave out", async () => {
     const problem = (day: string, reason: string, count: number) =>
       db.raw
         .prepare(

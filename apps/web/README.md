@@ -167,12 +167,13 @@ that a copy changes nothing. No phone sends to it yet: the player still uses
   body isn't a request.
 - A listen of a set the server doesn't know is stored. Up to 20,000 new listens
   a UTC day, 1,000 of them of unknown sets; over that a new listen is `failed`.
-- What is refused or held back is counted in `intake_problems`, and the admin's
-  Overview says when there is any.
+- What is refused, held back or fails is counted in `intake_problems`, and the
+  admin's Overview says how many times storing went wrong (not what the app's
+  rules leave out, `not_kept`).
 - The three older endpoints answer 204 for stored or refused for good, and 503
   when they couldn't store: no database, or a read or a write that failed. A
-  first try sent with `sendBeacon` never sees that answer; the queue's replay
-  does, and keeps its entry.
+  first try sent with `sendBeacon` never sees that answer. Only `/api/signal`
+  has a queue: its replay sees the 503 and keeps its entry.
 
 The shapes and limits are in `packages/data/src/intake.ts`; why it works this
 way is in

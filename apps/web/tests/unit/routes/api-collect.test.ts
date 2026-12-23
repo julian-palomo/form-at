@@ -314,6 +314,7 @@ describe("POST /api/collect, what goes wrong", () => {
     expect(status).toBe(200);
     expect(answer.failed).toEqual(["listen-1"]);
     expect(answer.stored).toEqual([{ id: "act-1", seq: null }]);
+    expect(problems()).toEqual(["listen/failed: 1"]);
   });
 
   it("answers 503 when the database fails, and stores the listen once on the next try", async () => {
@@ -325,7 +326,7 @@ describe("POST /api/collect, what goes wrong", () => {
     expect(second.status).toBe(200);
     expect(second.answer.stored).toEqual([{ id: "listen-1", seq: 1 }]);
     expect(all("SELECT id FROM listens")).toEqual([{ id: "listen-1" }]);
-    expect(problems()).toEqual(["request/failed_tries: 1"]);
+    expect(problems()).toEqual(["listen/failed: 1", "request/failed_tries: 1"]);
   });
 
   it("goes on with the other messages when one statement throws", async () => {
@@ -335,6 +336,14 @@ describe("POST /api/collect, what goes wrong", () => {
     expect(status).toBe(200);
     expect(answer.stored).toEqual([{ id: "listen-1", seq: 1 }]);
     expect(answer.failed).toEqual(["act-1"]);
+    expect(problems()).toEqual(["action/failed: 1"]);
+  });
+
+  it("answers 503 to a body that didn't arrive whole", async () => {
+    const request = new Request("https://formatglasgow.com/api/collect", { method: "POST" });
+    request.text = () => Promise.reject(new Error("connection lost"));
+    expect((await answerCollect(request, db, NOW)).status).toBe(503);
+    expect(problems()).toEqual([]);
   });
 
   it("answers 400 to what isn't a request, to over 50 messages and to over 32 KB, and counts it", async () => {

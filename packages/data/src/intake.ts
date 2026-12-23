@@ -53,15 +53,18 @@ export type IntakeAnswer = {
 export type ProblemKind = "listen" | "action" | "arrival" | "request";
 
 /**
- * Why a message wasn't stored. `not_kept` is a message the app's own rules
- * leave out, such as an action that isn't on the list; the others mean
- * something was lost or held back.
+ * Why something wasn't stored. `not_kept` is a message the app's rules leave
+ * out, such as an action that isn't on the list. The others are times storing
+ * went wrong: `failed` is a message whose read or write threw, `failed_tries`
+ * a request the phone got no usable answer to, and what either held may have
+ * been stored on a later try.
  */
 export type ProblemReason =
   | "malformed"
   | "too_long"
   | "not_kept"
   | "over_daily_limit"
+  | "failed"
   | "failed_tries";
 
 export type IntakeProblem = { kind: ProblemKind; reason: ProblemReason; count: number };

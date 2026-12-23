@@ -2,7 +2,7 @@
 // is going on now, read again every 30 seconds while the page is open. `events`
 // and `visit_sources` are read through an index. `plays` is read whole, because
 // a listen is judged on all its seconds. Only counts leave the server. The
-// last number is what `/api/collect` couldn't store.
+// last number is how many times `/api/collect` couldn't store something.
 //
 // Each source stands on its own: one that can't be read is null, never 0.
 import { utcDay } from "@form-at/data/intake";
@@ -35,7 +35,7 @@ export type Live = {
   appOpens: SoFar | null;
   /** The sets most listened to today, first the most listened. */
   setsToday: { setId: string; name: string; seconds: number }[] | null;
-  /** The messages that couldn't be stored in the last seven UTC days, today included. */
+  /** The times storing went wrong in the last seven UTC days, today included. */
   intakeProblems: number | null;
 };
 
