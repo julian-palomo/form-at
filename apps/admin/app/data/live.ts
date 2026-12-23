@@ -1,7 +1,8 @@
 // What the Overview's live block reads: today and this week so far, and what
-// is going on now. It is read again every 30 seconds while the page is open, so
-// `plays` and `events` are read through their indexes; `visit_sources` has none
-// on its time and is read whole. Only counts leave the server.
+// is going on now, read again every 30 seconds while the page is open. `events`
+// is read through its index. `plays` is read whole, because a listen is judged
+// on all its seconds, and so is `visit_sources`, which has no index on its
+// time. Only counts leave the server.
 //
 // Each source stands on its own: one that can't be read is null, never 0.
 import {

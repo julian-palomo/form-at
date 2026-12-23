@@ -67,8 +67,8 @@ describe("readDailyListening", () => {
       [
         "GROUP BY half",
         [
-          { half: 0, listens: 20 },
-          { half: 1, listens: 52 },
+          { half: 0, listens: 20, seconds: 9000 },
+          { half: 1, listens: 52, seconds: 40_000 },
         ],
       ],
     ]);
@@ -76,12 +76,13 @@ describe("readDailyListening", () => {
     expect(listening.dailySeconds[55]).toBe(3600);
     expect(listening.listensBefore).toBe(20);
     expect(listening.listensLast).toBe(52);
+    expect(listening.countedSecondsLast).toBe(40_000);
     expect(calls[0]?.params).toEqual(whole);
     expect(calls[1]?.params).toEqual([period.midMs, period.startMs, period.endMs]);
   });
 
   it("counts no listens in a half with no row", async () => {
-    const { db } = fakeD1([["GROUP BY half", [{ half: 1, listens: 3 }]]]);
+    const { db } = fakeD1([["GROUP BY half", [{ half: 1, listens: 3, seconds: 90 }]]]);
     const listening = await readDailyListening(db, period);
     expect(listening.listensBefore).toBe(0);
     expect(listening.listensLast).toBe(3);

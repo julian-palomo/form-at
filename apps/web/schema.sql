@@ -51,15 +51,13 @@ ALTER TABLE plays ADD COLUMN is_offline INTEGER;
 -- segments, not plays, and inflates visibly at normal pause/resume
 -- behaviour — found 2026-08-20.
 --
--- The correct count is `COUNT(DISTINCT COALESCE(session_id, 'legacy-' ||
--- id))` — see the "Useful queries" block below. NULL session_id (every row
--- from before this column existed, plus any row from a stale cached client
--- mid-rollout, plus anything that fails validation) falls back via `id`
--- (the table's own autoincrement PK, globally unique) to counting itself as
--- its own singleton session — exactly today's behaviour, continued, not a
--- new number invented for old data. No cutover discontinuity: the same
--- formula applies to every row and becomes exactly correct the moment a
--- row carries a real session_id. Never collapse this back to bare
+-- A listen is the rows that share `COALESCE(session_id, 'legacy-' || id)`, and
+-- it counts when they add up to 20 seconds: see the "Useful queries" block
+-- below. NULL session_id (every row from before this column existed, plus any
+-- row from a stale cached client mid-rollout, plus anything that fails
+-- validation) falls back via `id` (the table's own autoincrement PK, globally
+-- unique) to being a listen of its own, judged on its own seconds, so one with
+-- pauses from back then can count several times. Never collapse this back to bare
 -- `COUNT(*)` — that silently reintroduces the segment-inflation bug this
 -- column exists to fix.
 --
@@ -163,32 +161,30 @@ ALTER TABLE events ADD COLUMN place TEXT;
 -- Useful queries, examples for the terminal. The statements the apps and
 -- `pnpm stats` run on `plays` are in packages/data/src/listens.ts.
 --
--- Play counts per set — COUNT(DISTINCT ...) dedupes the listening-segment
--- rows sendPlay writes on every pause/track-change/checkpoint back down to
--- real plays (see session_id's own comment above). avg_secs is the time per
--- play, never AVG(listened_seconds): that averages segments, which a
+-- Listens per set. The inner query makes one row per listen out of the segments
+-- sendPlay writes on every pause/track-change/checkpoint (see session_id's own
+-- comment above); a listen counts from 20 seconds. avg_secs is the time per
+-- listen, never AVG(listened_seconds): that averages segments, which a
 -- checkpoint ends about every two minutes:
---   SELECT set_title, set_artist,
---          COUNT(DISTINCT COALESCE(session_id, 'legacy-' || id)) AS plays,
---          SUM(listened_seconds) /
---            COUNT(DISTINCT COALESCE(session_id, 'legacy-' || id)) AS avg_secs
---   FROM plays GROUP BY set_id ORDER BY plays DESC;
+--   SELECT set_title, set_artist, COUNT(*) AS plays, SUM(seconds) / COUNT(*) AS avg_secs
+--   FROM (SELECT set_id, set_title, set_artist, SUM(listened_seconds) AS seconds FROM plays
+--         GROUP BY set_id, COALESCE(session_id, 'legacy-' || id))
+--   WHERE seconds >= 20 GROUP BY set_id ORDER BY plays DESC;
 --
--- Listeners by country:
---   SELECT country, COUNT(DISTINCT COALESCE(session_id, 'legacy-' || id)) AS plays
---   FROM plays GROUP BY country ORDER BY plays DESC;
---
--- Plays by day:
---   SELECT DATE(started_at / 1000, 'unixepoch') AS day,
---          COUNT(DISTINCT COALESCE(session_id, 'legacy-' || id)) AS plays
---   FROM plays GROUP BY day ORDER BY day DESC;
+-- Listens by country and by day, each where and when the listen started (with
+-- MIN alone, SQLite takes `country` from that same row):
+--   SELECT country, COUNT(*) AS plays
+--   FROM (SELECT country, MIN(started_at) AS started, SUM(listened_seconds) AS seconds
+--         FROM plays GROUP BY set_id, COALESCE(session_id, 'legacy-' || id))
+--   WHERE seconds >= 20 GROUP BY country ORDER BY plays DESC;
+--   -- by day: DATE(started / 1000, 'unixepoch') AS day in place of country
 --
 -- Offline vs network listens (NULL = pre-is_offline rows, exclude from the
 -- ratio). A listen is offline when any of its segments was:
 --   SELECT offline, COUNT(*) AS listens FROM (
---     SELECT MAX(is_offline) AS offline FROM plays
---     GROUP BY COALESCE(session_id, 'legacy-' || id)
---   ) WHERE offline IS NOT NULL GROUP BY offline;
+--     SELECT MAX(is_offline) AS offline, SUM(listened_seconds) AS seconds FROM plays
+--     GROUP BY set_id, COALESCE(session_id, 'legacy-' || id)
+--   ) WHERE seconds >= 20 AND offline IS NOT NULL GROUP BY offline;
 --
 -- Install funnel (shown → accepted / dismissed), last 30 days:
 --   SELECT event_type, COUNT(*) AS n FROM events

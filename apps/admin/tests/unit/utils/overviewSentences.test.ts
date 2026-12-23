@@ -53,37 +53,63 @@ describe("fmtHours", () => {
 });
 
 describe("musicSentence", () => {
-  it("says the hours, the change and the average listen", () => {
+  it("says the hours, the change, and the average of the listens that count", () => {
     const parts = musicSentence({
       secondsLast: 31 * 3600,
       secondsBefore: 18.6 * 3600,
+      countedSecondsLast: 26 * 3600,
       listensLast: 52,
     });
     expect(text(parts)).toBe(
-      "31 hours listened in the last 4 weeks, 67% more than the 4 before. A listen lasts 36 minutes on average.",
+      "31 hours listened in the last 4 weeks, 67% more than the 4 before. A listen lasts 30 minutes on average.",
     );
-    expect(strong(parts)).toEqual(["31 hours", "67% more", "36 minutes"]);
+    expect(strong(parts)).toEqual(["31 hours", "67% more", "30 minutes"]);
   });
 
   it("says less when it went down, and the same when it did not move", () => {
     expect(
-      text(musicSentence({ secondsLast: 3600, secondsBefore: 7200, listensLast: 2 })),
+      text(
+        musicSentence({
+          secondsLast: 3600,
+          secondsBefore: 7200,
+          countedSecondsLast: 3600,
+          listensLast: 2,
+        }),
+      ),
     ).toContain("50% less than the 4 before");
     expect(
-      text(musicSentence({ secondsLast: 3600, secondsBefore: 3600, listensLast: 2 })),
+      text(
+        musicSentence({
+          secondsLast: 3600,
+          secondsBefore: 3600,
+          countedSecondsLast: 3600,
+          listensLast: 2,
+        }),
+      ),
     ).toContain("the same as the 4 before");
   });
 
   it("makes no comparison when nothing was listened to in the four weeks before", () => {
-    expect(text(musicSentence({ secondsLast: 7200, secondsBefore: 0, listensLast: 4 }))).toBe(
+    expect(
+      text(
+        musicSentence({
+          secondsLast: 7200,
+          secondsBefore: 0,
+          countedSecondsLast: 7200,
+          listensLast: 4,
+        }),
+      ),
+    ).toBe(
       "2 hours listened in the last 4 weeks. Nothing was listened to in the 4 before. A listen lasts 30 minutes on average.",
     );
   });
 
   it("says so when nothing was listened to", () => {
-    expect(text(musicSentence({ secondsLast: 0, secondsBefore: 0, listensLast: 0 }))).toBe(
-      "Nothing was listened to in the last 4 weeks.",
-    );
+    expect(
+      text(
+        musicSentence({ secondsLast: 0, secondsBefore: 0, countedSecondsLast: 0, listensLast: 0 }),
+      ),
+    ).toBe("Nothing was listened to in the last 4 weeks.");
   });
 
   it("says the numbers couldn't be read, with no figure, when they are unavailable", () => {

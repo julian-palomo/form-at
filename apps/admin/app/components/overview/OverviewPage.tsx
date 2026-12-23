@@ -111,7 +111,12 @@ export function OverviewPage({ overview, live }: { overview: Overview | null; li
   const [secondsBefore, secondsLast] = halfTotals(listening?.dailySeconds ?? null);
   const music =
     listening && secondsLast !== null && secondsBefore !== null
-      ? { secondsLast, secondsBefore, listensLast: listening.listensLast }
+      ? {
+          secondsLast,
+          secondsBefore,
+          countedSecondsLast: listening.countedSecondsLast,
+          listensLast: listening.listensLast,
+        }
       : null;
 
   const [, visitsLastHalf] = visits ? halves(visits) : [[], []];

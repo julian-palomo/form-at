@@ -44,7 +44,7 @@ describe("fetchSetsWithPlayCounts", () => {
   it("joins each set with its play count", async () => {
     const { db } = createFakeD1([
       { match: /FROM sets ORDER BY/, all: [sampleSetRow] },
-      { match: /FROM plays GROUP BY/, all: [{ set_id: "set-002-til", n: 342 }] },
+      { match: /FROM plays/, all: [{ set_id: "set-002-til", n: 342 }] },
     ]);
 
     const result = await fetchSetsWithPlayCounts(db);
@@ -55,7 +55,7 @@ describe("fetchSetsWithPlayCounts", () => {
   it("defaults playCount to 0 for a set with no recorded plays, not undefined", async () => {
     const { db } = createFakeD1([
       { match: /FROM sets ORDER BY/, all: [sampleSetRow] },
-      { match: /FROM plays GROUP BY/, all: [] },
+      { match: /FROM plays/, all: [] },
     ]);
 
     const result = await fetchSetsWithPlayCounts(db);
@@ -66,7 +66,7 @@ describe("fetchSetsWithPlayCounts", () => {
   it("returns an empty array when there are no sets", async () => {
     const { db } = createFakeD1([
       { match: /FROM sets ORDER BY/, all: [] },
-      { match: /FROM plays GROUP BY/, all: [] },
+      { match: /FROM plays/, all: [] },
     ]);
 
     expect(await fetchSetsWithPlayCounts(db)).toEqual([]);

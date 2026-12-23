@@ -100,7 +100,9 @@ _Avoid_: PWA (as the name of one side), mobile, native.
 **Listen**: One go at a set by one device, from pressing play until it
 stops or moves to another set, however many times it was paused in between
 (one `session_id` in `plays`; a row from before that column existed counts
-as its own listen). Time listened is counted apart, in seconds.\
+as its own listen). It counts once it adds up to 20 seconds, on the day and in
+the country it started in. Time listened is counted apart, in seconds, and
+includes the listens too short to count.\
 _Avoid_: play (for the count), stream.
 
 **Segment**: One stretch of a listen, stored as one row of `plays`. A pause,
