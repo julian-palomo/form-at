@@ -1,7 +1,7 @@
 // Read side of the Music page: how much is listened, which set, from where,
 // from which place a share or a save is tapped, and where in a set people
-// leave. Read-only aggregates over `plays` and `events`; no row of `plays`
-// leaves the server.
+// leave. Read-only aggregates over `plays` (@form-at/data/listens) and
+// `events`; no row of `plays` leaves the server.
 //
 // Every read stands on its own, as on the Overview: a block that can't be
 // read is null, never 0 and never an empty list, and the rest still renders.

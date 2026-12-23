@@ -29,8 +29,11 @@ function query(sql: string): Row[] {
   );
   const start = out.indexOf("[");
   if (start === -1) throw new Error(`No JSON in wrangler output:\n${out}`);
-  const parsed = JSON.parse(out.slice(start));
-  return parsed[0]?.results ?? [];
+  const parsed: unknown = JSON.parse(out.slice(start));
+  const first: unknown = Array.isArray(parsed) ? parsed[0] : undefined;
+  if (!first || typeof first !== "object" || !("results" in first) || !Array.isArray(first.results))
+    throw new Error(`No results in wrangler output:\n${out}`);
+  return first.results as Row[];
 }
 
 const fmtDuration = (value: string | number) => {
@@ -69,6 +72,7 @@ for (const r of perSet) {
 // ── Totals ─────────────────────────────────────────────────────────────────
 section("OVERALL TOTALS");
 const totals = query(LISTENS_REPORT.totals)[0];
+if (!totals) throw new Error("The totals came back with no row");
 console.log(`plays:           ${totals.plays}`);
 console.log(`unique sets:     ${totals.unique_sets}`);
 console.log(`countries:       ${totals.countries}`);

@@ -160,7 +160,8 @@ CREATE INDEX IF NOT EXISTS idx_events_created_at ON events (created_at);
 --   npx wrangler d1 execute form-at-analytics --remote --command "PRAGMA table_info(events)"
 ALTER TABLE events ADD COLUMN place TEXT;
 
--- Useful queries:
+-- Useful queries, examples for the terminal. The statements the apps and
+-- `pnpm stats` run on `plays` are in packages/data/src/listens.ts.
 --
 -- Play counts per set — COUNT(DISTINCT ...) dedupes the listening-segment
 -- rows sendPlay writes on every pause/track-change/checkpoint back down to
