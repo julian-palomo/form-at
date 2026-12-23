@@ -15,24 +15,29 @@ export function QuestionBlock({ question, answer, howToRead, children }: Questio
   return (
     <section className="rounded-card border border-grey/10 bg-white/[0.03] p-4 sm:p-5">
       <h2 className="text-xs font-semibold uppercase tracking-widest text-gold">{question}</h2>
-      {answer && (
-        <p data-testid="answer" className="mt-2 text-lg leading-snug text-grey sm:text-xl">
-          {answer.map((part, index) =>
-            part.strong ? (
-              // biome-ignore lint/suspicious/noArrayIndexKey: the parts of one sentence never reorder
-              <strong key={index} className="font-bold text-white">
-                {part.text}
-              </strong>
-            ) : (
-              // biome-ignore lint/suspicious/noArrayIndexKey: the parts of one sentence never reorder
-              <span key={index}>{part.text}</span>
-            ),
-          )}
-        </p>
-      )}
+      {answer && <Answer parts={answer} />}
       {children}
       <HowToRead>{howToRead}</HowToRead>
     </section>
+  );
+}
+
+/** An answer in one sentence, its figures in bold. */
+export function Answer({ parts }: { parts: Part[] }) {
+  return (
+    <p data-testid="answer" className="mt-2 text-lg leading-snug text-grey sm:text-xl">
+      {parts.map((part, index) =>
+        part.strong ? (
+          // biome-ignore lint/suspicious/noArrayIndexKey: the parts of one sentence never reorder
+          <strong key={index} className="font-bold text-white">
+            {part.text}
+          </strong>
+        ) : (
+          // biome-ignore lint/suspicious/noArrayIndexKey: the parts of one sentence never reorder
+          <span key={index}>{part.text}</span>
+        ),
+      )}
+    </p>
   );
 }
 

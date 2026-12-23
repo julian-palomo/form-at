@@ -109,6 +109,11 @@ _Avoid_: play (for the count), stream.
 a change of set or a **checkpoint** ends it. Count listens, never segments.\
 _Avoid_: play, chunk.
 
+**Going on now**: A **listen** with a **segment** stored in the last three
+minutes. It takes about two minutes to appear and stays up to three after it
+stops.\
+_Avoid_: active, online, live listener.
+
 **Checkpoint**: Sending the time listened so far while a set plays, every two
 minutes and when the page is hidden, so an app the phone closes loses little.\
 _Avoid_: heartbeat, flush, ping.
@@ -272,8 +277,8 @@ _Avoid_: sound effect, SFX, UI audio.
 Cloudflare Access.\
 _Avoid_: backoffice, CMS.
 
-**Section**: One part of the admin, reached from its nav: **Overview** (how
-things are going, at `/dashboard`), **Music** (the sets, `/sets`), **Nights**
+**Section**: One part of the admin, reached from its nav: **Overview** (what
+is happening now and how things are going, at `/dashboard`), **Music** (the sets, `/sets`), **Nights**
 (one night at a time: how it sold, who came in, the money and its orders, `/tickets`), **People** (whether the app is installed, push is turned on and the
 app is opened again, with the earlier usage, growth and sets charts folded
 below, `/people`), **Push** (`/notifications`), **Links** and **Door**. The names are the nav's; the addresses keep their earlier words.\

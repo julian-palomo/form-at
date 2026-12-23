@@ -197,6 +197,26 @@ export async function readListenEnds(
   return rows.results.map((row) => ({ setId: row.set_id, end: row.end_position }));
 }
 
+/** When a segment was last stored; null when none ever was. */
+export async function readLastSegmentAt(db: D1Database): Promise<number | null> {
+  const row = await db
+    .prepare("SELECT MAX(started_at) AS last FROM plays")
+    .first<{ last: number | null }>();
+  // An aggregate always answers one row, with NULL for an empty table.
+  if (!row) throw new Error("plays last segment returned no row");
+  return row.last;
+}
+
+/** Listens with a segment stored from `fromMs` on. */
+export async function countListensSince(db: D1Database, fromMs: number): Promise<number> {
+  const row = await db
+    .prepare(`SELECT ${LISTENS} AS n FROM plays WHERE started_at >= ?`)
+    .bind(fromMs)
+    .first<{ n: number }>();
+  if (!row) throw new Error("plays count returned no row");
+  return row.n;
+}
+
 // ── The last days, by UTC day ──────────────────────────────────────────────
 // Days with nothing are not in the rows. A listen across midnight counts on the
 // day it started; its seconds go to the day each segment was stored.
