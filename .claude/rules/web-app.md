@@ -91,4 +91,6 @@ export const Route = createFileRoute("/api/example")({
 
 A route with only `server.handlers` and no `component` is a pure endpoint — the
 router never tries to render it. Use `createServerFn` for data fetching from
-client code, never a raw `fetch` to an internal API route.
+client code, never a raw `fetch` to an internal API route. The one exception is
+`GET /api/figures` (`useFigures`), whose figures must be fresh on every read:
+the service worker answers `/_serverFn/*` with the previous response.

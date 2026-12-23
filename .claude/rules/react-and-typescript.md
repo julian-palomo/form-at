@@ -27,9 +27,7 @@ React 19.2 with the React Compiler (`babel-plugin-react-compiler` in both apps'
   is computed during render; work caused by an event goes in its handler.
 - **Non-reactive logic inside an effect** (reading the latest callback or prop
   without re-subscribing) uses `useEffectEvent`, not a ref mirrored by another
-  effect. It needs React ≥19.2: raise the `react` floor in package.json before
-  its first use (`apps/admin` is on `^19.2.0` and uses it; `apps/web` is still
-  on `^19.1.0`).
+  effect. It needs React ≥19.2, the floor in both apps and in `packages/ui`.
 - **`ref` is a plain prop**; don't add `forwardRef`.
 
 ## Zustand 5
@@ -60,7 +58,9 @@ React 19.2 with the React Compiler (`babel-plugin-react-compiler` in both apps'
 ## TanStack Start
 
 - **Data from client code goes through `createServerFn`**, never a raw `fetch` to
-  an internal API route.
+  an internal API route. One exception, `GET /api/figures`: the service worker
+  answers `/_serverFn/*` with the previous response, so data that must be fresh
+  on every read can't go through a server function.
 - **Anything taking client input chains `.inputValidator()`** (the method's name
   in the installed `@tanstack/start-client-core`) and narrows `unknown` there.
   Annotating the parameter isn't validation. A set id goes through
