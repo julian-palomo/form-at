@@ -138,7 +138,7 @@ _Avoid_: event (for the thing done; `events` is the table), interaction.
 
 **Outbox**: Where a device keeps the **reports** the server hasn't confirmed
 (IndexedDB `outbox-v1`): one entry per listen, written before it is sent and
-deleted only when the server names it as stored or refused.\
+deleted when the server names it as stored or refused, or after 30 days.\
 _Avoid_: queue (that is the older beacon queue), buffer, cache.
 
 **Intake problem**: One time `/api/collect` didn't store something, counted by

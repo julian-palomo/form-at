@@ -57,10 +57,15 @@ describe("listenFor", () => {
   it("leaves a listen another page is playing right now, and takes it once that page stopped", () => {
     const store = createListenStore(fakeStorage());
     const first = listenFor(store, "set-a", T0, "tab-1");
-    store.write("set-a", { ...first, playing: true, lastListenedAt: T0 + 10_000 });
+    store.write("set-a", {
+      ...first,
+      playing: true,
+      lastListenedAt: T0 + 10_000,
+      heldAt: T0 + 10_000,
+    });
     expect(listenFor(store, "set-a", T0 + 12_000, "tab-2").id).not.toBe(first.id);
     expect(listenFor(store, "set-a", T0 + 12_000, "tab-1").id).toBe(first.id);
-    // Still marked as playing, but not moved for over 15 seconds: that page is gone.
+    // Still marked as playing, but not written for over 15 seconds: that page is gone.
     expect(listenFor(store, "set-a", T0 + 30_000, "tab-2").id).toBe(first.id);
     store.write("set-a", { ...first, playing: false, lastListenedAt: T0 + 10_000 });
     expect(listenFor(store, "set-a", T0 + 12_000, "tab-2").id).toBe(first.id);

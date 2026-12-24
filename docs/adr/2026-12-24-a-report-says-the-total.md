@@ -49,8 +49,8 @@ phone keeps it for another day.
 On the phone, the total is the audio that played, measured from the position
 of the audio element and bounded by the time that passed, so a stall, a seek or
 a pause adds nothing. A report is written to the device's own storage (the
-outbox) before it is sent, and deleted only when the server names it as stored
-or refused. Playing a set again within 5 minutes of the last moment it played
+outbox) before it is sent, and deleted when the server names it as stored or
+refused, or once it has been kept 30 days. Playing a set again within 5 minutes of the last moment it played
 continues its listen, also after the app was closed; the segments of the older
 way carry the same id, so both ways count the same listens while they are
 compared.

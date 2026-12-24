@@ -13,6 +13,8 @@ export type OpenListen = {
   startedAt: number;
   /** The last moment it played. */
   lastListenedAt: number;
+  /** The last moment the page playing it wrote here. */
+  heldAt: number;
   listenedSeconds: number;
   /** The number of the last report written for it. */
   seq: number;
@@ -20,7 +22,7 @@ export type OpenListen = {
 
 /** A set played again within this of the last moment it played continues its listen. */
 export const CONTINUE_WITHIN_MS = 5 * 60_000;
-/** A listen another page moved forward this recently is being played there. */
+/** A listen another page wrote this recently, as playing, is being played there. */
 const HELD_BY_ANOTHER_PAGE_MS = 15_000;
 const KEY = "open-listens-v1";
 
@@ -38,6 +40,7 @@ const isOpenListen = (value: unknown): value is OpenListen => {
     typeof v.playing === "boolean" &&
     typeof v.startedAt === "number" &&
     typeof v.lastListenedAt === "number" &&
+    typeof v.heldAt === "number" &&
     typeof v.listenedSeconds === "number" &&
     typeof v.seq === "number"
   );
@@ -85,9 +88,9 @@ export function continuedListen(
   tab: string,
 ): OpenListen | null {
   if (!stored) return null;
-  const idle = now - stored.lastListenedAt;
-  if (idle >= CONTINUE_WITHIN_MS) return null;
-  if (stored.playing && stored.tab !== tab && idle < HELD_BY_ANOTHER_PAGE_MS) return null;
+  if (now - stored.lastListenedAt >= CONTINUE_WITHIN_MS) return null;
+  const isHeld = stored.playing && now - stored.heldAt < HELD_BY_ANOTHER_PAGE_MS;
+  if (isHeld && stored.tab !== tab) return null;
   return stored;
 }
 
@@ -100,6 +103,7 @@ export function listenFor(store: ListenStore, setId: string, now: number, tab: s
       playing: false,
       startedAt: now,
       lastListenedAt: now,
+      heldAt: now,
       listenedSeconds: 0,
       seq: 0,
     }

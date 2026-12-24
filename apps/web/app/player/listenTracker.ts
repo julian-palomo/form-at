@@ -96,8 +96,14 @@ export function createListenTracker(deps: Deps): ListenTracker {
 
   const total = (a: Active) => Math.min(Math.floor(a.base + a.clock.seconds()), MAX_LISTEN_SECONDS);
 
-  /** Stores the listen's state, and keeps a report of it when something new played. */
+  /**
+   * Stores the listen's state, and keeps a report of it when something new
+   * played. Nothing is written over a listen that another page has continued
+   * since: that page holds its newer total.
+   */
   const write = (a: Active, playing: boolean): boolean => {
+    const stored = deps.store.read(a.set.id);
+    if (stored?.id === a.listen.id && stored.tab !== deps.tab) return false;
     const seconds = total(a);
     const position = Math.floor(a.lastPosition);
     const isNew =
@@ -108,6 +114,7 @@ export function createListenTracker(deps: Deps): ListenTracker {
       tab: deps.tab,
       playing,
       lastListenedAt: a.lastAdvanceWall,
+      heldAt: deps.now().wall,
       listenedSeconds: seconds,
       seq: a.listen.seq + (reports ? 1 : 0),
     };
@@ -152,6 +159,9 @@ export function createListenTracker(deps: Deps): ListenTracker {
     if (active && active.set.id !== set.id) close(active);
     const listen = pick(set.id, now.wall);
     if (active && active.listen.id !== listen.id) close(active);
+    // Another page continued this listen since it stopped here: go on from
+    // what that page reached, not from what this one last knew.
+    if (active && listen.tab !== deps.tab) active = null;
     if (!active) {
       active = {
         set,
@@ -161,7 +171,8 @@ export function createListenTracker(deps: Deps): ListenTracker {
         isSaved,
         running: false,
         lastPosition: position,
-        lastAdvanceWall: now.wall,
+        // The 5 minutes run from the last moment it played, not from this play.
+        lastAdvanceWall: listen.lastListenedAt,
         lastPutTotal: listen.seq > 0 ? listen.listenedSeconds : -1,
         lastPutPosition: null,
         lastSendWall: null,
@@ -172,9 +183,8 @@ export function createListenTracker(deps: Deps): ListenTracker {
     a.clock.play(position, now);
     a.running = true;
     a.lastPosition = position;
-    a.lastAdvanceWall = now.wall;
     // Said at once, so another page playing the same set starts its own listen.
-    a.listen = { ...a.listen, tab: deps.tab, playing: true, lastListenedAt: now.wall };
+    a.listen = { ...a.listen, tab: deps.tab, playing: true, heldAt: now.wall };
     deps.store.write(set.id, a.listen);
     pending.delete(set.id);
     return a.listen.id;

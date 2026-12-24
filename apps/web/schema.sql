@@ -39,11 +39,8 @@ CREATE INDEX IF NOT EXISTS idx_plays_started_at ON plays (started_at);
 -- needs it run once.
 ALTER TABLE plays ADD COLUMN is_offline INTEGER;
 
--- Client-generated id (crypto.randomUUID(), see useAudioPlayer.ts) shared by
--- every segment beacon within one continuous engagement with a track — set
--- once when a track loads, unchanged across pause/resume of that same
--- track, and regenerated on the next track load (including returning to a
--- track played earlier). Exists because `plays` has one row per ≥3s
+-- The listen's id (crypto.randomUUID(), see app/player/openListens.ts),
+-- carried by every segment of one listen. Exists because `plays` has one row per ≥3s
 -- LISTENING SEGMENT (sendPlay fires on pause, on a track change and at each
 -- checkpoint, about every two minutes while a set plays), not one
 -- row per play: a listener who pauses three times during one set produces
@@ -959,7 +956,8 @@ CREATE INDEX IF NOT EXISTS idx_visit_sources_created_at ON visit_sources (create
 -- one arrives (docs/adr/2026-12-24-a-report-says-the-total.md).
 --
 -- `listens`, one row per listen:
---   - `id`: made on the phone, new for each listen, so it links no two rows.
+--   - `id`: made on the phone, new for each listen; the same id as
+--     `plays.session_id`, so it links only that listen's own rows.
 --   - `set_id`, `set_title`, `set_artist`, `country`, `started_at`: as first
 --     stored; no later report changes them. `set_id` may name a set the
 --     server doesn't know: whether the listen counts is decided when it is

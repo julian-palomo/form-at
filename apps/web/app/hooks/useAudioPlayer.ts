@@ -14,7 +14,7 @@ import { MAX_LISTENED_SECONDS } from "~/utils/playTracking";
 // A shorter stretch isn't stored: `/api/signal` rejects it too.
 const MIN_SEGMENT_SECONDS = 3;
 
-// How often a playing set sends the time so far. It is the most a listener
+// How often a playing set sends the time so far. It is the most `plays`
 // loses when the phone closes the app with no event to say so. Each
 // checkpoint is a row in `plays`, so a shorter one costs more rows.
 const CHECKPOINT_MS = 2 * 60 * 1000;
@@ -60,6 +60,7 @@ export function useAudioPlayer(audioRef: RefObject<HTMLAudioElement | null>): Au
   const listenIdsRef = useRef(new Map<string, string>());
   // Measures what is listened and keeps it until the server has it, beside
   // the segments sent below. Made on first use, never while rendering.
+  // useCallback: the effects below depend on its identity.
   const trackerRef = useRef<ListenTracker | null>(null);
   const tracker = useCallback(() => {
     trackerRef.current ??= createPageListenTracker();
@@ -199,8 +200,14 @@ export function useAudioPlayer(audioRef: RefObject<HTMLAudioElement | null>): Au
       if (trackId) {
         lastPositionsRef.current.set(trackId, Math.floor(audio.currentTime));
         // A stall of over 5 minutes starts a new listen at its first step.
+        // What the segment held until then is sent first, under the listen
+        // it belongs to.
         const listenId = tracker().time(trackId, audio.currentTime);
-        if (listenId) listenIdsRef.current.set(trackId, listenId);
+        const previous = listenIdsRef.current.get(trackId);
+        if (listenId && listenId !== previous) {
+          if (previous) checkpoint();
+          listenIdsRef.current.set(trackId, listenId);
+        }
       }
       const start = playStartRef.current;
       if (start !== null && Date.now() - start >= CHECKPOINT_MS) checkpoint();

@@ -156,6 +156,24 @@ describe("useAudioPlayer, the listen's id", () => {
     expect(reports().pop()).toMatchObject({ id: second?.sessionId, listenedSeconds: 5 });
   });
 
+  it("after a stall of over 5 minutes, sends what the segment held under the old listen, then goes on under a new one", async () => {
+    const beaconSpy = vi.spyOn(navigator, "sendBeacon").mockReturnValue(true);
+    const { result } = render();
+    act(() => useStore.setState({ nowPlaying: trackA }));
+    act(() => result.current.audioProps.onPlay());
+    await play(5);
+    // The connection drops: no pause, no timeupdate, for 6 minutes.
+    await act(async () => vi.advanceTimersByTime(6 * 60_000));
+    await play(5);
+    act(() => result.current.audioProps.onPause());
+
+    const sent = await beacons(beaconSpy);
+    expect(sent).toHaveLength(2);
+    expect(sent[1]?.sessionId).not.toBe(sent[0]?.sessionId);
+    const ids = [...new Set(reports().map((report) => report.id))];
+    expect(ids).toEqual([sent[0]?.sessionId, sent[1]?.sessionId]);
+  });
+
   it("writes the report when the page is hidden, with what played up to then", async () => {
     const { result } = render();
     act(() => useStore.setState({ nowPlaying: trackA }));

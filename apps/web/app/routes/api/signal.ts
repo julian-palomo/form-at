@@ -16,9 +16,9 @@ type TrackBody = {
   // legitimately keep running for a while) — optional by design, not a
   // reason to drop an otherwise-valid play record.
   isOffline: boolean | null;
-  // Client-generated id shared by every segment beacon within one
-  // continuous engagement with a track (see useAudioPlayer.ts's
-  // listenIdsRef and schema.sql's session_id comment) — lets a read-time
+  // Client-generated id shared by every segment beacon of one listen (see
+  // app/player/openListens.ts, useAudioPlayer.ts's listenIdsRef and
+  // schema.sql's session_id comment) — lets a read-time
   // COUNT(DISTINCT ...) collapse those segments back into one real
   // play. Same optional-by-design tri-state as isOffline: null for rows
   // predating this field, a stale rollout-window client, or anything that

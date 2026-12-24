@@ -4,7 +4,7 @@ import type { ListenReport } from "@form-at/data/intake";
 import { sets as snapshot } from "@form-at/data/sets";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { forgetOutboxForTests, putReport, readOutbox, sendOutbox } from "~/data/outbox";
+import { forgetOutboxForTests, putReport, readOutbox, sendOutbox, syncOutbox } from "~/data/outbox";
 import { answerCollect } from "~/routes/api/collect";
 import { type TestD1, createTestD1 } from "../../../../../packages/data/tests/helpers/sqliteD1";
 
@@ -188,6 +188,23 @@ describe("the outbox", () => {
     ]);
     expect(await kept()).toEqual([]);
     expect(stored()).toEqual([{ id: "listen-2", listened_seconds: 30, seq: 1 }]);
+  });
+
+  it("keeps every entry when each is refused alone too: the request is what is wrong", async () => {
+    await putReport(report("listen-1"));
+    await putReport(report("listen-2"));
+    answerWith = async () => new Response(null, { status: 400 });
+    await sendOutbox();
+    expect(await kept()).toEqual(["listen-1#1", "listen-2#1"]);
+  });
+
+  it("fails the service worker's sync while something is left, so the browser tries again", async () => {
+    await putReport(report("listen-1"));
+    answerWith = () => Promise.reject(new TypeError("Failed to fetch"));
+    await expect(syncOutbox()).rejects.toThrow();
+    answerWith = null;
+    await expect(syncOutbox()).resolves.toBeUndefined();
+    expect(stored()).toHaveLength(1);
   });
 
   it("drops an entry it has kept for over 30 days", async () => {

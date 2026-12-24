@@ -1,14 +1,14 @@
 // What this device has listened and the server hasn't confirmed yet. A report
-// is written here first and deleted only when the server names it as stored
-// or refused, so a lost connection, a closed app or a failing server costs a
-// repeat, never the listen. One entry per listen, overwritten by its newest
+// is written here first and deleted when the server names it as stored or
+// refused, or once it has been kept 30 days, so a lost connection, a closed
+// app or a failing server costs a repeat, never the listen. One entry per listen, overwritten by its newest
 // report.
 //
 // IndexedDB through `idb`, shared by the page and the service worker, like
 // `beacon-queue.ts`: the page sends on its own events, and the worker's
 // Background Sync sends the same store after the page has closed, where the
-// browser has it. Nothing here throws: without storage a report is lost, as it
-// was before this existed.
+// browser has it. Nothing the page calls throws: without storage a report is
+// lost.
 
 import type { IntakeAnswer, ListenReport } from "@form-at/data/intake";
 import { type DBSchema, type IDBPDatabase, openDB } from "idb";
@@ -175,13 +175,18 @@ async function sendAll(): Promise<void> {
     if (batch.length === 0) return;
     let sent = await sendBatch(db, batch);
     if (sent === "refused") {
-      // The request itself was refused: find which entry it was.
+      // The request was refused whole: send each entry alone to find the one
+      // at fault. When every one is refused alone too, the fault is in the
+      // request and not in an entry, so all are kept.
+      const refusedAlone = [];
       sent = "emptied";
       for (const entry of batch) {
         const alone = await sendBatch(db, [entry]);
-        if (alone === "refused") await forget(db, entry.id, entry.report.seq);
+        if (alone === "refused") refusedAlone.push(entry);
         else if (alone !== "emptied") sent = alone;
       }
+      if (refusedAlone.length === batch.length) sent = "kept";
+      else for (const entry of refusedAlone) await forget(db, entry.id, entry.report.seq);
     }
     if (sent !== "emptied") {
       void registerSync();
@@ -204,4 +209,13 @@ export function sendOutbox(): Promise<void> {
     if (sending === run) sending = null;
   });
   return run;
+}
+
+/**
+ * For the service worker's `sync`: sends what is kept, and fails while
+ * something is left, so the browser tries again later.
+ */
+export async function syncOutbox(): Promise<void> {
+  await sendOutbox();
+  if ((await readOutbox()).length > 0) throw new Error("outbox not empty");
 }

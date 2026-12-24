@@ -301,6 +301,54 @@ describe("createListenTracker, which listen", () => {
   });
 });
 
+describe("createListenTracker, a listen that moved to another page", () => {
+  it("goes on from what the other page reached, not from its own old total", () => {
+    const one = page("tab-1");
+    const id = playFor(one, SET_A, 0, 60);
+    one.stop("set-a", 60);
+    const two = page("tab-2");
+    expect(playFor(two, SET_A, 60, 120)).toBe(id);
+    two.stop("set-a", 180);
+    const reached = last();
+    expect(reached).toMatchObject({ id, listenedSeconds: 180 });
+
+    expect(playFor(one, SET_A, 180, 5)).toBe(id);
+    one.stop("set-a", 185);
+    expect(last()).toMatchObject({ id, listenedSeconds: 185 });
+    expect(last().seq).toBeGreaterThan(reached.seq);
+  });
+
+  it("writes nothing over it while it is paused here", () => {
+    const one = page("tab-1");
+    const id = playFor(one, SET_A, 0, 60);
+    one.stop("set-a", 60);
+    const two = page("tab-2");
+    playFor(two, SET_A, 60, 120);
+    two.stop("set-a", 180);
+    const written = reports.length;
+
+    one.flush("set-a", 60);
+    one.release("set-a", 60);
+    playFor(one, SET_B, 0, 5);
+    expect(reports.slice(written).filter((r) => r.id === id)).toEqual([]);
+    expect(createListenStore(storage).read("set-a")).toMatchObject({ listenedSeconds: 180 });
+  });
+});
+
+describe("createListenTracker, the 5 minutes", () => {
+  it("counts them from the last moment the set played, not from a play with no sound", () => {
+    const tracker = page("tab-1");
+    const first = playFor(tracker, SET_A, 0, 10);
+    tracker.stop("set-a", 10);
+    seconds += 4 * MINUTE;
+    // Play and pause with nothing heard.
+    tracker.play(SET_A, 10, false);
+    tracker.stop("set-a", 10);
+    seconds += 2 * MINUTE;
+    expect(playFor(tracker, SET_A, 10, 5)).not.toBe(first);
+  });
+});
+
 describe("createListenTracker, when things fail", () => {
   it("never throws into the player, counts the error and still names a listen", () => {
     const broken = {
