@@ -12,6 +12,7 @@ lives in the [root README](../../README.md) and isn't repeated here.
 pnpm dev:web      # :5173
 pnpm test:web     # unit (Vitest, jsdom; real-SQLite tests under node)
 pnpm -C apps/web test:e2e
+pnpm -C apps/web test:e2e:listens   # a set played in the browser, its listen read from a real SQLite database
 ```
 
 **Service-worker behaviour only exists in a production build.** The dev server

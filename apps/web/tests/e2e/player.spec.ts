@@ -1,6 +1,6 @@
 import { sets } from "@form-at/data/sets";
 import { type Page, expect, test } from "@playwright/test";
-import { gotoAndHydrate } from "./_helpers";
+import { gotoAndHydrate, silentWav } from "./_helpers";
 
 const SILENT_MP3_BASE64 =
   "SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4Ljc2LjEwMAAAAAAAAAAAAAAA//tQwAAAAAAAAAAAAAAAAAAAAAAASW5mbwAAAA8AAAACAAACgAB4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eAAAAAA";
@@ -117,27 +117,6 @@ test.describe("player", () => {
 // set the element is given the new source, and reports position 0 for it,
 // before the previous set's play beacon is sent.
 test.describe("play beacon end position", () => {
-  // Thirty seconds of silence as a WAV: long enough to pass the beacon's
-  // three-second minimum, which the suite's sub-second MP3 can't.
-  function silentWav(seconds: number): Buffer {
-    const sampleRate = 8000;
-    const dataBytes = sampleRate * seconds;
-    const header = Buffer.alloc(44);
-    header.write("RIFF", 0);
-    header.writeUInt32LE(36 + dataBytes, 4);
-    header.write("WAVEfmt ", 8);
-    header.writeUInt32LE(16, 16);
-    header.writeUInt16LE(1, 20);
-    header.writeUInt16LE(1, 22);
-    header.writeUInt32LE(sampleRate, 24);
-    header.writeUInt32LE(sampleRate, 28);
-    header.writeUInt16LE(1, 32);
-    header.writeUInt16LE(8, 34);
-    header.write("data", 36);
-    header.writeUInt32LE(dataBytes, 40);
-    return Buffer.concat([header, Buffer.alloc(dataBytes, 128)]);
-  }
-
   test("switching sets reports where the first one was left, not 0", async ({
     page,
     browserName,

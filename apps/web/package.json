@@ -13,6 +13,7 @@
     "test:run": "vitest run",
     "test:ui": "vitest --ui",
     "test:e2e": "playwright test",
+    "test:e2e:listens": "playwright test --config playwright.listens.config.ts",
     "test:e2e:ui": "playwright test --ui",
     "optimize-images": "tsx scripts/optimize-images.ts",
     "generate-sets-snapshot": "tsx scripts/generate-sets-snapshot.ts",
