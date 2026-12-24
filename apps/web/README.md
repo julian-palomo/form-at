@@ -155,8 +155,32 @@ Code: `app/utils/visitSource.ts`, `app/components/VisitSourceTracker.tsx`,
 ## Storing listens, actions and arrivals
 
 `POST /api/collect` (`app/routes/api/collect.ts`) stores what a phone sends so
-that a copy changes nothing. No phone sends to it yet: the player still uses
-`/api/signal`, `/api/event` and `/api/visit-source`.
+that a copy changes nothing. The player reports each listen to it and, beside
+that, still sends its segments to `/api/signal` as before: the figures are read
+from those until the two counts have been compared. Actions and arrivals still
+go only to `/api/event` and `/api/visit-source`.
+
+On the device (`app/player/`, `app/data/outbox.ts`):
+
+- `listenClock.ts` measures a listen as audio that played: how far the position
+  moved, never more than the time that passed, nothing for a pause, a stall or
+  a seek.
+- `openListens.ts` says which listen a set belongs to (`localStorage`,
+  `open-listens-v1`): the one it had when it last played within 5 minutes, also
+  after the app was closed, or a new one. Two pages playing the same set at
+  once get one each. The segments sent to `/api/signal` carry the same id.
+- `listenTracker.ts` follows the audio element and writes a report from 3
+  seconds listened, every 10 seconds of playing and on each stop. Nothing in it
+  can throw into the player.
+- `outbox.ts` keeps each listen's newest report in IndexedDB (`outbox-v1`)
+  until the server names it as stored or refused. It is sent after the first
+  write, every 30 seconds of playing, on each stop, when the page is hidden, on
+  opening the app and when the connection returns; and by the service worker's
+  Background Sync where the browser has it.
+- Dev mode writes and sends nothing. An app killed with no event loses up to
+  the last 10 seconds listened.
+
+On the server:
 
 - A request holds up to 50 messages. A listen's message is a report with the
   listen's id and its total so far; its row in `listens` keeps the largest. An

@@ -46,6 +46,15 @@ a listen, 20,000 new listens a UTC day and 1,000 of them of sets the server
 doesn't know. A new listen over a ceiling is `failed`, not refused, so the
 phone keeps it for another day.
 
+On the phone, the total is the audio that played, measured from the position
+of the audio element and bounded by the time that passed, so a stall, a seek or
+a pause adds nothing. A report is written to the device's own storage (the
+outbox) before it is sent, and deleted only when the server names it as stored
+or refused. Playing a set again within 5 minutes of the last moment it played
+continues its listen, also after the app was closed; the segments of the older
+way carry the same id, so both ways count the same listens while they are
+compared.
+
 ## Alternatives considered
 
 - **Keep adding pieces, and make each piece unique by an id.** A lost piece
@@ -76,5 +85,10 @@ phone keeps it for another day.
 - Not seen on the real database: two reports of one listen arriving at once, and
   the written rows of a report (`meta.rows_written`). The tests run on SQLite,
   one statement after another.
-- Nothing reads `listens` yet, and no phone sends to `/api/collect`: those are
-  the next parts of #224.
+- Nothing reads `listens` yet: the figures come from `plays` until the two
+  counts have been compared for a week (#224).
+- An app the phone kills with no event loses what it listened since its last
+  write, up to 10 seconds. A device with no storage keeps nothing between
+  visits.
+- Not seen on a real phone: a locked phone playing for minutes, `keepalive` on
+  a closing page in WebKit, and Background Sync.

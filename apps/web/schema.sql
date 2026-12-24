@@ -51,6 +51,12 @@ ALTER TABLE plays ADD COLUMN is_offline INTEGER;
 -- segments, not plays, and inflates visibly at normal pause/resume
 -- behaviour — found 2026-08-20.
 --
+-- `session_id` is the listen's id, named on the phone: the same for every
+-- segment of a set played again within 5 minutes of the last moment it played,
+-- also after the app was closed, and the same id as the listen's row in
+-- `listens`. Rows stored before that rule got a new id each time the set was
+-- loaded.
+--
 -- A listen is the rows that share `COALESCE(session_id, 'legacy-' || id)`, and
 -- it counts when they add up to 20 seconds: see the "Useful queries" block
 -- below. NULL session_id (every row from before this column existed, plus any
