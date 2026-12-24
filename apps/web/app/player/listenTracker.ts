@@ -48,6 +48,8 @@ type Active = {
   lastPosition: number;
   /** The last moment the position moved forward. */
   lastAdvanceWall: number;
+  /** Since when nothing has played: the last step forward, or the play after it. */
+  idleFrom: number;
   lastPutTotal: number;
   lastPutPosition: number | null;
   lastSendWall: number | null;
@@ -96,14 +98,51 @@ export function createListenTracker(deps: Deps): ListenTracker {
 
   const total = (a: Active) => Math.min(Math.floor(a.base + a.clock.seconds()), MAX_LISTEN_SECONDS);
 
+  /** Whether another page has continued this listen since this one last wrote it. */
+  const takenByAnotherPage = (a: Active): boolean => {
+    const stored = deps.store.read(a.set.id);
+    return stored?.id === a.listen.id && stored.tab !== deps.tab;
+  };
+
+  /**
+   * A set that plays on here after another page took its listen: what it
+   * plays from now on, and what it played and had not reported, is a listen
+   * of its own.
+   */
+  const ownListen = (a: Active, position: number): Active => {
+    const now = deps.now();
+    const unreported = Math.max(0, total(a) - Math.max(a.lastPutTotal, 0));
+    const clock = createListenClock();
+    clock.play(position, now);
+    const listen: OpenListen = {
+      id: crypto.randomUUID(),
+      tab: deps.tab,
+      playing: true,
+      startedAt: now.wall - unreported * 1000,
+      lastListenedAt: now.wall,
+      heldAt: now.wall,
+      listenedSeconds: unreported,
+      seq: 0,
+    };
+    return {
+      ...a,
+      listen,
+      clock,
+      base: unreported,
+      running: true,
+      lastPutTotal: -1,
+      lastPutPosition: null,
+      lastSendWall: null,
+    };
+  };
+
   /**
    * Stores the listen's state, and keeps a report of it when something new
    * played. Nothing is written over a listen that another page has continued
    * since: that page holds its newer total.
    */
   const write = (a: Active, playing: boolean): boolean => {
-    const stored = deps.store.read(a.set.id);
-    if (stored?.id === a.listen.id && stored.tab !== deps.tab) return false;
+    if (takenByAnotherPage(a)) return false;
     const seconds = total(a);
     const position = Math.floor(a.lastPosition);
     const isNew =
@@ -173,6 +212,7 @@ export function createListenTracker(deps: Deps): ListenTracker {
         lastPosition: position,
         // The 5 minutes run from the last moment it played, not from this play.
         lastAdvanceWall: listen.lastListenedAt,
+        idleFrom: now.wall,
         lastPutTotal: listen.seq > 0 ? listen.listenedSeconds : -1,
         lastPutPosition: null,
         lastSendWall: null,
@@ -183,6 +223,9 @@ export function createListenTracker(deps: Deps): ListenTracker {
     a.clock.play(position, now);
     a.running = true;
     a.lastPosition = position;
+    // A play within the 5 minutes continues the listen, however long the set
+    // then takes to start.
+    a.idleFrom = now.wall;
     // Said at once, so another page playing the same set starts its own listen.
     a.listen = { ...a.listen, tab: deps.tab, playing: true, heldAt: now.wall };
     deps.store.write(set.id, a.listen);
@@ -196,7 +239,7 @@ export function createListenTracker(deps: Deps): ListenTracker {
     if (!Number.isFinite(position)) return a.listen.id;
     if (position > a.lastPosition) {
       // Time that passed with nothing playing since the position last moved.
-      const idleMs = now.wall - a.lastAdvanceWall - (position - a.lastPosition) * 1000;
+      const idleMs = now.wall - a.idleFrom - (position - a.lastPosition) * 1000;
       if (idleMs >= CONTINUE_WITHIN_MS) {
         close(a);
         return start(a.set, position, a.isSaved);
@@ -207,6 +250,7 @@ export function createListenTracker(deps: Deps): ListenTracker {
       a.running = true;
       a.lastPosition = position;
       a.lastAdvanceWall = now.wall;
+      a.idleFrom = now.wall;
     } else if (a.running) {
       a.clock.time(position, now);
       a.lastPosition = position;
@@ -249,7 +293,11 @@ export function createListenTracker(deps: Deps): ListenTracker {
             close(a);
             return null;
           }
-          const id = advance(a, position);
+          let id = advance(a, position);
+          if (active?.running && takenByAnotherPage(active)) {
+            active = ownListen(active, position);
+            id = active.listen.id;
+          }
           const now = active;
           if (!now) return id;
           const seconds = total(now);

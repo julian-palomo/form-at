@@ -335,6 +335,58 @@ describe("createListenTracker, a listen that moved to another page", () => {
   });
 });
 
+describe("createListenTracker, a page that plays on after another took its listen", () => {
+  it("keeps what it plays from then on, as a listen of its own", () => {
+    const one = page("tab-1");
+    const id = one.play(SET_A, 0, false);
+    for (let step = 1; step <= 30; step += 1) {
+      seconds += 1;
+      one.time("set-a", step);
+    }
+    // The audio stalls for 20 seconds with no event; another page plays the set.
+    seconds += 20;
+    const two = page("tab-2");
+    expect(two.play(SET_A, 30, false)).toBe(id);
+    // It plays on here.
+    let own: string | null = null;
+    for (let step = 31; step <= 60; step += 1) {
+      seconds += 1;
+      own = one.time("set-a", step);
+    }
+    one.stop("set-a", 60);
+    expect(own).not.toBe(id);
+    // The first listen was last reported at 23 seconds: the 7 after that and
+    // the 30 played since are the new listen's, so the 60 played add up.
+    const mine = reports.filter((r) => r.id === own);
+    expect(mine[mine.length - 1]).toMatchObject({ listenedSeconds: 37, endPosition: 60 });
+    const theirs = reports.filter((r) => r.id === id);
+    expect(theirs[theirs.length - 1]?.listenedSeconds).toBe(23);
+  });
+});
+
+describe("createListenTracker, a storage that stops taking writes", () => {
+  it("goes on reporting the listen after the page is opened again", () => {
+    const items = new Map<string, string>();
+    let full = false;
+    const failing = {
+      getItem: (key: string) => items.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        if (full) throw new Error("QuotaExceededError");
+        items.set(key, value);
+      },
+    } as unknown as Storage;
+    const before = page("tab-1", createListenStore(failing));
+    const id = playFor(before, SET_A, 0, 10);
+    before.stop("set-a", 10);
+    full = true;
+    // The page is opened again: a new tab id over the same storage.
+    const after = page("tab-2", createListenStore(failing));
+    expect(playFor(after, SET_A, 10, 20)).toBe(id);
+    after.stop("set-a", 30);
+    expect(last()).toMatchObject({ id, listenedSeconds: 30 });
+  });
+});
+
 describe("createListenTracker, the 5 minutes", () => {
   it("counts them from the last moment the set played, not from a play with no sound", () => {
     const tracker = page("tab-1");
@@ -346,6 +398,17 @@ describe("createListenTracker, the 5 minutes", () => {
     tracker.stop("set-a", 10);
     seconds += 2 * MINUTE;
     expect(playFor(tracker, SET_A, 10, 5)).not.toBe(first);
+  });
+
+  it("a play pressed within them holds while the set takes long to start", () => {
+    const tracker = page("tab-1");
+    const first = playFor(tracker, SET_A, 0, 10);
+    tracker.stop("set-a", 10);
+    seconds += 4 * MINUTE + 50;
+    tracker.play(SET_A, 10, false);
+    // It loads for 20 seconds before the first step.
+    seconds += 20;
+    expect(tracker.time("set-a", 11)).toBe(first);
   });
 });
 

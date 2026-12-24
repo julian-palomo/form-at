@@ -5,7 +5,7 @@
 
 export type OpenListen = {
   id: string;
-  /** The page that last moved it forward. */
+  /** The page that last wrote it. */
   tab: string;
   /** Whether that page was playing it when it wrote this. */
   playing: boolean;
@@ -13,7 +13,7 @@ export type OpenListen = {
   startedAt: number;
   /** The last moment it played. */
   lastListenedAt: number;
-  /** The last moment the page playing it wrote here. */
+  /** The last moment that page wrote it. */
   heldAt: number;
   listenedSeconds: number;
   /** The number of the last report written for it. */
@@ -52,8 +52,11 @@ const isOpenListen = (value: unknown): value is OpenListen => {
  */
 export function createListenStore(storage: Storage | null): ListenStore {
   let memory: Record<string, OpenListen> = {};
+  // Once a write fails, what the storage holds is older than the memory.
+  let isStorageBehind = false;
 
   const readAll = (): Record<string, OpenListen> => {
+    if (isStorageBehind) return memory;
     try {
       const raw = storage?.getItem(KEY);
       if (!raw) return memory;
@@ -74,7 +77,9 @@ export function createListenStore(storage: Storage | null): ListenStore {
       memory = Object.fromEntries(kept);
       try {
         storage?.setItem(KEY, JSON.stringify(memory));
+        isStorageBehind = false;
       } catch {
+        isStorageBehind = true;
         // Storage full or denied: memory holds them for this page.
       }
     },

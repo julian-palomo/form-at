@@ -1,6 +1,7 @@
 // What this device has listened and the server hasn't confirmed yet. A report
 // is written here first and deleted when the server names it as stored or
-// refused, or once it has been kept 30 days, so a lost connection, a closed
+// refused, when the server refuses the request that holds it alone, or once
+// it has been kept 30 days, so a lost connection, a closed
 // app or a failing server costs a repeat, never the listen. One entry per listen, overwritten by its newest
 // report.
 //
@@ -176,16 +177,23 @@ async function sendAll(): Promise<void> {
     let sent = await sendBatch(db, batch);
     if (sent === "refused") {
       // The request was refused whole: send each entry alone to find the one
-      // at fault. When every one is refused alone too, the fault is in the
-      // request and not in an entry, so all are kept.
+      // at fault. An entry refused alone is dropped only when the server took
+      // another one in the same way, which shows the way of asking is sound.
+      // Otherwise all are kept: the fault may be in the request, and an entry
+      // kept for nothing is dropped after 30 days.
       const refusedAlone = [];
+      let answered = 0;
       sent = "emptied";
       for (const entry of batch) {
         const alone = await sendBatch(db, [entry]);
         if (alone === "refused") refusedAlone.push(entry);
-        else if (alone !== "emptied") sent = alone;
+        else if (alone === "no answer") sent = alone;
+        else {
+          answered += 1;
+          if (alone !== "emptied") sent = alone;
+        }
       }
-      if (refusedAlone.length === batch.length) sent = "kept";
+      if (answered === 0) sent = sent === "emptied" ? "kept" : sent;
       else for (const entry of refusedAlone) await forget(db, entry.id, entry.report.seq);
     }
     if (sent !== "emptied") {

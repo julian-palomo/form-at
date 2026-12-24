@@ -198,6 +198,20 @@ describe("the outbox", () => {
     expect(await kept()).toEqual(["listen-1#1", "listen-2#1"]);
   });
 
+  it("drops nothing refused alone when no other entry got an answer", async () => {
+    await putReport(report("listen-1"));
+    await putReport(report("listen-2"));
+    answerWith = async (request) => {
+      const body = (await request.clone().json()) as { messages: { id: string }[] };
+      if (body.messages.length === 1 && body.messages[0]?.id === "listen-2") {
+        throw new TypeError("Failed to fetch");
+      }
+      return new Response(null, { status: 400 });
+    };
+    await sendOutbox();
+    expect(await kept()).toEqual(["listen-1#1", "listen-2#1"]);
+  });
+
   it("fails the service worker's sync while something is left, so the browser tries again", async () => {
     await putReport(report("listen-1"));
     answerWith = () => Promise.reject(new TypeError("Failed to fetch"));

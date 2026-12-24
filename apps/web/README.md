@@ -173,7 +173,8 @@ On the device (`app/player/`, `app/data/outbox.ts`):
   seconds listened, every 10 seconds of playing and on each stop. Nothing in it
   can throw into the player.
 - `outbox.ts` keeps each listen's newest report in IndexedDB (`outbox-v1`)
-  until the server names it as stored or refused, or it has been kept 30 days.
+  until the server names it as stored or refused, the server refuses the request that holds it alone, or it has been
+  kept 30 days.
   It is sent after the first
   write, every 30 seconds of playing, on each stop, when the page is hidden, on
   opening the app and when the connection returns; and by the service worker's
