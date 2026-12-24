@@ -1,5 +1,11 @@
 import { expect, it } from "vitest";
-import { addToIntakeDay, countProblems, readIntakeDay, sumProblemsSince } from "~/intakeProblems";
+import {
+  addToIntakeDay,
+  countProblems,
+  intakeProblemsSince,
+  readIntakeDay,
+  sumProblemsSince,
+} from "~/intakeProblems";
 import { createTestD1 } from "../helpers/sqliteD1";
 
 it("adds up the problems of a day by kind and reason", async () => {
@@ -36,4 +42,19 @@ it("counts the new listens of a day", async () => {
   await addToIntakeDay(db, "2026-12-24", { newListens: 2, newUnknownListens: 0 });
   await addToIntakeDay(db, "2026-12-25", { newListens: 9, newUnknownListens: 9 });
   expect(await readIntakeDay(db, "2026-12-24")).toEqual({ newListens: 5, newUnknownListens: 1 });
+});
+
+it("gives the statement that lists every problem from a day on, `not_kept` included", async () => {
+  const db = createTestD1();
+  await countProblems(db, "2026-12-19", [{ kind: "listen", reason: "failed", count: 9 }]);
+  await countProblems(db, "2026-12-20", [{ kind: "listen", reason: "not_kept", count: 4 }]);
+  await countProblems(db, "2026-12-21", [{ kind: "action", reason: "malformed", count: 1 }]);
+  expect(db.raw.prepare(intakeProblemsSince("2026-12-20")).all()).toEqual([
+    { day: "2026-12-20", kind: "listen", reason: "not_kept", count: 4 },
+    { day: "2026-12-21", kind: "action", reason: "malformed", count: 1 },
+  ]);
+});
+
+it("refuses a day that isn't a date, since it is written into the statement", () => {
+  expect(() => intakeProblemsSince("x'; DROP TABLE plays; --")).toThrow();
 });
