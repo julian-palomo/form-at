@@ -48,6 +48,7 @@ export function printComparison(
   };
 
   print(`Run at ${when(now)} UTC, listens started from ${when(from)} UTC.`);
+  print("Each section is its own read, so one arriving meanwhile can be in one and not another.");
   print("Only listens that carry an id are compared. The old way is the segments stored");
   print("for an id, added up; the new way is the listen's one row. A listen is placed by");
   print("the start in its row when it has one, else by when its first segment arrived.");
@@ -64,8 +65,10 @@ export function printComparison(
   );
 
   section("IN BOTH, OR IN ONE ONLY", [
-    "The stored segments hold no app version, so `only in plays` can't tell a phone on",
-    "an older build from a report that didn't arrive.",
+    "These figures don't say why a listen is on one side only. `only in plays` holds,",
+    "with nothing here to tell them apart: phones on an older build (segments carry no",
+    "app version), reports not arrived or refused, and ids whose segments are under",
+    "another set than their row.",
   ]);
   table(["side", "n", "old_counted", "new_counted"], query(statements.pairs), print);
 
@@ -79,21 +82,24 @@ export function printComparison(
     print,
   );
 
-  section("IN ONE ONLY: UP TO 20 OF EACH");
+  section("IN ONE ONLY: THE 20 EARLIEST OF EACH");
   table(
     ["side", "id", "set_id", "started", "seconds"],
     query(statements.onlyOne).map((row) => ({ ...row, started: when(row.started) })),
     print,
   );
 
-  section("LEFT OUT OR PAIRED APART");
+  section("LEFT OUT OR PAIRED APART", [
+    "The first two count ids with any segment in these days and rows started in them,",
+    "whether or not they are in the sections above.",
+  ]);
   const overSets = query(statements.idsOverSets)[0];
   print(`  Ids with segments under more than one set: ${overSets?.ids_over_sets ?? "not read"}`);
   print(
     `  Rows whose set differs from a segment's of the same id: ${overSets?.rows_with_another_set ?? "not read"}`,
   );
   print(
-    `  Left out as possibly still going: ${query(statements.stillGoing)[0]?.n ?? "not read"} (last activity within 10 minutes of the run)`,
+    `  Left out as possibly still going: ${query(statements.stillGoing)[0]?.n ?? "not read"} (the server last heard of them within 10 minutes of the run)`,
   );
 
   section("INTAKE PROBLEMS, BY UTC DAY", [

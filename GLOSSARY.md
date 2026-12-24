@@ -126,8 +126,8 @@ _Avoid_: heartbeat, flush, ping.
 listen's id, its whole state and its total so far, never the seconds since the
 last one. The server keeps the largest total in the listen's one row of
 `listens`, so a copy or a late report changes nothing. The total is audio
-that played: nothing for a pause, a stall or a seek. No figure reads `listens`
-yet.\
+that played: nothing for a pause, a stall or a seek. No figure the site or
+the admin shows reads `listens` yet; only `pnpm compare-listens` does.\
 _Avoid_: beacon, ping, update, heartbeat.
 
 **Action**: One thing done in the site that it counts, stored as one row of

@@ -1,6 +1,6 @@
 // Every statement that reads or writes `plays` or `listens`, so one place says
-// what a listen is. `listens` is written, and read only by the comparison of
-// both counts: no figure shown reads it.
+// what a listen is. `listens` is written, and read only to tell which ids are
+// stored and to compare both counts: no figure shown reads it.
 // The phone names a listen and sends the same id both ways, as `session_id`
 // in `plays` and as `id` in `listens`. A row of `plays` is one SEGMENT of a
 // listen (a pause, a change of set or a checkpoint ends one), never a listen:
@@ -8,8 +8,9 @@
 // `COUNTED_FROM_SECONDS`, and belongs to the moment and the country it started
 // in. Time listened is every second of every segment, counted or not.
 //
-// Each read takes the database first and its bounds in unix ms, `from`
-// included and `to` not. None catches: a failed read throws, and the caller
+// Each read that runs here takes the database first and its bounds in unix
+// ms, `from` included and `to` not; the statements of the two scripts are
+// text, run through wrangler. None catches: a failed read throws, and the caller
 // decides what its page shows for it.
 
 /** What makes one listen out of its segments. A row with no session is a listen of its own. */
@@ -625,7 +626,7 @@ export const LISTENS_REPORT = {
     ORDER BY day DESC`,
 };
 
-/** A listen whose last activity is this close to the run may still be going. */
+/** A listen the server last heard of this close to the run may still be going. */
 const SETTLED_AFTER_MS = 10 * 60_000;
 
 /**
@@ -634,12 +635,15 @@ const SETTLED_AFTER_MS = 10 * 60_000;
  * through wrangler, which binds no values, so both times are written into the
  * text and must be whole numbers.
  *
- * A listen is in when it started at or after `fromMs`, by its row in `listens`
- * when it has one and by its first segment otherwise: the first is the
- * phone's corrected start, the second the server's clock when the segment
- * arrived. One whose last activity is within 10 minutes of `nowMs` is left
- * out of all but `stillGoing`: a listen can be continued for 5 minutes, and
- * `plays` gets a segment every 2.
+ * A listen is in when it started at or after `fromMs`. One with a row in
+ * `listens` is placed by that row's start, which is the phone's corrected
+ * clock; one with segments only, by its first segment's, which is the
+ * server's clock when the segment arrived. One the server last heard of
+ * within 10 minutes of `nowMs` is left out, and counted by `stillGoing`: a
+ * listen can be continued for 5 minutes, and `plays` gets a segment every 2.
+ *
+ * `idsOverSets` follows neither rule: it takes the ids with any segment from
+ * `fromMs` on and the rows started from then, settled or not.
  */
 export function listensComparison(fromMs: number, nowMs: number) {
   if (!Number.isSafeInteger(fromMs) || !Number.isSafeInteger(nowMs)) {

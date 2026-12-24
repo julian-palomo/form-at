@@ -11,7 +11,9 @@
 import { printComparison } from "./compareListens";
 import { query } from "./d1Query";
 
-const flag = process.argv.indexOf("--days");
-const days = flag === -1 ? 7 : Number(process.argv[flag + 1]);
+const args = process.argv.slice(2);
+const joined = args.find((arg) => arg.startsWith("--days="));
+const flag = args.indexOf("--days");
+const days = joined ? Number(joined.slice(7)) : flag === -1 ? 7 : Number(args[flag + 1]);
 
 printComparison(query, Date.now(), days, (line) => console.log(line));

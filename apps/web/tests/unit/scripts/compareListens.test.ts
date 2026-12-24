@@ -51,6 +51,7 @@ it("prints every section with its figures, and the time of the run", () => {
   expect(text).toMatch(/different\s+set-a\s+300\s+240\s+3\s+abc1234/);
   expect(text).toMatch(/only in plays\s+only-old\s+set-a\s+2026-12-22 10:00\s+100/);
   expect(text).toContain("Ids with segments under more than one set: 0");
+  expect(text).toContain("Rows whose set differs from a segment's of the same id: 0");
   expect(text).toContain("Left out as possibly still going: 1");
   expect(text).toMatch(/2026-12-22\s+listen\s+failed\s+2/);
   expect(text).not.toMatch(/2026-12-01/);
