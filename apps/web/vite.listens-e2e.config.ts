@@ -10,10 +10,10 @@ import base from "./vite.config";
 // handler over HTTP on its own origin, so a request sent as a page closes is
 // the browser's to finish.
 
-const read = async (req: IncomingMessage): Promise<Buffer> => {
+const read = async (req: IncomingMessage): Promise<string> => {
   const chunks: Buffer[] = [];
   for await (const chunk of req) chunks.push(chunk as Buffer);
-  return Buffer.concat(chunks);
+  return Buffer.concat(chunks).toString("utf8");
 };
 
 function listensDatabase(): Plugin {
@@ -51,7 +51,7 @@ function listensDatabase(): Plugin {
             return;
           }
           if (req.method === "POST" && req.url === FAILING_PATH) {
-            const asked: unknown = JSON.parse((await read(req)).toString("utf8"));
+            const asked: unknown = JSON.parse(await read(req));
             failing =
               typeof asked === "object" && asked !== null && "on" in asked && asked.on === true;
             res.end();

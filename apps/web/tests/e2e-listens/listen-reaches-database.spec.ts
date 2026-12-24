@@ -31,8 +31,12 @@ async function playFirstSet(page: Page, seconds: number): Promise<string> {
   return setId;
 }
 
-test.beforeEach(async ({ page }) => {
-  await page.route(/\.mp3(\?.*)?$/i, (route) =>
+// Hydration, 20 seconds of real playback and the polls don't fit the default 30.
+test.setTimeout(90_000);
+
+test.beforeEach(async ({ context }) => {
+  // On the context: the second test opens a second page.
+  await context.route(/\.mp3(\?.*)?$/i, (route) =>
     route.fulfill({ status: 200, contentType: "audio/wav", body: silentWav(30) }),
   );
 });
@@ -42,7 +46,10 @@ test.afterEach(async ({ request }) => {
   await setFailing(request, false);
 });
 
-test("a set played and its page closed is a row in the database", async ({ page, request }) => {
+test("a set played is a row in the database, and still that one row after its page closes", async ({
+  page,
+  request,
+}) => {
   const before = new Set((await rows(request)).map((row) => row.id));
   await gotoAndHydrate(page, "/sets");
   const setId = await playFirstSet(page, 5);
@@ -53,17 +60,16 @@ test("a set played and its page closed is a row in the database", async ({ page,
   if (!whilePlaying) throw new Error("no row while playing");
   expect(whilePlaying.set_id).toBe(setId);
   expect(whilePlaying.listened_seconds).toBeGreaterThanOrEqual(3);
+  expect(whilePlaying.seq).toBeGreaterThanOrEqual(1);
 
   await page.close();
 
   // What the page wrote as it closed may not leave the device: that loss is
-  // known, so the row is only asked to still be there, once, and not smaller.
-  await expect
-    .poll(async () => (await newRows(request, before))[0]?.listened_seconds ?? 0, {
-      timeout: 5_000,
-    })
-    .toBeGreaterThanOrEqual(whilePlaying.listened_seconds);
+  // known, so this asks only that closing adds no second row and takes
+  // nothing away. Time for a closing request to arrive, then one read.
+  await new Promise((resolve) => setTimeout(resolve, 2_000));
   const after = await newRows(request, before);
+  expect(after[0]?.listened_seconds).toBeGreaterThanOrEqual(whilePlaying.listened_seconds);
   expect(after).toHaveLength(1);
   expect(after[0]?.id).toBe(whilePlaying.id);
   test.info().annotations.push({
@@ -72,25 +78,37 @@ test("a set played and its page closed is a row in the database", async ({ page,
   });
 });
 
-test("a listen the server couldn't store is stored once after the page is opened again", async ({
+test("a listen the server couldn't store is stored once after the app is opened again", async ({
   page,
+  context,
   request,
 }) => {
   const before = new Set((await rows(request)).map((row) => row.id));
   await setFailing(request, true);
   await gotoAndHydrate(page, "/sets");
+  const refused = page.waitForResponse(
+    (response) => response.url().endsWith("/api/collect") && response.status() === 503,
+  );
   const setId = await playFirstSet(page, 5);
+  // The page did send, and the server did fail.
+  await refused;
   await page.getByRole("button", { name: "Pause", exact: true }).first().click();
   const heard = await page
     .locator("audio")
     .evaluate((a: HTMLAudioElement) => Math.floor(a.currentTime));
 
-  // Every report so far was answered 503: nothing of this listen is stored.
-  await page.waitForTimeout(1_000);
+  // The page goes away while the server still fails, so nothing it sends
+  // can be what stores the listen.
+  await page.close();
   expect(await newRows(request, before)).toEqual([]);
 
   await setFailing(request, false);
-  await page.reload();
+  const reopened = await context.newPage();
+  const taken = reopened.waitForResponse(
+    (response) => response.url().endsWith("/api/collect") && response.status() === 200,
+  );
+  await gotoAndHydrate(reopened, "/sets");
+  await taken;
 
   await expect.poll(() => newRows(request, before), { timeout: 15_000 }).toHaveLength(1);
   const [stored] = await newRows(request, before);

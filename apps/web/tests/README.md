@@ -11,7 +11,7 @@ component (its interaction tests run Storybook stories through Vitest via
 `composeStories`). Run everything at once from the repo root with `pnpm test` /
 `pnpm test:e2e`.
 
-Two layers, both wired into the workspace:
+Three suites, all wired into the workspace:
 
 | Layer | Tool      | Lives in     | What it tests                                      |
 |-------|-----------|--------------|----------------------------------------------------|
