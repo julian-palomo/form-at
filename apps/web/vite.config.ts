@@ -14,6 +14,10 @@ import tsConfigPaths from "vite-tsconfig-paths";
 // so Vite loads this config as ESM.
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
+// The build a listen report says it came from: the commit Cloudflare Pages is
+// building, or `dev` anywhere else.
+const APP_VERSION = process.env.CF_PAGES_COMMIT_SHA?.slice(0, 7) ?? "dev";
+
 // Replaces vite-plugin-pwa. We bundle `app/sw.ts` ourselves with esbuild on
 // `closeBundle` of the client build, then inject a precache manifest into the
 // resulting bundle so Workbox knows which app-shell assets to cache. Custom
@@ -103,6 +107,7 @@ function buildServiceWorker(): Plugin {
         outfile: resolve(CLIENT_DIR, "sw.js"),
         define: {
           "self.__WB_MANIFEST": JSON.stringify(entries),
+          __APP_VERSION__: JSON.stringify(APP_VERSION),
         },
         minify: true,
         legalComments: "none",
@@ -114,6 +119,7 @@ function buildServiceWorker(): Plugin {
 }
 
 export default defineConfig({
+  define: { __APP_VERSION__: JSON.stringify(APP_VERSION) },
   plugins: [
     tanstackStart({ srcDirectory: "app", server: { entry: "server.ts" } }),
     react({ babel: { plugins: [["babel-plugin-react-compiler", {}]] } }),

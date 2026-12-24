@@ -2,6 +2,8 @@ import type { MusicSet } from "@form-at/data/sets";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { queueSignalForReplay } from "~/data/beacon-queue";
+import type { ListenTracker } from "~/player/listenTracker";
+import { createPageListenTracker } from "~/player/pageListenTracker";
 import { useStore } from "~/store";
 import { getAdjacentSets } from "~/store/catalogueSlice";
 import { knownDurationFor, wasServedFromIdb } from "~/store/playerSlice";
@@ -49,14 +51,20 @@ export function useAudioPlayer(audioRef: RefObject<HTMLAudioElement | null>): Au
   const [loading, setLoading] = useState(false);
 
   const playStartRef = useRef<number | null>(null);
-  // One id per continuous engagement with a track — set when the track
-  // effect below loads a NEW track (not on pause/resume of the current
-  // one), unchanged across however many segments that engagement produces,
-  // and regenerated on the next load (including returning to a track played
-  // earlier — that's a new engagement, correctly a new session). Read
-  // directly by `sendPlay` below so every segment beacon for one engagement
-  // carries the same id; see schema.sql's `session_id` comment for why.
-  const sessionIdRef = useRef<string | null>(null);
+  // The listen each set belongs to, by set id: what every segment sent for
+  // that set carries as `sessionId`, so the server can count the listen once.
+  // The tracker names it: playing a set again within 5 minutes continues its
+  // listen, later it is a new one. Kept per set and read with the set a
+  // segment is sent for, like the positions below: on a switch the next set
+  // may already be playing when the previous set's last segment goes out.
+  const listenIdsRef = useRef(new Map<string, string>());
+  // Measures what is listened and keeps it until the server has it, beside
+  // the segments sent below. Made on first use, never while rendering.
+  const trackerRef = useRef<ListenTracker | null>(null);
+  const tracker = useCallback(() => {
+    trackerRef.current ??= createPageListenTracker();
+    return trackerRef.current;
+  }, []);
   // The last position the audio element reported for each set, in whole
   // seconds, keyed by set id. Kept per set, and keyed by the id stamped on
   // the element (`dataset.trackId`, written in the same step as `src`), not
@@ -109,7 +117,7 @@ export function useAudioPlayer(audioRef: RefObject<HTMLAudioElement | null>): Au
       setArtist: track.artist,
       listenedSeconds: seconds,
       isOffline,
-      sessionId: sessionIdRef.current,
+      sessionId: listenIdsRef.current.get(track.id) ?? null,
       endPosition: lastPositionsRef.current.get(track.id) ?? null,
     };
 
@@ -150,7 +158,7 @@ export function useAudioPlayer(audioRef: RefObject<HTMLAudioElement | null>): Au
     const now = Date.now();
     const elapsed = Math.floor((now - start) / 1000);
     if (elapsed < MIN_SEGMENT_SECONDS) return;
-    const session = sessionIdRef.current;
+    const session = listenIdsRef.current.get(track.id) ?? null;
     // Read from the element, not from its last `timeupdate`: a hidden page
     // may get those late, and a set that did play would look stalled.
     const position = audio.currentTime;
@@ -188,13 +196,26 @@ export function useAudioPlayer(audioRef: RefObject<HTMLAudioElement | null>): Au
     if (!audio) return;
     const onTime = () => {
       const trackId = audio.dataset.trackId;
-      if (trackId) lastPositionsRef.current.set(trackId, Math.floor(audio.currentTime));
+      if (trackId) {
+        lastPositionsRef.current.set(trackId, Math.floor(audio.currentTime));
+        // A stall of over 5 minutes starts a new listen at its first step.
+        const listenId = tracker().time(trackId, audio.currentTime);
+        if (listenId) listenIdsRef.current.set(trackId, listenId);
+      }
       const start = playStartRef.current;
       if (start !== null && Date.now() - start >= CHECKPOINT_MS) checkpoint();
     };
+    const onSeeking = () => {
+      const trackId = audio.dataset.trackId;
+      if (trackId) tracker().seeking(trackId, audio.currentTime);
+    };
     audio.addEventListener("timeupdate", onTime);
-    return () => audio.removeEventListener("timeupdate", onTime);
-  }, [audioRef, checkpoint]);
+    audio.addEventListener("seeking", onSeeking);
+    return () => {
+      audio.removeEventListener("timeupdate", onTime);
+      audio.removeEventListener("seeking", onSeeking);
+    };
+  }, [audioRef, checkpoint, tracker]);
 
   // Becoming hidden is the last thing a phone reliably tells a page: an app
   // swiped away or killed in the background fires neither `pagehide` nor
@@ -210,15 +231,24 @@ export function useAudioPlayer(audioRef: RefObject<HTMLAudioElement | null>): Au
       }
     };
     const handleVisibility = () => {
-      if (document.visibilityState === "hidden") handleLeave();
+      if (document.visibilityState !== "hidden") return;
+      handleLeave();
+      const audio = audioRef.current;
+      if (audio) tracker().flush(audio.dataset.trackId, audio.currentTime);
+    };
+    // The page is going away: another page may continue the listen.
+    const handlePageHide = () => {
+      handleLeave();
+      const audio = audioRef.current;
+      if (audio) tracker().release(audio.dataset.trackId, audio.currentTime);
     };
     document.addEventListener("visibilitychange", handleVisibility);
-    window.addEventListener("pagehide", handleLeave);
+    window.addEventListener("pagehide", handlePageHide);
     return () => {
       document.removeEventListener("visibilitychange", handleVisibility);
-      window.removeEventListener("pagehide", handleLeave);
+      window.removeEventListener("pagehide", handlePageHide);
     };
-  }, [checkpoint, audioRef]);
+  }, [checkpoint, audioRef, tracker]);
 
   // True until a track has been mounted via this effect once. The very first
   // mount is the persist-rehydration restore — silent, paused, with a saved
@@ -230,12 +260,13 @@ export function useAudioPlayer(audioRef: RefObject<HTMLAudioElement | null>): Au
     const audio = audioRef.current;
     if (!audio || !nowPlaying) return;
 
-    // New engagement with this track — fresh session id, not reused even if
-    // this is the same track played earlier (see the ref's own comment).
-    // Both cases below are a new engagement, so this comes before they part.
-    // The position the track was left at in an earlier engagement goes too:
-    // this one reports only what the element says from here on.
-    sessionIdRef.current = crypto.randomUUID();
+    // The listen this set belongs to if it plays now: the one it had when it
+    // last played within 5 minutes, or a new one. `play` asks again, so a set
+    // left loaded for longer starts a new listen when it plays. Both cases
+    // below need it, so this comes before they part. The position the track
+    // was left at earlier goes too: this load reports only what the element
+    // says from here on.
+    listenIdsRef.current.set(nowPlaying.id, tracker().idFor(nowPlaying.id));
     lastPositionsRef.current.delete(nowPlaying.id);
 
     // Leaving this track closes its open segment, whichever case loaded it.
@@ -307,7 +338,7 @@ export function useAudioPlayer(audioRef: RefObject<HTMLAudioElement | null>): Au
       audio.removeEventListener("canplay", seekWhenReady);
       flushSegment();
     };
-  }, [nowPlaying, sendPlay, setHasError, audioRef]);
+  }, [nowPlaying, sendPlay, setHasError, audioRef, tracker]);
 
   // Bridge: lets external components drive playback via the store's isPlaying flag.
   // If audio.play() rejects, reset the flag and surface the error so the retry
@@ -405,12 +436,27 @@ export function useAudioPlayer(audioRef: RefObject<HTMLAudioElement | null>): Au
 
   const audioProps: AudioProps = {
     onPlay: () => {
+      // The set the element holds, which on a switch may not be the one this
+      // render was made for.
+      const audio = audioRef.current;
+      const state = useStore.getState();
+      const stamped = audio?.dataset.trackId;
+      const set =
+        stamped === undefined || stamped === state.nowPlaying?.id
+          ? state.nowPlaying
+          : state.catalogueSets.find((candidate) => candidate.id === stamped);
+      if (audio && set) {
+        const isSaved = wasServedFromIdb(set.id, state.offlineSets);
+        listenIdsRef.current.set(set.id, tracker().play(set, audio.currentTime, isSaved));
+      }
       playStartRef.current ??= Date.now();
       setIsPlaying(true);
       setLoading(false);
       setHasError(false);
     },
     onPause: () => {
+      const audio = audioRef.current;
+      if (audio?.dataset.trackId) tracker().stop(audio.dataset.trackId, audio.currentTime);
       sendPlay(nowPlaying);
       setIsPlaying(false);
       if (nowPlaying)
@@ -424,6 +470,8 @@ export function useAudioPlayer(audioRef: RefObject<HTMLAudioElement | null>): Au
       setIsPlaying(false);
     },
     onEnded: () => {
+      const audio = audioRef.current;
+      if (audio?.dataset.trackId) tracker().stop(audio.dataset.trackId, audio.currentTime);
       sendPlay(nowPlaying);
       setIsPlaying(false);
       if (nowPlaying) setLastPosition(nowPlaying.id, 0);

@@ -23,6 +23,7 @@ import { registerRoute, setCatchHandler } from "workbox-routing";
 import { StaleWhileRevalidate } from "workbox-strategies";
 import { SYNC_TAG, replaySignalQueue } from "~/data/beacon-queue";
 import { getOfflineAudio } from "~/data/offline-audio";
+import { SEND_OUTBOX_TAG, sendOutbox } from "~/data/outbox";
 import { stripAppContext } from "~/utils/appContext";
 import { buildNotificationOptions, resolveNotificationClickUrl } from "~/utils/pushNotification";
 
@@ -225,6 +226,8 @@ interface SyncEvent extends ExtendableEvent {
 self.addEventListener("sync", (event) => {
   const syncEvent = event as SyncEvent;
   if (syncEvent.tag === SYNC_TAG) syncEvent.waitUntil(replaySignalQueue());
+  // The outbox of listen reports (`~/data/outbox.ts`), sent the same way.
+  if (syncEvent.tag === SEND_OUTBOX_TAG) syncEvent.waitUntil(sendOutbox());
 });
 
 // Push notifications: receive + click-to-open.
