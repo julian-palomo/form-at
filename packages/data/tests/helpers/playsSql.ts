@@ -1,9 +1,9 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 
-const NAMES_PLAYS = /\b(?:FROM|JOIN|INTO|UPDATE)\s+plays\b/i;
+const NAMES_PLAYS = /\b(?:FROM|JOIN|INTO|UPDATE)\s+(?:plays|listens)\b/i;
 
-/** The code files under `folders` whose SQL reads or writes `plays`, relative to `root`. */
+/** The code files under `folders` whose SQL reads or writes `plays` or `listens`, relative to `root`. */
 export function filesNamingPlays(root: string, folders: string[]): string[] {
   return folders
     .flatMap((folder) =>

@@ -1,7 +1,9 @@
-// Every statement that reads or writes `plays`, so one place says what a
-// listen is. A row of `plays` is one SEGMENT of a listen (a pause, a change of
-// set or a checkpoint ends one), never a listen: count listens from
-// `listensOf`, never from the rows. A listen counts once it reaches
+// Every statement that reads or writes `plays` or `listens`, so one place says
+// what a listen is. `listens` is only written so far: no figure reads it.
+// The phone names a listen and sends the same id both ways, as `session_id`
+// in `plays` and as `id` in `listens`. A row of `plays` is one SEGMENT of a
+// listen (a pause, a change of set or a checkpoint ends one), never a listen:
+// count listens from `listensOf`, never from the rows. A listen counts once it reaches
 // `COUNTED_FROM_SECONDS`, and belongs to the moment and the country it started
 // in. Time listened is every second of every segment, counted or not.
 //
@@ -69,6 +71,72 @@ export async function insertSegment(db: D1Database, segment: NewSegment): Promis
       segment.endPosition,
     )
     .run();
+}
+
+/** A report of a listen as it is stored, its times already on the server's clock. */
+export type StoredListen = {
+  id: string;
+  setId: string;
+  setTitle: string;
+  setArtist: string;
+  country: string;
+  startedAt: number;
+  lastListenedAt: number;
+  listenedSeconds: number;
+  endPosition: number | null;
+  seq: number;
+  isSaved: boolean;
+  appVersion: string | null;
+  receivedAt: number;
+};
+
+/**
+ * Stores a report so that any number of copies, in any order, leave the same
+ * row: the largest total and the largest `seq`, with the state of the report
+ * that had it. The set, the country and the start are the first report's, so a
+ * later one can't move the listen, and no indexed column is ever updated.
+ */
+export async function storeListen(db: D1Database, listen: StoredListen): Promise<void> {
+  await db
+    .prepare(
+      `INSERT INTO listens (id, set_id, set_title, set_artist, country, started_at,
+         last_listened_at, listened_seconds, end_position, seq, is_saved, app_version, received_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT (id) DO UPDATE SET
+         listened_seconds = MAX(listened_seconds, excluded.listened_seconds),
+         seq = MAX(seq, excluded.seq),
+         last_listened_at = CASE WHEN excluded.seq > seq THEN excluded.last_listened_at ELSE last_listened_at END,
+         end_position = CASE WHEN excluded.seq > seq THEN excluded.end_position ELSE end_position END,
+         is_saved = CASE WHEN excluded.seq > seq THEN excluded.is_saved ELSE is_saved END,
+         app_version = CASE WHEN excluded.seq > seq THEN excluded.app_version ELSE app_version END,
+         received_at = excluded.received_at`,
+    )
+    .bind(
+      listen.id,
+      listen.setId,
+      listen.setTitle,
+      listen.setArtist,
+      listen.country,
+      listen.startedAt,
+      listen.lastListenedAt,
+      listen.listenedSeconds,
+      listen.endPosition,
+      listen.seq,
+      listen.isSaved ? 1 : 0,
+      listen.appVersion,
+      listen.receivedAt,
+    )
+    .run();
+}
+
+/** Which of these listen ids already have a row. */
+export async function readStoredListenIds(db: D1Database, ids: string[]): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  const { results } = await db
+    .prepare(`SELECT id FROM listens WHERE id IN (${ids.map(() => "?").join(", ")})`)
+    .bind(...ids)
+    .all<{ id: string }>();
+  return new Set(results.map((row) => row.id));
 }
 
 // ── Every listen ───────────────────────────────────────────────────────────
