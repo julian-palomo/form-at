@@ -27,7 +27,7 @@ pnpm build:web && pnpm start:web   # :4173, real service worker
 
 | Path | |
 |---|---|
-| `app/routes/` | file-based routes; `api/` holds pure endpoints (no component) |
+| `app/routes/` | file-based routes; `api/` holds pure endpoints (no component). `api/figures.ts` gives the public figures that `/sets` and a set's page read again every 10 seconds (`hooks/useFigures.ts`), one read shared by everyone at the same Cloudflare location (`utils/sharedRead.ts`) |
 | `app/components/` | app-coupled components — anything tied to Zustand, the router, or this app's asset-URL scheme. Generic presentational pieces live in `packages/ui` |
 | `app/hooks/` | `useAudioPlayer` owns all playback logic; `Player.tsx` is layout only |
 | `app/store/` | Zustand slices, composed in `index.ts` |

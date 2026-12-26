@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 type Options<T> = {
   /** Asks again. Null means there was nothing to read, and counts as a failure. */
@@ -7,6 +7,10 @@ type Options<T> = {
   everyMs: number;
   /** Puts a new answer over the last one, and says whether all of it was read. */
   merge: (previous: T | null, next: T) => { data: T; isComplete: boolean };
+  /** False stops the reads, as when the device is offline; it reads once on being true again. */
+  isEnabled?: boolean;
+  /** Reads as soon as the page loads too, for an `initial` that may be old. */
+  readsOnMount?: boolean;
 };
 
 type Refreshed<T> = {
@@ -26,10 +30,19 @@ type Refreshed<T> = {
  * counts as failed and its answer is dropped, so one that never answers can't
  * stop the next.
  *
- * `initial` is dated when the page mounts, so it must be a fresh read: a route
- * that loads it keeps nothing in the router's cache (`gcTime: 0`).
+ * `initial` is dated when the page mounts, so a caller that shows `answeredAt` or
+ * `completeAt` gives a fresh read: its route keeps nothing in the router's cache
+ * (`gcTime: 0`).
  */
-export function useRefresh<T>({ read, initial, everyMs, merge }: Options<T>): Refreshed<T> {
+export function useRefresh<T>({
+  read,
+  initial,
+  everyMs,
+  merge,
+  isEnabled = true,
+  readsOnMount = false,
+}: Options<T>): Refreshed<T> {
+  const wasDisabled = useRef(false);
   const [state, setState] = useState<Refreshed<T>>(() => ({
     data: initial,
     hasFailed: initial === null || !merge(null, initial).isComplete,
@@ -65,7 +78,6 @@ export function useRefresh<T>({ read, initial, everyMs, merge }: Options<T>): Re
     }
   });
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: an Effect Event never goes in a dependency list; Biome doesn't know useEffectEvent.
   useEffect(() => {
     const loadedAt = Date.now();
     setState((last) => ({
@@ -73,6 +85,16 @@ export function useRefresh<T>({ read, initial, everyMs, merge }: Options<T>): Re
       answeredAt: loadedAt,
       completeAt: last.hasFailed ? null : loadedAt,
     }));
+  }, []);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: an Effect Event never goes in a dependency list; Biome doesn't know useEffectEvent.
+  useEffect(() => {
+    if (!isEnabled) {
+      wasDisabled.current = true;
+      return;
+    }
+    const readsNow = readsOnMount || wasDisabled.current;
+    wasDisabled.current = false;
 
     let isHere = true;
     let isAsking = false;
@@ -95,14 +117,17 @@ export function useRefresh<T>({ read, initial, everyMs, merge }: Options<T>): Re
         clearInterval(timer);
       }
     };
-    if (document.visibilityState === "visible") start();
+    if (document.visibilityState === "visible") {
+      if (readsNow) void refresh();
+      start();
+    }
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
       isHere = false;
       clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [everyMs]);
+  }, [everyMs, isEnabled, readsOnMount]);
 
   return state;
 }
