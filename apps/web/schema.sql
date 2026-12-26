@@ -39,17 +39,20 @@ CREATE INDEX IF NOT EXISTS idx_plays_started_at ON plays (started_at);
 -- needs it run once.
 ALTER TABLE plays ADD COLUMN is_offline INTEGER;
 
--- Client-generated id (crypto.randomUUID(), see useAudioPlayer.ts) shared by
--- every segment beacon within one continuous engagement with a track — set
--- once when a track loads, unchanged across pause/resume of that same
--- track, and regenerated on the next track load (including returning to a
--- track played earlier). Exists because `plays` has one row per ≥3s
+-- The listen's id (crypto.randomUUID(), see app/player/openListens.ts),
+-- carried by every segment of one listen. Exists because `plays` has one row per ≥3s
 -- LISTENING SEGMENT (sendPlay fires on pause, on a track change and at each
 -- checkpoint, about every two minutes while a set plays), not one
 -- row per play: a listener who pauses three times during one set produces
 -- at least four rows for one real play. `COUNT(*)` over this table therefore counts
 -- segments, not plays, and inflates visibly at normal pause/resume
 -- behaviour — found 2026-08-20.
+--
+-- `session_id` is the listen's id, named on the phone: the same for every
+-- segment of a set played again within 5 minutes of the last moment it played,
+-- also after the app was closed, and the same id as the listen's row in
+-- `listens`. Rows stored before that rule got a new id each time the set was
+-- loaded.
 --
 -- A listen is the rows that share `COALESCE(session_id, 'legacy-' || id)`, and
 -- it counts when they add up to 20 seconds: see the "Useful queries" block
@@ -158,8 +161,9 @@ CREATE INDEX IF NOT EXISTS idx_events_created_at ON events (created_at);
 --   npx wrangler d1 execute form-at-analytics --remote --command "PRAGMA table_info(events)"
 ALTER TABLE events ADD COLUMN place TEXT;
 
--- Useful queries, examples for the terminal. The statements the apps and
--- `pnpm stats` run on `plays` are in packages/data/src/listens.ts.
+-- Useful queries, examples for the terminal. The statements the apps,
+-- `pnpm stats` and `pnpm compare-listens` run on `plays` are in
+-- packages/data/src/listens.ts.
 --
 -- Listens per set. The inner query makes one row per listen out of the segments
 -- sendPlay writes on every pause/track-change/checkpoint (see session_id's own
@@ -938,3 +942,93 @@ CREATE TABLE IF NOT EXISTS visit_sources (
   landing       TEXT    NOT NULL,  -- a label, see above
   created_at    INTEGER NOT NULL   -- unix ms, rounded down to the hour
 );
+
+-- Index on `visit_sources.created_at`: the admin's live block counts the
+-- arrivals of today and of this week every 30 seconds.
+-- npx wrangler d1 execute form-at-analytics --remote --command "CREATE INDEX IF NOT EXISTS idx_visit_sources_created_at ON visit_sources (created_at)"
+CREATE INDEX IF NOT EXISTS idx_visit_sources_created_at ON visit_sources (created_at);
+
+-- ── Intake: what `POST /api/collect` stores ─────────────────────────────────
+--
+-- A phone can't know whether a message arrived, so it sends again, and a
+-- second copy must change nothing. A listen's message is a report: "listen X
+-- has reached 340 seconds", never "add 120 seconds to X". The row keeps the
+-- largest total, so a repeated, late or lost report does no harm once a later
+-- one arrives (docs/adr/2026-12-24-a-report-says-the-total.md).
+--
+-- `listens`, one row per listen:
+--   - `id`: made on the phone, new for each listen; the same id as
+--     `plays.session_id`, so it links only that listen's own rows.
+--   - `set_id`, `set_title`, `set_artist`, `country`, `started_at`: as first
+--     stored; no later report changes them. `set_id` may name a set the
+--     server doesn't know: whether the listen counts is decided when it is
+--     read.
+--   - `listened_seconds`: the largest total received.
+--   - `seq`: the largest report number received. `last_listened_at`,
+--     `end_position`, `is_saved` and `app_version` come from that report.
+--   - `received_at`: when the latest report arrived, on the server's clock.
+--   - `started_at`, `last_listened_at`: when it happened, moved from the
+--     phone's clock to the server's.
+-- A report updates no indexed column.
+--
+-- Apply each on its own, before the phone sends to the endpoint:
+-- npx wrangler d1 execute form-at-analytics --remote --command "CREATE TABLE IF NOT EXISTS listens (id TEXT PRIMARY KEY, set_id TEXT NOT NULL, set_title TEXT NOT NULL, set_artist TEXT NOT NULL, country TEXT NOT NULL, started_at INTEGER NOT NULL, last_listened_at INTEGER NOT NULL, listened_seconds INTEGER NOT NULL, end_position INTEGER, seq INTEGER NOT NULL, is_saved INTEGER NOT NULL, app_version TEXT, received_at INTEGER NOT NULL)"
+-- npx wrangler d1 execute form-at-analytics --remote --command "CREATE INDEX IF NOT EXISTS idx_listens_started_at ON listens (started_at)"
+-- npx wrangler d1 execute form-at-analytics --remote --command "CREATE INDEX IF NOT EXISTS idx_listens_set_id ON listens (set_id)"
+-- Verify:
+-- npx wrangler d1 execute form-at-analytics --remote --command "PRAGMA table_info(listens)"
+CREATE TABLE IF NOT EXISTS listens (
+  id               TEXT    PRIMARY KEY,
+  set_id           TEXT    NOT NULL,
+  set_title        TEXT    NOT NULL,
+  set_artist       TEXT    NOT NULL,
+  country          TEXT    NOT NULL,
+  started_at       INTEGER NOT NULL,  -- unix ms
+  last_listened_at INTEGER NOT NULL,  -- unix ms
+  listened_seconds INTEGER NOT NULL,
+  end_position     INTEGER,           -- whole seconds into the set, or NULL
+  seq              INTEGER NOT NULL,
+  is_saved         INTEGER NOT NULL,  -- 1 when played from a saved set
+  app_version      TEXT,
+  received_at      INTEGER NOT NULL   -- unix ms
+);
+CREATE INDEX IF NOT EXISTS idx_listens_started_at ON listens (started_at);
+CREATE INDEX IF NOT EXISTS idx_listens_set_id     ON listens (set_id);
+
+-- `intake_problems`: what could not be stored, counted by the UTC day it
+-- arrived, the kind of message and the reason. No content of a message is
+-- kept.
+-- npx wrangler d1 execute form-at-analytics --remote --command "CREATE TABLE IF NOT EXISTS intake_problems (day TEXT NOT NULL, kind TEXT NOT NULL, reason TEXT NOT NULL, count INTEGER NOT NULL, PRIMARY KEY (day, kind, reason))"
+CREATE TABLE IF NOT EXISTS intake_problems (
+  day    TEXT    NOT NULL,  -- YYYY-MM-DD, UTC
+  kind   TEXT    NOT NULL,  -- listen, action, arrival or request
+  reason TEXT    NOT NULL,
+  count  INTEGER NOT NULL,
+  PRIMARY KEY (day, kind, reason)
+);
+
+-- `intake_days`: the new listens stored each UTC day, which the daily
+-- ceilings count on.
+-- npx wrangler d1 execute form-at-analytics --remote --command "CREATE TABLE IF NOT EXISTS intake_days (day TEXT PRIMARY KEY, new_listens INTEGER NOT NULL DEFAULT 0, new_unknown_listens INTEGER NOT NULL DEFAULT 0)"
+CREATE TABLE IF NOT EXISTS intake_days (
+  day                 TEXT    PRIMARY KEY,         -- YYYY-MM-DD, UTC
+  new_listens         INTEGER NOT NULL DEFAULT 0,
+  new_unknown_listens INTEGER NOT NULL DEFAULT 0   -- of sets the server didn't know
+);
+
+-- `message_id` on `events` and `visit_sources`: the id the phone gave the
+-- message, so a second copy is ignored. Random per message: it links no two
+-- rows. NULL in a row stored through `/api/event` or `/api/visit-source`,
+-- which the partial indexes leave out.
+--
+-- Not in the CREATE TABLEs above, as with `plays.session_id`: a fresh database
+-- runs them and then these. Apply each ONCE to an existing database, the
+-- column before its index:
+-- npx wrangler d1 execute form-at-analytics --remote --command "ALTER TABLE events ADD COLUMN message_id TEXT"
+-- npx wrangler d1 execute form-at-analytics --remote --command "ALTER TABLE visit_sources ADD COLUMN message_id TEXT"
+-- npx wrangler d1 execute form-at-analytics --remote --command "CREATE UNIQUE INDEX IF NOT EXISTS idx_events_message_id ON events (message_id) WHERE message_id IS NOT NULL"
+-- npx wrangler d1 execute form-at-analytics --remote --command "CREATE UNIQUE INDEX IF NOT EXISTS idx_visit_sources_message_id ON visit_sources (message_id) WHERE message_id IS NOT NULL"
+ALTER TABLE events ADD COLUMN message_id TEXT;
+ALTER TABLE visit_sources ADD COLUMN message_id TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_events_message_id ON events (message_id) WHERE message_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_visit_sources_message_id ON visit_sources (message_id) WHERE message_id IS NOT NULL;

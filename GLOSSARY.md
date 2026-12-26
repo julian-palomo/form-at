@@ -97,10 +97,14 @@ on the home screen (app). Some features are app-only; `appContext.ts` tells
 them apart.\
 _Avoid_: PWA (as the name of one side), mobile, native.
 
-**Listen**: One go at a set by one device, from pressing play until it
-stops or moves to another set, however many times it was paused in between
-(one `session_id` in `plays`; a row from before that column existed counts
-as its own listen). It counts once it adds up to 20 seconds, on the day and in
+**Listen**: One go at a set by one device. Playing the set again within 5
+minutes of the last moment it played goes on with the same listen, whether it
+was paused, another set played in between or the app was closed; later it is a
+new one. Two pages playing the same set at once are two listens. Stored as one
+`session_id` in `plays` and one row of `listens` with the same id; a row of
+`plays` from before that column existed counts as its own listen, and a listen
+stored before the 5 minutes were the rule ended whenever the set was loaded
+again. It counts once it adds up to 20 seconds, on the day and in
 the country it started in. Time listened is counted apart, in seconds, and
 includes the listens too short to count.\
 _Avoid_: play (for the count), stream.
@@ -117,6 +121,32 @@ _Avoid_: active, online, live listener.
 **Checkpoint**: Sending the time listened so far while a set plays, every two
 minutes and when the page is hidden, so an app the phone closes loses little.\
 _Avoid_: heartbeat, flush, ping.
+
+**Report**: What a phone sends about a **listen** to `/api/collect`: the
+listen's id, its whole state and its total so far, never the seconds since the
+last one. The server keeps the largest total in the listen's one row of
+`listens`, so a copy or a late report changes nothing. The total is audio
+that played: nothing for a pause, a stall or a seek. No figure the site or
+the admin shows reads `listens` yet; only `pnpm compare-listens` does.\
+_Avoid_: beacon, ping, update, heartbeat.
+
+**Action**: One thing done in the site that it counts, stored as one row of
+`events`: a share, a save, an opening of the app and the others on the list in
+`trackableEvents.ts`. Nothing links an action to a **listen** or to another
+action.\
+_Avoid_: event (for the thing done; `events` is the table), interaction.
+
+**Outbox**: Where a device keeps the **reports** the server hasn't confirmed
+(IndexedDB `outbox-v1`): one entry per listen, written before it is sent and
+deleted when the server names it as stored or refused, when the server refuses the request that holds it alone, or after 30 days.\
+_Avoid_: queue (that is the older beacon queue), buffer, cache.
+
+**Intake problem**: One time `/api/collect` didn't store something, counted by
+day, kind and reason in `intake_problems` with none of its content. `not_kept`
+is a message the app's rules leave out. The other reasons are times storing
+went wrong, which the admin adds up: a count of times, not of messages lost,
+because what was held back may be stored on a later try.\
+_Avoid_: error, dropped event, rejection.
 
 **Leaving curve**: For one set, the share of its listens still going at
 each tenth of the set, from where each listen ended (`plays.end_position`).

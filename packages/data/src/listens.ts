@@ -1,12 +1,16 @@
-// Every statement that reads or writes `plays`, so one place says what a
-// listen is. A row of `plays` is one SEGMENT of a listen (a pause, a change of
-// set or a checkpoint ends one), never a listen: count listens from
-// `listensOf`, never from the rows. A listen counts once it reaches
+// Every statement that reads or writes `plays` or `listens`, so one place says
+// what a listen is. `listens` is written, and read only to tell which ids are
+// stored and to compare both counts: no figure shown reads it.
+// The phone names a listen and sends the same id both ways, as `session_id`
+// in `plays` and as `id` in `listens`. A row of `plays` is one SEGMENT of a
+// listen (a pause, a change of set or a checkpoint ends one), never a listen:
+// count listens from `listensOf`, never from the rows. A listen counts once it reaches
 // `COUNTED_FROM_SECONDS`, and belongs to the moment and the country it started
 // in. Time listened is every second of every segment, counted or not.
 //
-// Each read takes the database first and its bounds in unix ms, `from`
-// included and `to` not. None catches: a failed read throws, and the caller
+// Each read that runs here takes the database first and its bounds in unix
+// ms, `from` included and `to` not; the statements of the two scripts are
+// text, run through wrangler. None catches: a failed read throws, and the caller
 // decides what its page shows for it.
 
 /** What makes one listen out of its segments. A row with no session is a listen of its own. */
@@ -69,6 +73,72 @@ export async function insertSegment(db: D1Database, segment: NewSegment): Promis
       segment.endPosition,
     )
     .run();
+}
+
+/** A report of a listen as it is stored, its times already on the server's clock. */
+export type StoredListen = {
+  id: string;
+  setId: string;
+  setTitle: string;
+  setArtist: string;
+  country: string;
+  startedAt: number;
+  lastListenedAt: number;
+  listenedSeconds: number;
+  endPosition: number | null;
+  seq: number;
+  isSaved: boolean;
+  appVersion: string | null;
+  receivedAt: number;
+};
+
+/**
+ * Stores a report so that any number of copies, in any order, leave the same
+ * row: the largest total and the largest `seq`, with the state of the report
+ * that had it. The set, the country and the start are the first report's, so a
+ * later one can't move the listen, and no indexed column is ever updated.
+ */
+export async function storeListen(db: D1Database, listen: StoredListen): Promise<void> {
+  await db
+    .prepare(
+      `INSERT INTO listens (id, set_id, set_title, set_artist, country, started_at,
+         last_listened_at, listened_seconds, end_position, seq, is_saved, app_version, received_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT (id) DO UPDATE SET
+         listened_seconds = MAX(listened_seconds, excluded.listened_seconds),
+         seq = MAX(seq, excluded.seq),
+         last_listened_at = CASE WHEN excluded.seq > seq THEN excluded.last_listened_at ELSE last_listened_at END,
+         end_position = CASE WHEN excluded.seq > seq THEN excluded.end_position ELSE end_position END,
+         is_saved = CASE WHEN excluded.seq > seq THEN excluded.is_saved ELSE is_saved END,
+         app_version = CASE WHEN excluded.seq > seq THEN excluded.app_version ELSE app_version END,
+         received_at = excluded.received_at`,
+    )
+    .bind(
+      listen.id,
+      listen.setId,
+      listen.setTitle,
+      listen.setArtist,
+      listen.country,
+      listen.startedAt,
+      listen.lastListenedAt,
+      listen.listenedSeconds,
+      listen.endPosition,
+      listen.seq,
+      listen.isSaved ? 1 : 0,
+      listen.appVersion,
+      listen.receivedAt,
+    )
+    .run();
+}
+
+/** Which of these listen ids already have a row. */
+export async function readStoredListenIds(db: D1Database, ids: string[]): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  const { results } = await db
+    .prepare(`SELECT id FROM listens WHERE id IN (${ids.map(() => "?").join(", ")})`)
+    .bind(...ids)
+    .all<{ id: string }>();
+  return new Set(results.map((row) => row.id));
 }
 
 // ── Every listen ───────────────────────────────────────────────────────────
@@ -555,3 +625,104 @@ export const LISTENS_REPORT = {
     ) USING (day)
     ORDER BY day DESC`,
 };
+
+/** A listen the server last heard of this close to the run may still be going. */
+const SETTLED_AFTER_MS = 10 * 60_000;
+
+/**
+ * The statements of `pnpm compare-listens`: the listens that carry an id, as
+ * `plays` holds them beside as `listens` does, paired by id and set. They go
+ * through wrangler, which binds no values, so both times are written into the
+ * text and must be whole numbers.
+ *
+ * A listen is in when it started at or after `fromMs`. One with a row in
+ * `listens` is placed by that row's start, which is the phone's corrected
+ * clock; one with segments only, by its first segment's, which is the
+ * server's clock when the segment arrived. One the server last heard of
+ * within 10 minutes of `nowMs` is left out, and counted by `stillGoing`: a
+ * listen can be continued for 5 minutes, and `plays` gets a segment every 2.
+ *
+ * `idsOverSets` follows neither rule: it takes the ids with any segment from
+ * `fromMs` on and the rows started from then, settled or not.
+ */
+export function listensComparison(fromMs: number, nowMs: number) {
+  if (!Number.isSafeInteger(fromMs) || !Number.isSafeInteger(nowMs)) {
+    throw new Error("listensComparison takes whole numbers of milliseconds");
+  }
+  const old = `(
+    SELECT session_id AS id, set_id, MIN(started_at) AS started,
+           MAX(started_at) AS last, SUM(listened_seconds) AS seconds
+    FROM plays WHERE session_id IS NOT NULL
+    GROUP BY set_id, session_id)`;
+  const pairs = `(
+    SELECT n.id AS id, n.set_id AS set_id, n.started_at AS started,
+           o.seconds AS old_seconds, n.listened_seconds AS new_seconds,
+           n.seq AS seq, n.app_version AS app_version,
+           MAX(n.received_at, COALESCE(o.last, 0)) AS last
+    FROM listens n LEFT JOIN ${old} o ON o.id = n.id AND o.set_id = n.set_id
+    UNION ALL
+    SELECT o.id, o.set_id, o.started, o.seconds, NULL, NULL, NULL, o.last
+    FROM ${old} o LEFT JOIN listens n ON n.id = o.id AND n.set_id = o.set_id
+    WHERE n.id IS NULL)`;
+  const inWindow = `started >= ${fromMs}`;
+  const settled = `last < ${nowMs - SETTLED_AFTER_MS}`;
+  const compared = `(SELECT * FROM ${pairs} WHERE ${inWindow} AND ${settled})`;
+  const side = `CASE WHEN old_seconds IS NULL THEN 'only in listens'
+                     WHEN new_seconds IS NULL THEN 'only in plays'
+                     ELSE 'both' END`;
+  const counted = (seconds: string) => `COALESCE(SUM(${seconds} >= ${COUNTED_FROM_SECONDS}), 0)`;
+  const apart = "old_seconds - new_seconds";
+  const onlyOne = (missing: string, seconds: string) => `
+    SELECT * FROM (
+      SELECT ${side} AS side, id, set_id, started, ${seconds} AS seconds
+      FROM ${compared} WHERE ${missing} IS NULL
+      ORDER BY started, id LIMIT 20)`;
+  return {
+    byDay: `
+      SELECT ${START_DAY} AS day,
+             ${counted("old_seconds")} AS old_listens,
+             COALESCE(SUM(old_seconds), 0) AS old_seconds,
+             ${counted("new_seconds")} AS new_listens,
+             COALESCE(SUM(new_seconds), 0) AS new_seconds
+      FROM ${compared}
+      GROUP BY day
+      ORDER BY day`,
+    pairs: `
+      SELECT ${side} AS side, COUNT(*) AS n,
+             ${counted("old_seconds")} AS old_counted,
+             ${counted("new_seconds")} AS new_counted
+      FROM ${compared}
+      GROUP BY side
+      ORDER BY side`,
+    apart: `
+      SELECT CASE WHEN ${apart} <= -60 THEN '-60 or less'
+                  WHEN ${apart} <= -6 THEN '-59 to -6'
+                  WHEN ${apart} <= 5 THEN '-5 to 5'
+                  WHEN ${apart} <= 59 THEN '6 to 59'
+                  ELSE '60 or more' END AS band,
+             COUNT(*) AS n, SUM(${apart}) AS seconds
+      FROM ${compared}
+      WHERE old_seconds IS NOT NULL AND new_seconds IS NOT NULL
+      GROUP BY band
+      ORDER BY MIN(${apart})`,
+    furthest: `
+      SELECT id, set_id, old_seconds, new_seconds, seq, app_version
+      FROM ${compared}
+      WHERE old_seconds <> new_seconds
+      ORDER BY ABS(${apart}) DESC, id
+      LIMIT 20`,
+    onlyOne: `${onlyOne("old_seconds", "new_seconds")}
+      UNION ALL ${onlyOne("new_seconds", "old_seconds")}`,
+    idsOverSets: `
+      SELECT
+        (SELECT COUNT(*) FROM (
+           SELECT session_id FROM plays WHERE session_id IS NOT NULL
+           GROUP BY session_id
+           HAVING COUNT(DISTINCT set_id) > 1 AND MAX(started_at) >= ${fromMs})) AS ids_over_sets,
+        (SELECT COUNT(*) FROM listens n
+         WHERE n.started_at >= ${fromMs} AND EXISTS (
+           SELECT 1 FROM plays p WHERE p.session_id = n.id AND p.set_id <> n.set_id)
+        ) AS rows_with_another_set`,
+    stillGoing: `SELECT COUNT(*) AS n FROM ${pairs} WHERE ${inWindow} AND NOT ${settled}`,
+  };
+}

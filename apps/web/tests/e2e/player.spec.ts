@@ -192,4 +192,80 @@ test.describe("play beacon end position", () => {
 
     expect(body.endPosition).toBeGreaterThanOrEqual(4);
   });
+  test("a listen is reported to /api/collect with the id its segment carries", async ({
+    page,
+    browserName,
+    isMobile,
+  }) => {
+    test.skip(browserName !== "chromium" || isMobile, "one browser is enough for the wiring");
+    await page.route(/\.mp3(\?.*)?$/i, (route) =>
+      route.fulfill({ status: 200, contentType: "audio/wav", body: silentWav(30) }),
+    );
+    // Answers as the server would for a stored report, and keeps what came.
+    type Report = { kind: string; id: string; seq: number; setId: string; listenedSeconds: number };
+    const collected: Report[] = [];
+    await page.route("**/api/collect", async (route) => {
+      const body = route.request().postDataJSON() as { messages: Report[] };
+      collected.push(...body.messages);
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          stored: body.messages.map(({ id, seq }) => ({ id, seq })),
+          refused: [],
+          failed: [],
+          refusedWithoutId: 0,
+        }),
+      });
+    });
+    await page.addInitScript(() => {
+      const sent: Promise<string>[] = [];
+      (window as unknown as { beaconBodies: () => Promise<string[]> }).beaconBodies = () =>
+        Promise.all(sent);
+      const original = navigator.sendBeacon.bind(navigator);
+      navigator.sendBeacon = (url, data) => {
+        if (String(url).endsWith("/api/signal") && data instanceof Blob) sent.push(data.text());
+        return original(url, data);
+      };
+    });
+    await gotoAndHydrate(page, "/sets");
+
+    await page.getByRole("button", { name: "Play set", exact: true }).first().click();
+    const audio = page.locator("audio");
+    await expect
+      .poll(() => audio.evaluate((a: HTMLAudioElement) => a.currentTime), { timeout: 15_000 })
+      .toBeGreaterThan(5);
+    // The first report leaves while the set is still playing.
+    await expect.poll(() => collected.length, { timeout: 10_000 }).toBeGreaterThan(0);
+    const setId = await audio.evaluate((a: HTMLAudioElement) => a.dataset.trackId);
+    await audio.evaluate((a: HTMLAudioElement) => a.pause());
+
+    const segment = async () => {
+      const texts = await page.evaluate(() =>
+        (window as unknown as { beaconBodies: () => Promise<string[]> }).beaconBodies(),
+      );
+      return texts.map((text) => JSON.parse(text) as { sessionId: string })[0] ?? null;
+    };
+    await expect.poll(segment, { timeout: 10_000 }).not.toBeNull();
+    await expect
+      .poll(() => collected[collected.length - 1]?.listenedSeconds ?? 0, { timeout: 10_000 })
+      .toBeGreaterThanOrEqual(5);
+    const last = collected[collected.length - 1];
+    expect(last).toMatchObject({ kind: "listen", setId, id: (await segment())?.sessionId });
+    expect(last?.listenedSeconds).toBeLessThan(30);
+    // Stored, so the outbox is empty again.
+    const kept = await page.evaluate(
+      () =>
+        new Promise<number>((resolve, reject) => {
+          const open = indexedDB.open("outbox-v1");
+          open.onerror = () => reject(open.error);
+          open.onsuccess = () => {
+            const count = open.result.transaction("reports").objectStore("reports").count();
+            count.onsuccess = () => resolve(count.result);
+            count.onerror = () => reject(count.error);
+          };
+        }),
+    );
+    expect(kept).toBe(0);
+  });
 });
