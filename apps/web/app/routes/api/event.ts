@@ -67,35 +67,56 @@ export async function validate(
   return { eventType: r.event_type, setId, isStandalone: r.is_standalone, place };
 }
 
-// Exported so a test runs this statement against the real schema: the handler
-// below swallows every error, so a column missing from the table would
-// otherwise lose every event without a sign.
-export async function insertEvent(db: D1Database, body: EventBody, now: number): Promise<void> {
+// Exported so a test runs this statement against the real schema: a column
+// the statement names and the table lacks would fail every event.
+//
+// With a `messageId`, a second copy of the same message is ignored. Without
+// one the statement names no `message_id`, so this endpoint works on a
+// database that doesn't have the column yet.
+export async function insertEvent(
+  db: D1Database,
+  body: EventBody,
+  now: number,
+  messageId?: string,
+): Promise<void> {
+  const values = [body.eventType, body.setId, body.isStandalone ? 1 : 0, now, body.place];
+  if (messageId === undefined) {
+    await db
+      .prepare(
+        "INSERT INTO events (event_type, set_id, is_standalone, created_at, place) VALUES (?, ?, ?, ?, ?)",
+      )
+      .bind(...values)
+      .run();
+    return;
+  }
   await db
     .prepare(
-      "INSERT INTO events (event_type, set_id, is_standalone, created_at, place) VALUES (?, ?, ?, ?, ?)",
+      `INSERT INTO events (event_type, set_id, is_standalone, created_at, place, message_id)
+       VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT (message_id) WHERE message_id IS NOT NULL DO NOTHING`,
     )
-    .bind(body.eventType, body.setId, body.isStandalone ? 1 : 0, now, body.place)
+    .bind(...values, messageId)
     .run();
 }
 
 export const Route = createFileRoute("/api/event")({
   server: {
     handlers: {
+      // 204 says stored, or refused for good. 503 says not stored this time: no
+      // database, or a read or a write that failed.
       POST: async ({ request, context }) => {
+        const cf = (context as unknown as Record<string, unknown>).cloudflare as
+          | { env: { DB: D1Database } }
+          | undefined;
+        const db = cf?.env?.DB;
+        const raw: unknown = await request.json().catch(() => null);
+        if (!db) return new Response(null, { status: 503 });
         try {
-          const cf = (context as unknown as Record<string, unknown>).cloudflare as
-            | { env: { DB: D1Database } }
-            | undefined;
-          const db = cf?.env?.DB;
-
-          const body = await validate(await request.json(), db);
-          // Always 204 — don't leak what we accepted/rejected to potential abusers.
-          if (!body) return new Response(null, { status: 204 });
-
-          if (db) await insertEvent(db, body, Date.now());
+          const body = await validate(raw, db);
+          // The answer doesn't say what was refused.
+          if (body) await insertEvent(db, body, Date.now());
         } catch {
-          // analytics must never break the app
+          return new Response(null, { status: 503 });
         }
         return new Response(null, { status: 204 });
       },

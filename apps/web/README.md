@@ -152,6 +152,33 @@ looks direct too.
 Code: `app/utils/visitSource.ts`, `app/components/VisitSourceTracker.tsx`,
 `app/routes/api/visit-source.ts`.
 
+## Storing listens, actions and arrivals
+
+`POST /api/collect` (`app/routes/api/collect.ts`) stores what a phone sends so
+that a copy changes nothing. No phone sends to it yet: the player still uses
+`/api/signal`, `/api/event` and `/api/visit-source`.
+
+- A request holds up to 50 messages. A listen's message is a report with the
+  listen's id and its total so far; its row in `listens` keeps the largest. An
+  action and an arrival carry the body their older endpoint takes, with an id
+  that makes a second copy ignored.
+- The answer names each message: `stored`, `refused` (never will be) or
+  `failed` (not this time, keep it). 503 when all of it failed, 400 when the
+  body isn't a request.
+- A listen of a set the server doesn't know is stored. Up to 20,000 new listens
+  a UTC day, 1,000 of them of unknown sets; over that a new listen is `failed`.
+- What is refused, held back or fails is counted in `intake_problems`, and the
+  admin's Overview says how many times storing went wrong (not what the app's
+  rules leave out, `not_kept`).
+- The three older endpoints answer 204 for stored or refused for good, and 503
+  when they couldn't store: no database, or a read or a write that failed. A
+  first try sent with `sendBeacon` never sees that answer. Only `/api/signal`
+  has a queue: its replay sees the 503 and keeps its entry.
+
+The shapes and limits are in `packages/data/src/intake.ts`; why it works this
+way is in
+[`docs/adr/2026-12-24-a-report-says-the-total.md`](../../docs/adr/2026-12-24-a-report-says-the-total.md).
+
 ## Things that break quietly
 
 These have each cost a debugging session; the full list is in

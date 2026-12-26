@@ -41,37 +41,62 @@ export async function validate(
   return { ref, referrerHost, landing };
 }
 
+/**
+ * Stores an arrival, to the hour, so a row can't be matched by its time to a
+ * play or an event written in the same moment. With a `messageId`, a second
+ * copy of the same message is ignored; without one the statement names no
+ * `message_id`, so this endpoint works on a database that doesn't have the
+ * column yet.
+ */
+export async function insertVisitSource(
+  db: D1Database,
+  source: VisitSource,
+  now: number,
+  messageId?: string,
+): Promise<void> {
+  const values = [
+    source.ref,
+    source.referrerHost,
+    source.landing,
+    Math.floor(now / HOUR_MS) * HOUR_MS,
+  ];
+  if (messageId === undefined) {
+    await db
+      .prepare(
+        "INSERT INTO visit_sources (ref, referrer_host, landing, created_at) VALUES (?, ?, ?, ?)",
+      )
+      .bind(...values)
+      .run();
+    return;
+  }
+  await db
+    .prepare(
+      `INSERT INTO visit_sources (ref, referrer_host, landing, created_at, message_id)
+       VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT (message_id) WHERE message_id IS NOT NULL DO NOTHING`,
+    )
+    .bind(...values, messageId)
+    .run();
+}
+
 export const Route = createFileRoute("/api/visit-source")({
   server: {
     handlers: {
+      // 204 says stored, or refused for good. 503 says not stored this time: no
+      // database, or a read or a write that failed.
       POST: async ({ request, context }) => {
+        const cf = (context as unknown as Record<string, unknown>).cloudflare as
+          | { env: { DB: D1Database } }
+          | undefined;
+        const db = cf?.env?.DB;
+        const raw: unknown = await request.json().catch(() => null);
+        if (!db) return new Response(null, { status: 503 });
         try {
-          const cf = (context as unknown as Record<string, unknown>).cloudflare as
-            | { env: { DB: D1Database } }
-            | undefined;
-          const db = cf?.env?.DB;
-
-          const body = await validate(await request.json(), db);
-          // Always 204: the answer doesn't say what was accepted.
-          if (!body) return new Response(null, { status: 204 });
-
-          if (db) {
-            await db
-              .prepare(
-                "INSERT INTO visit_sources (ref, referrer_host, landing, created_at) VALUES (?, ?, ?, ?)",
-              )
-              // To the hour: a row can't then be matched by its time to a play
-              // or an event written in the same moment.
-              .bind(
-                body.ref,
-                body.referrerHost,
-                body.landing,
-                Math.floor(Date.now() / HOUR_MS) * HOUR_MS,
-              )
-              .run();
-          }
+          const body = await validate(raw, db);
+          // The answer doesn't say what was refused.
+          if (body) await insertVisitSource(db, body, Date.now());
         } catch {
-          // analytics must never break the app
+          return new Response(null, { status: 503 });
         }
         return new Response(null, { status: 204 });
       },

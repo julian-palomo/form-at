@@ -128,10 +128,9 @@ export const fetchSetForDetailPage = createServerFn({ method: "GET" })
 // every listen, share and save it gets, with a 204 and no error. The row
 // decides, as in `fetchSetById` and `mergeSets`.
 //
-// Fails CLOSED on the existence query itself, unchanged from before
-// (reject, don't assume valid) — matching this table's own "reject, don't
-// sanitize" philosophy (trackableEvents.ts): a D1 hiccup should not become a
-// window where arbitrary set_ids get accepted.
+// A read of `sets` that fails throws: the answer isn't known, and the caller
+// must not take that for "no such set", which would drop a real listen or
+// action as if it had been refused.
 export async function resolveKnownSet(
   db: D1Database | undefined,
   id: string,
@@ -140,17 +139,33 @@ export async function resolveKnownSet(
   if (!db) return snapshotSet ? { duration: snapshotSet.duration } : null;
   const deletedIds = await fetchDeletedSetIds(db);
   if (snapshotSet && !deletedIds.has(id)) return { duration: snapshotSet.duration };
-  try {
-    const row = await db
-      .prepare("SELECT duration FROM sets WHERE id = ?")
-      .bind(id)
-      .first<{ duration: string | null }>();
-    return row ? { duration: row.duration ?? undefined } : null;
-  } catch {
-    return null;
-  }
+  const row = await db
+    .prepare("SELECT duration FROM sets WHERE id = ?")
+    .bind(id)
+    .first<{ duration: string | null }>();
+  return row ? { duration: row.duration ?? undefined } : null;
 }
 
 export async function isKnownSetId(db: D1Database | undefined, id: string): Promise<boolean> {
   return (await resolveKnownSet(db, id)) !== null;
+}
+
+/**
+ * Which of these ids the server knows: in the snapshot, in `sets`, or in the
+ * deletion log. Throws when the read fails.
+ */
+export async function readKnownSetIds(db: D1Database, ids: string[]): Promise<Set<string>> {
+  const known = new Set(ids.filter((id) => getSet(id) !== undefined));
+  const others = [...new Set(ids.filter((id) => !known.has(id)))];
+  if (others.length === 0) return known;
+  const marks = others.map(() => "?").join(", ");
+  const { results } = await db
+    .prepare(
+      `SELECT id FROM sets WHERE id IN (${marks})
+       UNION SELECT set_id FROM admin_deleted_sets WHERE set_id IN (${marks})`,
+    )
+    .bind(...others, ...others)
+    .all<{ id: string }>();
+  for (const row of results) known.add(row.id);
+  return known;
 }

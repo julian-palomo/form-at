@@ -9,6 +9,8 @@
     "./djs": "./src/djs.ts",
     "./events": "./src/events.ts",
     "./listens": "./src/listens.ts",
+    "./intake": "./src/intake.ts",
+    "./intakeProblems": "./src/intakeProblems.ts",
     "./set-stats": "./src/set-stats.ts",
     "./webPush": "./src/webPush.ts",
     "./pushEndpoints": "./src/pushEndpoints.ts",
