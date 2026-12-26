@@ -1,6 +1,6 @@
 import { sets } from "@form-at/data/sets";
 import { type Page, expect, test } from "@playwright/test";
-import { gotoAndHydrate } from "./_helpers";
+import { gotoAndHydrate, silentWav } from "./_helpers";
 
 const SILENT_MP3_BASE64 =
   "SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4Ljc2LjEwMAAAAAAAAAAAAAAA//tQwAAAAAAAAAAAAAAAAAAAAAAASW5mbwAAAA8AAAACAAACgAB4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eAAAAAA";
@@ -117,27 +117,6 @@ test.describe("player", () => {
 // set the element is given the new source, and reports position 0 for it,
 // before the previous set's play beacon is sent.
 test.describe("play beacon end position", () => {
-  // Thirty seconds of silence as a WAV: long enough to pass the beacon's
-  // three-second minimum, which the suite's sub-second MP3 can't.
-  function silentWav(seconds: number): Buffer {
-    const sampleRate = 8000;
-    const dataBytes = sampleRate * seconds;
-    const header = Buffer.alloc(44);
-    header.write("RIFF", 0);
-    header.writeUInt32LE(36 + dataBytes, 4);
-    header.write("WAVEfmt ", 8);
-    header.writeUInt32LE(16, 16);
-    header.writeUInt16LE(1, 20);
-    header.writeUInt16LE(1, 22);
-    header.writeUInt32LE(sampleRate, 24);
-    header.writeUInt32LE(sampleRate, 28);
-    header.writeUInt16LE(1, 32);
-    header.writeUInt16LE(8, 34);
-    header.write("data", 36);
-    header.writeUInt32LE(dataBytes, 40);
-    return Buffer.concat([header, Buffer.alloc(dataBytes, 128)]);
-  }
-
   test("switching sets reports where the first one was left, not 0", async ({
     page,
     browserName,
@@ -191,5 +170,81 @@ test.describe("play beacon end position", () => {
     if (!body) throw new Error("no play beacon for the first set");
 
     expect(body.endPosition).toBeGreaterThanOrEqual(4);
+  });
+  test("a listen is reported to /api/collect with the id its segment carries", async ({
+    page,
+    browserName,
+    isMobile,
+  }) => {
+    test.skip(browserName !== "chromium" || isMobile, "one browser is enough for the wiring");
+    await page.route(/\.mp3(\?.*)?$/i, (route) =>
+      route.fulfill({ status: 200, contentType: "audio/wav", body: silentWav(30) }),
+    );
+    // Answers as the server would for a stored report, and keeps what came.
+    type Report = { kind: string; id: string; seq: number; setId: string; listenedSeconds: number };
+    const collected: Report[] = [];
+    await page.route("**/api/collect", async (route) => {
+      const body = route.request().postDataJSON() as { messages: Report[] };
+      collected.push(...body.messages);
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          stored: body.messages.map(({ id, seq }) => ({ id, seq })),
+          refused: [],
+          failed: [],
+          refusedWithoutId: 0,
+        }),
+      });
+    });
+    await page.addInitScript(() => {
+      const sent: Promise<string>[] = [];
+      (window as unknown as { beaconBodies: () => Promise<string[]> }).beaconBodies = () =>
+        Promise.all(sent);
+      const original = navigator.sendBeacon.bind(navigator);
+      navigator.sendBeacon = (url, data) => {
+        if (String(url).endsWith("/api/signal") && data instanceof Blob) sent.push(data.text());
+        return original(url, data);
+      };
+    });
+    await gotoAndHydrate(page, "/sets");
+
+    await page.getByRole("button", { name: "Play set", exact: true }).first().click();
+    const audio = page.locator("audio");
+    await expect
+      .poll(() => audio.evaluate((a: HTMLAudioElement) => a.currentTime), { timeout: 15_000 })
+      .toBeGreaterThan(5);
+    // The first report leaves while the set is still playing.
+    await expect.poll(() => collected.length, { timeout: 10_000 }).toBeGreaterThan(0);
+    const setId = await audio.evaluate((a: HTMLAudioElement) => a.dataset.trackId);
+    await audio.evaluate((a: HTMLAudioElement) => a.pause());
+
+    const segment = async () => {
+      const texts = await page.evaluate(() =>
+        (window as unknown as { beaconBodies: () => Promise<string[]> }).beaconBodies(),
+      );
+      return texts.map((text) => JSON.parse(text) as { sessionId: string })[0] ?? null;
+    };
+    await expect.poll(segment, { timeout: 10_000 }).not.toBeNull();
+    await expect
+      .poll(() => collected[collected.length - 1]?.listenedSeconds ?? 0, { timeout: 10_000 })
+      .toBeGreaterThanOrEqual(5);
+    const last = collected[collected.length - 1];
+    expect(last).toMatchObject({ kind: "listen", setId, id: (await segment())?.sessionId });
+    expect(last?.listenedSeconds).toBeLessThan(30);
+    // Stored, so the outbox is empty again.
+    const kept = await page.evaluate(
+      () =>
+        new Promise<number>((resolve, reject) => {
+          const open = indexedDB.open("outbox-v1");
+          open.onerror = () => reject(open.error);
+          open.onsuccess = () => {
+            const count = open.result.transaction("reports").objectStore("reports").count();
+            count.onsuccess = () => resolve(count.result);
+            count.onerror = () => reject(count.error);
+          };
+        }),
+    );
+    expect(kept).toBe(0);
   });
 });

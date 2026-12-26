@@ -13,6 +13,7 @@
     "test:run": "vitest run",
     "test:ui": "vitest --ui",
     "test:e2e": "playwright test",
+    "test:e2e:listens": "playwright test --config playwright.listens.config.ts",
     "test:e2e:ui": "playwright test --ui",
     "optimize-images": "tsx scripts/optimize-images.ts",
     "generate-sets-snapshot": "tsx scripts/generate-sets-snapshot.ts",
@@ -24,6 +25,7 @@
     "backfill-fine-peaks": "tsx scripts/backfill-fine-peaks.ts",
     "screenshots": "vite build && tsx scripts/capture-screenshots.ts",
     "readme-screenshots": "tsx scripts/capture-readme-screenshots.ts",
+    "compare-listens": "tsx scripts/compare-listens.ts",
     "stats": "tsx scripts/stats.ts",
     "deploy": "pnpm build && pnpm exec wrangler pages deploy dist/client --project-name=form-at-web --commit-dirty=true"
   },

@@ -1,10 +1,12 @@
 // What the Overview's live block reads: today and this week so far, and what
 // is going on now, read again every 30 seconds while the page is open. `events`
-// is read through its index. `plays` is read whole, because a listen is judged
-// on all its seconds, and so is `visit_sources`, which has no index on its
-// time. Only counts leave the server.
+// and `visit_sources` are read through an index. `plays` is read whole, because
+// a listen is judged on all its seconds. Only counts leave the server. The
+// last number is how many times `/api/collect` couldn't store something.
 //
 // Each source stands on its own: one that can't be read is null, never 0.
+import { utcDay } from "@form-at/data/intake";
+import { sumProblemsSince } from "@form-at/data/intakeProblems";
 import {
   countListensSince,
   readLastSegmentAt,
@@ -33,7 +35,11 @@ export type Live = {
   appOpens: SoFar | null;
   /** The sets most listened to today, first the most listened. */
   setsToday: { setId: string; name: string; seconds: number }[] | null;
+  /** The times storing went wrong in the last seven UTC days, today included. */
+  intakeProblems: number | null;
 };
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 async function readListeningSoFar(
   db: D1Database,
@@ -71,7 +77,7 @@ export async function readLive(db: D1Database, now: Date): Promise<Live> {
   const { dayMs, weekMs } = liveBounds(now);
   // A segment stored in this same millisecond is in.
   const toMs = readAt + 1;
-  const [nowRead, listening, arrivals, appOpens, setsToday] = await Promise.all([
+  const [nowRead, listening, arrivals, appOpens, setsToday, intakeProblems] = await Promise.all([
     orNull(async () => {
       const [goingOn, lastStoredAt] = await Promise.all([
         countListensSince(db, readAt - GOING_ON_MS),
@@ -102,8 +108,9 @@ export async function readLive(db: D1Database, now: Date): Promise<Live> {
         };
       });
     }),
+    orNull(() => sumProblemsSince(db, utcDay(readAt - 6 * DAY_MS))),
   ]);
-  return { readAt, now: nowRead, listening, arrivals, appOpens, setsToday };
+  return { readAt, now: nowRead, listening, arrivals, appOpens, setsToday, intakeProblems };
 }
 
 /**
@@ -122,6 +129,7 @@ export function keepLastRead(
       arrivals: next.arrivals ?? previous?.arrivals ?? null,
       appOpens: next.appOpens ?? previous?.appOpens ?? null,
       setsToday: next.setsToday ?? previous?.setsToday ?? null,
+      intakeProblems: next.intakeProblems ?? previous?.intakeProblems ?? null,
     },
     isComplete: Object.values(next).every((source) => source !== null),
   };

@@ -6,6 +6,6 @@
       "~/*": ["./app/*"]
     }
   },
-  "include": ["app/**/*", "vite.config.ts"],
+  "include": ["app/**/*", "vite.config.ts", "vite.listens-e2e.config.ts"],
   "exclude": ["node_modules", ".output", "app/sw.ts"]
 }

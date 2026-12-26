@@ -11,12 +11,13 @@ component (its interaction tests run Storybook stories through Vitest via
 `composeStories`). Run everything at once from the repo root with `pnpm test` /
 `pnpm test:e2e`.
 
-Two layers, both wired into the workspace:
+Three suites, all wired into the workspace:
 
 | Layer | Tool      | Lives in     | What it tests                                      |
 |-------|-----------|--------------|----------------------------------------------------|
 | Unit  | Vitest    | `tests/unit` | Pure logic — store actions, hooks, components, utils |
 | E2E   | Playwright| `tests/e2e`  | Real browser flows — navigation, player, routes    |
+| E2E, listens | Playwright| `tests/e2e-listens` | A set played in the browser, its listen read from a real SQLite database |
 
 ## Running
 
@@ -27,6 +28,7 @@ pnpm test:ui         # vitest UI dashboard
 
 pnpm test:e2e        # playwright (boots dev server automatically)
 pnpm test:e2e:ui     # playwright UI mode (great for debugging)
+pnpm test:e2e:listens # the listens suite: its own dev server with a database
 ```
 
 The Playwright `webServer` boots its own `vite dev`, so don't start one for it.
@@ -35,6 +37,16 @@ It listens on a port hashed from this folder's path (`tests/e2e/_port.ts`,
 server you have running is left alone and two worktrees can run the suite at
 the same time. `E2E_PORT=4321 pnpm test:e2e` picks the port by hand. First run
 also needs `pnpm exec playwright install` to pull browser binaries.
+
+`pnpm test:e2e:listens` is a suite of its own (`playwright.listens.config.ts`,
+Chromium and WebKit, ports 5200–5699). In `vite dev` there is no D1, so
+`/api/collect` answers 503; this suite's dev server
+(`vite.listens-e2e.config.ts`) puts the real handler in front of a SQLite
+database built from `schema.sql`, and adds two paths for the tests
+(`tests/e2e-listens/paths.ts`): one reads the rows of `listens`, the other
+makes the endpoint answer 503. The page's reports travel over HTTP to the
+same origin, and no answer is made up by the test. It is `vite dev`, so no
+service worker: Background Sync is not covered.
 
 ## Layout
 
@@ -46,12 +58,16 @@ tests/
 │   ├── components/    # NightHome, CatalogueSync, TicketQr, Celebration, etc. (shared design-system
 │   │                  #   components live in packages/ui and are tested there)
 │   ├── utils/         # fmt, appContext, deeplink, installCapability…
-│   ├── data/          # beacon-queue, sets, known-set (a set deleted and uploaded again, real SQLite), setsForRoute (the D1-fallback logic), tickets (real SQLite), ticketEmail (Resend request shape)
-│   ├── routes/        # API handlers — api-signal, api-event, api-event-insert (the INSERT on real SQLite), api-push-subscribe, api-stripe-webhook (real SQLite); pages — dj-detail, event-detail (page order, bracket actions), ticket-success (celebration once per order), ticket-page-head (Open Graph tags without personal data), tap-places (the set page and the full player send their own tap place)
-│   ├── scripts/       # build scripts (optimize-images, generate-peaks, readmeScreenshots)
+│   ├── player/        # listenClock (audio that played), openListens (which listen a set continues), listenTracker (what is written, and that nothing throws into the player)
+│   ├── data/          # beacon-queue, outbox (the device's outbox against the real /api/collect, fake IndexedDB and real SQLite), sets, known-set (a set deleted and uploaded again, real SQLite), setsForRoute (the D1-fallback logic), tickets (real SQLite), ticketEmail (Resend request shape)
+│   ├── routes/        # API handlers — api-signal, api-event, api-event-insert (the INSERT on real SQLite), api-collect (the whole endpoint on real SQLite), api-old-endpoints-failures (204 or 503 from the three older endpoints, real SQLite), api-push-subscribe, api-stripe-webhook (real SQLite); pages — dj-detail, event-detail (page order, bracket actions), ticket-success (celebration once per order), ticket-page-head (Open Graph tags without personal data), tap-places (the set page and the full player send their own tap place)
+│   ├── scripts/       # build and ops scripts (optimize-images, generate-peaks, readmeScreenshots, compareListens)
 │   ├── fakeIntersectionObserver.ts # a stand-in for jsdom's missing IntersectionObserver (pulse on view)
 │   └── invariants/    # silent-failure rules read from the source: no skipWaiting, the @source line, lazy imports, fetchSetForDetailPage's validator, the interface sounds never touching the player's <audio>
 ├── fixtures/          # binary test inputs (mediarecorder-fragmented.mp4: a real Chrome recording, cut after 2 fragments)
+├── e2e-listens/
+│   ├── listen-reaches-database.spec.ts # play, close the page, find the row; the server fails, the page is opened again, the listen is stored once
+│   └── paths.ts            # the two test-only paths of that suite's server
 ├── e2e/
 │   ├── home.spec.ts        # Manifesto, CTA, social links
 │   ├── sets.spec.ts        # List under night headings, info → detail flow; at 375px the pinned search and filters, a panel opened while they are pinned, the tab swipe, a drag on the DJ row

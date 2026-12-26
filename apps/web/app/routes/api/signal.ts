@@ -16,9 +16,9 @@ type TrackBody = {
   // legitimately keep running for a while) — optional by design, not a
   // reason to drop an otherwise-valid play record.
   isOffline: boolean | null;
-  // Client-generated id shared by every segment beacon within one
-  // continuous engagement with a track (see useAudioPlayer.ts's
-  // sessionIdRef and schema.sql's session_id comment) — lets a read-time
+  // Client-generated id shared by every segment beacon of one listen (see
+  // app/player/openListens.ts, useAudioPlayer.ts's listenIdsRef and
+  // schema.sql's session_id comment) — lets a read-time
   // COUNT(DISTINCT ...) collapse those segments back into one real
   // play. Same optional-by-design tri-state as isOffline: null for rows
   // predating this field, a stale rollout-window client, or anything that
@@ -88,35 +88,35 @@ export async function validate(
 export const Route = createFileRoute("/api/signal")({
   server: {
     handlers: {
+      // 204 says stored, or refused for good. 503 says not stored this time: no
+      // database, or a read or a write that failed. The queue's replay keeps
+      // its entry on a 503; a first try sent with `sendBeacon` never sees it.
       POST: async ({ request, context }) => {
+        const cf = (context as unknown as Record<string, unknown>).cloudflare as
+          | { env: { DB: D1Database } }
+          | undefined;
+        const db = cf?.env?.DB;
+        const raw: unknown = await request.json().catch(() => null);
+        if (!db) return new Response(null, { status: 503 });
         try {
-          const cf = (context as unknown as Record<string, unknown>).cloudflare as
-            | { env: { DB: D1Database } }
-            | undefined;
-          const db = cf?.env?.DB;
-
-          const body = await validate(await request.json(), db);
-          // Always 204 — don't leak what we accepted/rejected to potential abusers.
+          const body = await validate(raw, db);
+          // The answer doesn't say what was refused.
           if (!body) return new Response(null, { status: 204 });
-
           const country =
             (request as unknown as { cf?: { country?: string } }).cf?.country ?? "unknown";
-
-          if (db) {
-            await insertSegment(db, {
-              setId: body.setId,
-              setTitle: body.setTitle,
-              setArtist: body.setArtist,
-              country,
-              startedAt: Date.now(),
-              listenedSeconds: body.listenedSeconds,
-              isOffline: body.isOffline,
-              sessionId: body.sessionId,
-              endPosition: body.endPosition,
-            });
-          }
+          await insertSegment(db, {
+            setId: body.setId,
+            setTitle: body.setTitle,
+            setArtist: body.setArtist,
+            country,
+            startedAt: Date.now(),
+            listenedSeconds: body.listenedSeconds,
+            isOffline: body.isOffline,
+            sessionId: body.sessionId,
+            endPosition: body.endPosition,
+          });
         } catch {
-          // analytics must never break the app
+          return new Response(null, { status: 503 });
         }
         return new Response(null, { status: 204 });
       },
