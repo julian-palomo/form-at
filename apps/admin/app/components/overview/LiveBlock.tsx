@@ -1,8 +1,7 @@
-import { cn } from "@form-at/ui";
+import { cn, useRefresh } from "@form-at/ui";
 import { useEffect, useState } from "react";
 import { type Live, type SoFar, fetchLive, keepLastRead } from "~/data/live";
 import { fmtAgo, fmtListened, liveSentence } from "~/utils/liveSentence";
-import { useRefresh } from "~/utils/useRefresh";
 import { Answer, Caption, HowToRead, Unavailable } from "./QuestionBlock";
 import { RankBars } from "./RankBars";
 
