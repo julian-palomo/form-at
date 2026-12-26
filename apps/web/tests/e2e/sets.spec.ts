@@ -2,6 +2,22 @@ import { expect, test } from "@playwright/test";
 import { gotoAndHydrate } from "./_helpers";
 
 test.describe("sets page", () => {
+  test("the figures change without a reload, and nothing moves", async ({ page }) => {
+    let plays = 41;
+    await page.route("**/api/figures", (route) =>
+      route.fulfill({
+        json: { totalPlays: plays, totalSeconds: 3600, countryCount: 5, isSampleData: true },
+      }),
+    );
+    await gotoAndHydrate(page, "/sets");
+    await expect(page.getByText("41", { exact: true })).toBeVisible();
+    const height = () => page.evaluate(() => document.documentElement.scrollHeight);
+    const before = await height();
+    plays = 42;
+    await expect(page.getByText("42", { exact: true })).toBeVisible({ timeout: 15_000 });
+    expect(await height()).toBe(before);
+  });
+
   test("lists the newest night under its heading, with at least one card", async ({ page }) => {
     await gotoAndHydrate(page, "/sets");
     // Scoped to the heading role, not getByText: a night's name can also be
