@@ -1,20 +1,20 @@
-import { Button, Label, PageTitle, PauseIcon, PlayIcon, TerminalRow } from "@form-at/ui";
+import { Button, PageTitle, PauseIcon, PlayIcon } from "@form-at/ui";
 
 import { getCityForSet } from "@form-at/data/events";
-import { type SetStats, fetchSetStats } from "@form-at/data/set-stats";
+import { fetchSetStats } from "@form-at/data/set-stats";
 import { Link, createFileRoute, notFound } from "@tanstack/react-router";
-import type { ReactNode } from "react";
 import { ConsoleWriter } from "~/components/ConsoleWriter";
 import { Image } from "~/components/Image";
 import { JsonLd } from "~/components/JsonLd";
 import { PageLayout } from "~/components/PageLayout";
 import { SaveForOfflineButton } from "~/components/SaveForOfflineButton";
 import { ShareSetButton } from "~/components/ShareSetButton";
+import { SetFigures } from "~/components/sets/SetFigures";
 import { fetchSetForRoute } from "~/data/setsForRoute";
 import { useStoryLinkOpen } from "~/hooks/useStoryLinkOpen";
 import { useTypedOnce } from "~/hooks/useTypedOnce";
 import { useStore } from "~/store";
-import { asciiBar, countryFlag, fmtDate, fmtTimestamp } from "~/utils/fmt";
+import { fmtTimestamp } from "~/utils/fmt";
 import { pageHead } from "~/utils/head";
 import { setLd } from "~/utils/jsonld";
 
@@ -38,8 +38,8 @@ export const Route = createFileRoute("/sets/$setId")({
     const stats = await fetchSetStats({ data: params.setId }).catch(() => null);
     return { set, stats };
   },
-  // Stats barely change minute-to-minute — reuse the cached payload for 5 min so
-  // navigating away and back doesn't re-hit D1.
+  // Reused for 5 min so going away and back paints at once; useFigures then
+  // brings the figures up to date.
   staleTime: 5 * 60 * 1000,
   // Keep cached stats in memory for 30 min after the route unmounts.
   gcTime: 30 * 60 * 1000,
@@ -61,39 +61,6 @@ export const Route = createFileRoute("/sets/$setId")({
   component: SetDetail,
 });
 
-function buildStatsRows(stats: SetStats): Array<[string, ReactNode]> {
-  const rows: Array<[string, ReactNode]> = [["plays", `${stats.playCount}`]];
-  if (stats.countryCount > 0)
-    rows.push([
-      "reach",
-      `${stats.countryCount} ${stats.countryCount === 1 ? "country" : "countries"}`,
-    ]);
-  if (stats.topCountries.length > 0) {
-    const upper = stats.topCountries.map((c) => c.toUpperCase());
-    // Two-column layout (≥sm) is tighter, so we drop the country codes and
-    // keep just the flag glyphs. Single-column mobile has room for both.
-    const flagsWithCodes = upper
-      .map((code) => {
-        const flag = countryFlag(code);
-        return flag ? `${flag} ${code}` : code;
-      })
-      .join("  ·  ");
-    const flagsOnly = upper.map(countryFlag).filter(Boolean).join("  ·  ");
-    rows.push([
-      "top_countries",
-      <>
-        <span key="mobile" className="sm:hidden">
-          {flagsWithCodes}
-        </span>
-        <span key="desktop" className="hidden sm:inline">
-          {flagsOnly}
-        </span>
-      </>,
-    ]);
-  }
-  return rows;
-}
-
 function SetDetail() {
   const { set, stats } = Route.useLoaderData();
   const { t, ref } = Route.useSearch();
@@ -108,14 +75,6 @@ function SetDetail() {
   const isThisPlaying = isLoaded && isPlaying;
 
   const isFirstLoading = useTypedOnce("set-detail");
-
-  // Event + date are now surfaced in the subtitle under the artist name; the
-  // meta block carries the remaining playback-relevant attributes only.
-  const metaRows: Array<[string, string]> = (
-    [set.duration && ["duration", set.duration]] as Array<[string, string] | false>
-  ).filter((row): row is [string, string] => Boolean(row));
-
-  const statsRows = stats ? buildStatsRows(stats) : [];
 
   // The set arrives via a shared deeplink (?t=…) and hasn't been loaded yet —
   // apply the timestamp override on the first click only. Subsequent clicks
@@ -201,38 +160,7 @@ function SetDetail() {
           <ConsoleWriter isFirstLoading={isFirstLoading}>{set.description}</ConsoleWriter>
         )}
 
-        {/* Two-column block: track properties on the left (recording facts +
-            historical anchors), broadcast metrics on the right (analytics +
-            sparkline). Stacks on mobile, sits side-by-side on sm+. */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-8 mt-8 mb-8">
-          <div>
-            <Label className="mb-2 text-grey tracking-widest">{"// properties"}</Label>
-            <div className="space-y-1">
-              {metaRows.map(([label, value]) => (
-                <TerminalRow key={label} label={label} value={value} />
-              ))}
-              <TerminalRow label="status" value={statusIndicator} />
-              {stats?.firstPlay && (
-                <TerminalRow label="first_signal" value={fmtDate(stats.firstPlay)} dimValue />
-              )}
-              {stats?.lastPlay && (
-                <TerminalRow label="last_signal" value={fmtDate(stats.lastPlay)} dimValue />
-              )}
-            </div>
-          </div>
-
-          {statsRows.length > 0 && stats && (
-            <div>
-              <Label className="mb-2 text-grey tracking-widest">{"// broadcast_metrics"}</Label>
-              <div className="space-y-1">
-                {statsRows.map(([label, value]) => (
-                  <TerminalRow key={label} label={label} value={value} dimValue />
-                ))}
-                <TerminalRow label="last_60d" value={asciiBar(stats.weeklyPlays)} dimValue />
-              </div>
-            </div>
-          )}
-        </div>
+        <SetFigures key={set.id} set={set} initial={stats} status={statusIndicator} />
       </div>
     </PageLayout>
   );
