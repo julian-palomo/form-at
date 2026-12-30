@@ -1,7 +1,9 @@
 // Every statement that reads or writes `plays` or `listens`, so one place says
-// what a listen is. `listens` is only written so far: no figure reads it. A row of `plays` is one SEGMENT of a listen (a pause, a change of
-// set or a checkpoint ends one), never a listen: count listens from
-// `listensOf`, never from the rows. A listen counts once it reaches
+// what a listen is. `listens` is only written so far: no figure reads it.
+// The phone names a listen and sends the same id both ways, as `session_id`
+// in `plays` and as `id` in `listens`. A row of `plays` is one SEGMENT of a
+// listen (a pause, a change of set or a checkpoint ends one), never a listen:
+// count listens from `listensOf`, never from the rows. A listen counts once it reaches
 // `COUNTED_FROM_SECONDS`, and belongs to the moment and the country it started
 // in. Time listened is every second of every segment, counted or not.
 //

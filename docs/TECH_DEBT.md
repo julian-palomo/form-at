@@ -556,7 +556,7 @@ rows (42%) landed on five dates in May 2026 during active development, plus a
 further burst the week of this exact investigation. No column in `plays`
 distinguishes operator testing from a real visitor's listen: `country` is
 UK-dominant either way, `is_offline` reflects playback mode not identity,
-`session_id` (once live) ties segments within one tab session together but
+`session_id` (once live) ties the segments of one listen together but
 carries no cross-day or cross-person identity, and there is no IP/UA/account/
 cookie by design. **Decision:** leave historical rows untouched — "plays
 since tracking began" is a legitimate framing, and retroactively guessing

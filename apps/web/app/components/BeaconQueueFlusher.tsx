@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { dequeueSignal, getQueuedSignals } from "~/data/beacon-queue";
+import { sendOutbox } from "~/data/outbox";
 
 // Fallback replay path for browsers with no Background Sync support at all
 // (Safari — desktop and iOS — and Firefox; Background Sync is Chromium-only).
@@ -29,8 +30,14 @@ async function flushQueue(): Promise<void> {
 
 export function BeaconQueueFlusher() {
   useEffect(() => {
-    if (navigator.onLine) void flushQueue();
-    const handleOnline = () => void flushQueue();
+    // The outbox of listen reports is sent at the same two moments: it holds
+    // what an earlier visit listened and couldn't send.
+    const flushBoth = () => {
+      void flushQueue();
+      void sendOutbox();
+    };
+    if (navigator.onLine) flushBoth();
+    const handleOnline = flushBoth;
     window.addEventListener("online", handleOnline);
     return () => window.removeEventListener("online", handleOnline);
   }, []);

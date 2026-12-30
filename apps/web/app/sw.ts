@@ -1,7 +1,8 @@
 /// <reference lib="webworker" />
 
 // Form:at service worker: precaches the app shell, serves saved audio from IDB,
-// replays queued analytics beacons, and handles push.
+// replays queued analytics beacons, sends the outbox of listen reports, and
+// handles push.
 //
 // No PWA framework builds this — `vite-plugin-pwa` is not a dependency, only
 // the `workbox-*` runtime libraries are. The `buildServiceWorker` plugin in
@@ -23,6 +24,7 @@ import { registerRoute, setCatchHandler } from "workbox-routing";
 import { StaleWhileRevalidate } from "workbox-strategies";
 import { SYNC_TAG, replaySignalQueue } from "~/data/beacon-queue";
 import { getOfflineAudio } from "~/data/offline-audio";
+import { SEND_OUTBOX_TAG, syncOutbox } from "~/data/outbox";
 import { stripAppContext } from "~/utils/appContext";
 import { buildNotificationOptions, resolveNotificationClickUrl } from "~/utils/pushNotification";
 
@@ -225,6 +227,8 @@ interface SyncEvent extends ExtendableEvent {
 self.addEventListener("sync", (event) => {
   const syncEvent = event as SyncEvent;
   if (syncEvent.tag === SYNC_TAG) syncEvent.waitUntil(replaySignalQueue());
+  // The outbox of listen reports (`~/data/outbox.ts`), sent the same way.
+  if (syncEvent.tag === SEND_OUTBOX_TAG) syncEvent.waitUntil(syncOutbox());
 });
 
 // Push notifications: receive + click-to-open.

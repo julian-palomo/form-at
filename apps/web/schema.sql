@@ -39,17 +39,20 @@ CREATE INDEX IF NOT EXISTS idx_plays_started_at ON plays (started_at);
 -- needs it run once.
 ALTER TABLE plays ADD COLUMN is_offline INTEGER;
 
--- Client-generated id (crypto.randomUUID(), see useAudioPlayer.ts) shared by
--- every segment beacon within one continuous engagement with a track — set
--- once when a track loads, unchanged across pause/resume of that same
--- track, and regenerated on the next track load (including returning to a
--- track played earlier). Exists because `plays` has one row per ≥3s
+-- The listen's id (crypto.randomUUID(), see app/player/openListens.ts),
+-- carried by every segment of one listen. Exists because `plays` has one row per ≥3s
 -- LISTENING SEGMENT (sendPlay fires on pause, on a track change and at each
 -- checkpoint, about every two minutes while a set plays), not one
 -- row per play: a listener who pauses three times during one set produces
 -- at least four rows for one real play. `COUNT(*)` over this table therefore counts
 -- segments, not plays, and inflates visibly at normal pause/resume
 -- behaviour — found 2026-08-20.
+--
+-- `session_id` is the listen's id, named on the phone: the same for every
+-- segment of a set played again within 5 minutes of the last moment it played,
+-- also after the app was closed, and the same id as the listen's row in
+-- `listens`. Rows stored before that rule got a new id each time the set was
+-- loaded.
 --
 -- A listen is the rows that share `COALESCE(session_id, 'legacy-' || id)`, and
 -- it counts when they add up to 20 seconds: see the "Useful queries" block
@@ -953,7 +956,8 @@ CREATE INDEX IF NOT EXISTS idx_visit_sources_created_at ON visit_sources (create
 -- one arrives (docs/adr/2026-12-24-a-report-says-the-total.md).
 --
 -- `listens`, one row per listen:
---   - `id`: made on the phone, new for each listen, so it links no two rows.
+--   - `id`: made on the phone, new for each listen; the same id as
+--     `plays.session_id`, so it links only that listen's own rows.
 --   - `set_id`, `set_title`, `set_artist`, `country`, `started_at`: as first
 --     stored; no later report changes them. `set_id` may name a set the
 --     server doesn't know: whether the listen counts is decided when it is

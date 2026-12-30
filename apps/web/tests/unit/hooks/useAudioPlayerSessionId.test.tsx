@@ -11,8 +11,9 @@ import { registerAudioElement } from "~/store/playerSlice";
 // plays — see schema.sql's `session_id` comment. Every segment beacon
 // within one continuous engagement with a track must carry the SAME
 // sessionId so read-time COUNT(DISTINCT session_id) collapses them back
-// into one play; a genuinely new engagement (track change, or returning to
-// a track played earlier) must get a NEW one.
+// into one play. The id is the listen's: coming back to a set within 5
+// minutes of the last moment it played continues its listen, later it is a
+// new one, and two pages playing the same set at once have one each.
 
 let audio: HTMLAudioElement;
 
@@ -20,6 +21,7 @@ beforeEach(() => {
   audio = new Audio();
   registerAudioElement(audio);
   vi.useFakeTimers();
+  localStorage.clear();
   useStore.setState({
     nowPlaying: null,
     isPlaying: false,
@@ -81,7 +83,7 @@ describe("useAudioPlayer sendPlay — session id", () => {
     await act(async () => vi.advanceTimersByTime(3500));
 
     // No onPause — the only beacon for this engagement comes from the
-    // pagehide handler, which reads the SAME sessionIdRef set when the
+    // pagehide handler, which reads the same listenIdsRef entry set when the
     // track loaded (it's a ref, not React state torn down between renders).
     act(() => window.dispatchEvent(new Event("pagehide")));
 
@@ -90,7 +92,7 @@ describe("useAudioPlayer sendPlay — session id", () => {
     expect(bodies[0].sessionId).toEqual(expect.any(String));
   });
 
-  it("track change and back (A → B → A) gives the two A engagements DIFFERENT session ids", async () => {
+  async function backToA(awayMs: number) {
     const trackA = sets[0];
     const trackB = sets[1];
     if (!trackA || !trackB) throw new Error("catalogue needs at least two sets");
@@ -100,16 +102,14 @@ describe("useAudioPlayer sendPlay — session id", () => {
       return useAudioPlayer(ref);
     });
 
-    // First engagement with A.
     act(() => useStore.setState({ nowPlaying: trackA }));
     act(() => result.current.audioProps.onPlay());
     await act(async () => vi.advanceTimersByTime(3500));
 
-    // Switch to B — the track-load effect's cleanup flushes A's open
-    // segment (beacon #1) before B's session id is generated.
+    // Switch to B: the track-load effect's cleanup flushes A's open segment.
     await act(async () => useStore.setState({ nowPlaying: trackB }));
+    await act(async () => vi.advanceTimersByTime(awayMs));
 
-    // Back to A — a genuinely new engagement, not a resume of the first.
     await act(async () => useStore.setState({ nowPlaying: trackA }));
     act(() => result.current.audioProps.onPlay());
     await act(async () => vi.advanceTimersByTime(3500));
@@ -118,11 +118,23 @@ describe("useAudioPlayer sendPlay — session id", () => {
     const bodies = (await capturedBeacons(beaconSpy)).filter((b) => b.setId === trackA.id);
     expect(bodies).toHaveLength(2);
     expect(bodies[0].sessionId).toEqual(expect.any(String));
-    expect(bodies[1].sessionId).toEqual(expect.any(String));
-    expect(bodies[1].sessionId).not.toBe(bodies[0].sessionId);
+    return bodies as { sessionId: string }[];
+  }
+
+  it("track change and back (A → B → A) within 5 minutes continues A's listen", async () => {
+    const bodies = await backToA(4 * 60_000);
+    expect(bodies[1]?.sessionId).toBe(bodies[0]?.sessionId);
   });
 
-  it("two independent hook instances (two tabs) playing the same track get different session ids", async () => {
+  it("track change and back after over 5 minutes is a new listen of A", async () => {
+    const bodies = await backToA(6 * 60_000);
+    expect(bodies[1]?.sessionId).toEqual(expect.any(String));
+    expect(bodies[1]?.sessionId).not.toBe(bodies[0]?.sessionId);
+  });
+
+  // Two hook instances stand for two pages: each has its own tracker, and
+  // they share this device's storage.
+  async function twoPages(firstPausesBeforeSecond: boolean) {
     const track = sets[0];
     if (!track) throw new Error("catalogue empty");
     const beaconSpy = vi.spyOn(navigator, "sendBeacon").mockReturnValue(true);
@@ -135,16 +147,14 @@ describe("useAudioPlayer sendPlay — session id", () => {
     act(() => useStore.setState({ nowPlaying: track }));
     act(() => hookOne.result.current.audioProps.onPlay());
     await act(async () => vi.advanceTimersByTime(3500));
-    act(() => hookOne.result.current.audioProps.onPause());
+    if (firstPausesBeforeSecond) act(() => hookOne.result.current.audioProps.onPause());
 
-    // A second, fully independent hook instance simulates a second tab —
-    // its own module-scope-free ref state, not sharing sessionIdRef with
-    // the first.
     registerAudioElement(audioTabTwo);
     const hookTwo = renderHook(() => {
       const ref = useRef<HTMLAudioElement | null>(audioTabTwo);
       return useAudioPlayer(ref);
     });
+    // Unloading the set also flushes the first page's segment, if still open.
     act(() => useStore.setState({ nowPlaying: null }));
     act(() => useStore.setState({ nowPlaying: track }));
     act(() => hookTwo.result.current.audioProps.onPlay());
@@ -153,6 +163,16 @@ describe("useAudioPlayer sendPlay — session id", () => {
 
     const bodies = await capturedBeacons(beaconSpy);
     expect(bodies).toHaveLength(2);
-    expect(bodies[0].sessionId).not.toBe(bodies[1].sessionId);
+    return bodies as { sessionId: string }[];
+  }
+
+  it("two pages playing the same set at once get different session ids", async () => {
+    const bodies = await twoPages(false);
+    expect(bodies[0]?.sessionId).not.toBe(bodies[1]?.sessionId);
+  });
+
+  it("a second page that plays the set after the first paused continues its listen", async () => {
+    const bodies = await twoPages(true);
+    expect(bodies[1]?.sessionId).toBe(bodies[0]?.sessionId);
   });
 });
