@@ -1,7 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 import { e2ePort } from "./tests/e2e/_port";
 
-// 4200-4699 here, 4700-5199 in apps/admin: clear of the dev servers (5173,
+// 4200-4699 here, 4700-5199 in apps/admin, 5200-5699 for the listens suite
+// (playwright.listens.config.ts): clear of the dev servers (5173,
 // 5174) and the previews (4173, 4174), so the suite never reaches a server a
 // person started by hand. Hashed per checkout: see tests/e2e/_port.ts.
 const PORT = e2ePort(4200, 500);
