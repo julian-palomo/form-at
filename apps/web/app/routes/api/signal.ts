@@ -88,35 +88,35 @@ export async function validate(
 export const Route = createFileRoute("/api/signal")({
   server: {
     handlers: {
+      // 204 says stored, or refused for good. 503 says not stored this time: no
+      // database, or a read or a write that failed. The queue's replay keeps
+      // its entry on a 503; a first try sent with `sendBeacon` never sees it.
       POST: async ({ request, context }) => {
+        const cf = (context as unknown as Record<string, unknown>).cloudflare as
+          | { env: { DB: D1Database } }
+          | undefined;
+        const db = cf?.env?.DB;
+        const raw: unknown = await request.json().catch(() => null);
+        if (!db) return new Response(null, { status: 503 });
         try {
-          const cf = (context as unknown as Record<string, unknown>).cloudflare as
-            | { env: { DB: D1Database } }
-            | undefined;
-          const db = cf?.env?.DB;
-
-          const body = await validate(await request.json(), db);
-          // Always 204 — don't leak what we accepted/rejected to potential abusers.
+          const body = await validate(raw, db);
+          // The answer doesn't say what was refused.
           if (!body) return new Response(null, { status: 204 });
-
           const country =
             (request as unknown as { cf?: { country?: string } }).cf?.country ?? "unknown";
-
-          if (db) {
-            await insertSegment(db, {
-              setId: body.setId,
-              setTitle: body.setTitle,
-              setArtist: body.setArtist,
-              country,
-              startedAt: Date.now(),
-              listenedSeconds: body.listenedSeconds,
-              isOffline: body.isOffline,
-              sessionId: body.sessionId,
-              endPosition: body.endPosition,
-            });
-          }
+          await insertSegment(db, {
+            setId: body.setId,
+            setTitle: body.setTitle,
+            setArtist: body.setArtist,
+            country,
+            startedAt: Date.now(),
+            listenedSeconds: body.listenedSeconds,
+            isOffline: body.isOffline,
+            sessionId: body.sessionId,
+            endPosition: body.endPosition,
+          });
         } catch {
-          // analytics must never break the app
+          return new Response(null, { status: 503 });
         }
         return new Response(null, { status: 204 });
       },

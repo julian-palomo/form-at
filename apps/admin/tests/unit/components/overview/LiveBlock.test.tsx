@@ -66,6 +66,28 @@ it("has words for a day with nothing and for no answer at all", () => {
   expect(screen.getByText("Today's numbers couldn't be read.")).toBeTruthy();
 });
 
+it("says nothing about storing when nothing went wrong", () => {
+  render(<LiveBlock initial={live({ intakeProblems: 0 })} />);
+  expect(screen.queryByText(/went wrong/)).toBeNull();
+});
+
+it("says how many times storing went wrong, once or several, and that it isn't a count of losses", () => {
+  const { unmount } = render(<LiveBlock initial={live({ intakeProblems: 1 })} />);
+  expect(
+    screen.getByText(
+      "Storing what the site was sent went wrong once in the last 7 days. It may have been stored on a later try.",
+    ),
+  ).toBeTruthy();
+  unmount();
+  render(<LiveBlock initial={live({ intakeProblems: 12 })} />);
+  expect(screen.getByText(/went wrong 12 times in the last 7 days/)).toBeTruthy();
+});
+
+it("says so when it can't read whether storing went wrong", () => {
+  render(<LiveBlock initial={live({ intakeProblems: null })} />);
+  expect(screen.getByText("Whether storing went wrong couldn't be read.")).toBeTruthy();
+});
+
 it("says how long a listen takes to show, when a day starts and what the charts leave out", () => {
   render(<LiveBlock initial={live()} />);
   const note = screen.getByText(/This block updates by itself every 30 seconds/).textContent;

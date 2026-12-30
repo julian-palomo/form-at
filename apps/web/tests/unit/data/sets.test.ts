@@ -207,7 +207,10 @@ describe("isKnownSetId", () => {
   it("rejects a snapshot id that's been tombstoned (deleted, not since restored)", async () => {
     const staticSet = staticSnapshot[0];
     if (!staticSet) throw new Error("snapshot is empty — test fixture assumption broken");
-    const db = createFakeD1([{ match: /admin_deleted_sets/, all: [{ set_id: staticSet.id }] }]);
+    const db = createFakeD1([
+      { match: /admin_deleted_sets/, all: [{ set_id: staticSet.id }] },
+      { match: /FROM sets WHERE id = \?/, first: null },
+    ]);
 
     expect(await isKnownSetId(db, staticSet.id)).toBe(false);
   });
@@ -224,10 +227,10 @@ describe("isKnownSetId", () => {
     expect(await isKnownSetId(db, "not-a-real-set")).toBe(false);
   });
 
-  it("resolves false (fails closed) on a snapshot miss + D1 error", async () => {
+  it("throws on a snapshot miss when the read of sets fails: unknown isn't the same as not there", async () => {
     const db = createFakeD1([{ match: /./, throws: true }]);
 
-    expect(await isKnownSetId(db, "not-a-real-set")).toBe(false);
+    await expect(isKnownSetId(db, "not-a-real-set")).rejects.toThrow();
   });
 
   it("resolves false when there's no D1 binding and the id isn't in the snapshot", async () => {

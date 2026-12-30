@@ -118,6 +118,26 @@ _Avoid_: active, online, live listener.
 minutes and when the page is hidden, so an app the phone closes loses little.\
 _Avoid_: heartbeat, flush, ping.
 
+**Report**: What a phone sends about a **listen** to `/api/collect`: the
+listen's id, its whole state and its total so far, never the seconds since the
+last one. The server keeps the largest total in the listen's one row of
+`listens`, so a copy or a late report changes nothing. No figure reads
+`listens` yet.\
+_Avoid_: beacon, ping, update, heartbeat.
+
+**Action**: One thing done in the site that it counts, stored as one row of
+`events`: a share, a save, an opening of the app and the others on the list in
+`trackableEvents.ts`. Nothing links an action to a **listen** or to another
+action.\
+_Avoid_: event (for the thing done; `events` is the table), interaction.
+
+**Intake problem**: One time `/api/collect` didn't store something, counted by
+day, kind and reason in `intake_problems` with none of its content. `not_kept`
+is a message the app's rules leave out. The other reasons are times storing
+went wrong, which the admin adds up: a count of times, not of messages lost,
+because what was held back may be stored on a later try.\
+_Avoid_: error, dropped event, rejection.
+
 **Leaving curve**: For one set, the share of its listens still going at
 each tenth of the set, from where each listen ended (`plays.end_position`).
 Drawn only once the set has 20 listens with a known end.\
