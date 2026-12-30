@@ -49,7 +49,7 @@ tests/
 │   ├── player/        # listenClock (audio that played), openListens (which listen a set continues), listenTracker (what is written, and that nothing throws into the player)
 │   ├── data/          # beacon-queue, outbox (the device's outbox against the real /api/collect, fake IndexedDB and real SQLite), sets, known-set (a set deleted and uploaded again, real SQLite), setsForRoute (the D1-fallback logic), tickets (real SQLite), ticketEmail (Resend request shape)
 │   ├── routes/        # API handlers — api-signal, api-event, api-event-insert (the INSERT on real SQLite), api-collect (the whole endpoint on real SQLite), api-old-endpoints-failures (204 or 503 from the three older endpoints, real SQLite), api-push-subscribe, api-stripe-webhook (real SQLite); pages — dj-detail, event-detail (page order, bracket actions), ticket-success (celebration once per order), ticket-page-head (Open Graph tags without personal data), tap-places (the set page and the full player send their own tap place)
-│   ├── scripts/       # build scripts (optimize-images, generate-peaks, readmeScreenshots)
+│   ├── scripts/       # build and ops scripts (optimize-images, generate-peaks, readmeScreenshots, compareListens)
 │   ├── fakeIntersectionObserver.ts # a stand-in for jsdom's missing IntersectionObserver (pulse on view)
 │   └── invariants/    # silent-failure rules read from the source: no skipWaiting, the @source line, lazy imports, fetchSetForDetailPage's validator, the interface sounds never touching the player's <audio>
 ├── fixtures/          # binary test inputs (mediarecorder-fragmented.mp4: a real Chrome recording, cut after 2 fragments)

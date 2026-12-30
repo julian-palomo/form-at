@@ -24,6 +24,7 @@
     "backfill-fine-peaks": "tsx scripts/backfill-fine-peaks.ts",
     "screenshots": "vite build && tsx scripts/capture-screenshots.ts",
     "readme-screenshots": "tsx scripts/capture-readme-screenshots.ts",
+    "compare-listens": "tsx scripts/compare-listens.ts",
     "stats": "tsx scripts/stats.ts",
     "deploy": "pnpm build && pnpm exec wrangler pages deploy dist/client --project-name=form-at-web --commit-dirty=true"
   },

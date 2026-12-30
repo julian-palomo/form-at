@@ -61,3 +61,14 @@ export async function addToIntakeDay(db: D1Database, day: string, added: IntakeD
     .bind(day, added.newListens, added.newUnknownListens)
     .run();
 }
+
+/**
+ * The statement that lists every problem from a UTC day on, `not_kept`
+ * included, for `pnpm compare-listens`. It goes through wrangler, which binds
+ * no values, so the day is written into the text and must be a date.
+ */
+export function intakeProblemsSince(day: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new Error("intakeProblemsSince takes YYYY-MM-DD");
+  return `SELECT day, kind, reason, count FROM intake_problems
+          WHERE day >= '${day}' ORDER BY day, kind, reason`;
+}
