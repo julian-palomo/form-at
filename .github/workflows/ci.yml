@@ -277,6 +277,12 @@ jobs:
       - name: Run Playwright tests (apps/web)
         run: pnpm -C apps/web test:e2e --project=chromium --project=webkit
 
+      # A suite of its own: its dev server puts the real /api/collect handler
+      # in front of a SQLite database (apps/web/playwright.listens.config.ts).
+      # Same browsers as the step above, on its own port range.
+      - name: Run the listens browser tests (apps/web)
+        run: pnpm -C apps/web test:e2e:listens
+
       # Same job, same cache — apps/admin's playwright.config.ts uses the
       # same chromium+webkit projects already installed above, on its own
       # port range (tests/e2e/_port.ts) so it can't collide with apps/web's
