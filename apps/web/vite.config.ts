@@ -9,14 +9,16 @@ import { build as esbuild } from "esbuild";
 import { visualizer } from "rollup-plugin-visualizer";
 import { type Plugin, defineConfig } from "vite";
 import tsConfigPaths from "vite-tsconfig-paths";
+import { appVersionFrom } from "./scripts/appVersion";
 
 // __dirname isn't available — `apps/web/package.json` is `"type": "module"`,
 // so Vite loads this config as ESM.
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
-// The build a listen report says it came from: the commit Cloudflare Pages is
-// building, or `dev` anywhere else.
-const APP_VERSION = process.env.CF_PAGES_COMMIT_SHA?.slice(0, 7) ?? "dev";
+// The build a listen report says it came from: the commit being built, or
+// `dev` outside a deploy (scripts/appVersion.ts). It changes with every
+// deployed commit, and `sw.js` with it.
+const APP_VERSION = appVersionFrom(process.env);
 
 // Replaces vite-plugin-pwa. We bundle `app/sw.ts` ourselves with esbuild on
 // `closeBundle` of the client build, then inject a precache manifest into the
